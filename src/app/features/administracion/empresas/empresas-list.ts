@@ -20,6 +20,7 @@ import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { combineLatest, map, switchAll } from 'rxjs';
 
+import { NotificacioAlertnService } from '@app/shared/servicios/notificacionAlert';
 import { Empresa } from '@features/administracion/empresas/empresasInterface';
 import { EmpresasService } from '@features/administracion/empresas/empresas.service';
 import EmpresasStepper from '@features/administracion/empresas/empresas-form/empresas-stepper';
@@ -48,6 +49,7 @@ import { TituloComponente } from '@shared/ui/tituloComponente';
 })
 export default class EmpresasList implements OnInit, AfterViewInit {
   readonly #empresasService = inject(EmpresasService);
+  readonly #notificacion = inject(NotificacioAlertnService);
   readonly dialog = inject(MatDialog);
   readonly displayedColumns: string[] = [
     'index',
@@ -147,14 +149,23 @@ export default class EmpresasList implements OnInit, AfterViewInit {
     });
   }
 
-  eliminar(empresa: Empresa): void {
-    if (confirm('¿Está seguro de eliminar esta empresa?')) {
-      this.#empresasService.eliminarEmpresa(empresa._id ?? '').subscribe({
-        next: () => {
-          this.trigger.update((value) => value + 1);
-        },
-        error: () => {},
-      });
+  async eliminar(empresa: Empresa): Promise<void> {
+    const respuesta = await this.#notificacion.confirmacionSelectiva(
+      'EMPRESA',
+      `¿Está seguro de eliminar la empresa ${empresa.nombreFantasia}? Se eliminarán también todos los datos asociados.`,
+      'Eliminar',
+      'Cancelar',
+    );
+
+    if (!respuesta) {
+      return;
     }
+
+    this.#empresasService.eliminarEmpresa(empresa._id ?? '').subscribe({
+      next: () => {
+        this.trigger.update((value) => value + 1);
+      },
+      error: () => {},
+    });
   }
 }

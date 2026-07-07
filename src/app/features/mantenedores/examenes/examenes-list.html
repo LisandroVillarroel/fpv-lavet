@@ -61,8 +61,8 @@
       </ng-container>
 
       <ng-container matColumnDef="estado">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>ESTADO</th>
-        <td mat-cell *matCellDef="let row">{{ row.estado }}</td>
+        <th hidden="true" mat-header-cell *matHeaderCellDef mat-sort-header>ESTADO</th>
+        <td hidden="true" mat-cell *matCellDef="let row">{{ row.estado }}</td>
       </ng-container>
 
       <ng-container matColumnDef="opciones">
@@ -87,9 +87,11 @@
           >
             <mat-icon>edit</mat-icon>
           </button>
+          <!--
           <button matTooltip="Eliminar" mat-icon-button class="tabla" (click)="eliminar(row)">
             <mat-icon>delete</mat-icon>
           </button>
+          -->
         </td>
       </ng-container>
 

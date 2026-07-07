@@ -143,7 +143,7 @@ export default class ExamenesList implements OnInit, AfterViewInit {
     exitAnimationDuration: string = '500ms',
   ): void {
     const dialogRef = this.dialog.open(ExamenesPopupComponent, {
-      width: '720px',
+      width: '900px',
       data: { ...examen, empresa_Id: this.empresaId },
       enterAnimationDuration,
       exitAnimationDuration,
