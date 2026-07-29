@@ -1,36 +1,36 @@
-<app-TituloComponentePopup class="popup-detalle-titulo" [titulo]="'Consulta Cliente'" />
+<app-TituloComponentePopup class="popup-detalle-titulo" [titulo]="'Consulta Propietario'" />
 
 <div mat-dialog-content class="usuario-view-dialog detalle-popup-dialog">
   @if (isLoading()) {
-    <div class="clientes-view-loading">
+    <div class="propietarios-view-loading">
       <mat-progress-spinner diameter="44" mode="indeterminate"></mat-progress-spinner>
-      <p>Cargando cliente...</p>
+      <p>Cargando propietario...</p>
     </div>
   }
 
   <section class="usuario-view-hero detalle-popup-hero">
     <div class="usuario-view-photo detalle-popup-photo">
-      @if (cliente()?.fotoUrl) {
+      @if (propietario()?.fotoUrl) {
         <img
-          [src]="cliente()?.fotoUrl"
-          [alt]="nombreCompleto() || 'Cliente'"
-          title="Foto de cliente"
+          [src]="propietario()?.fotoUrl"
+          [alt]="nombreCompleto() || 'Propietario'"
+          title="Foto de propietario"
         />
       } @else {
         <div class="usuario-view-photo-fallback detalle-popup-photo-fallback">
-          {{ (cliente()?.nombres?.[0] ?? cliente()?.usuario?.[0] ?? '?').toUpperCase() }}
+          {{ (propietario()?.nombres?.[0] ?? propietario()?.usuario?.[0] ?? '?').toUpperCase() }}
         </div>
       }
     </div>
 
     <div class="usuario-view-summary detalle-popup-summary">
-      <p class="summary-eyebrow">Ficha de cliente</p>
-      <h2>{{ nombreCompleto() || displayValue(cliente()?.usuario) }}</h2>
+      <p class="summary-eyebrow">Ficha de propietario</p>
+      <h2>{{ nombreCompleto() || displayValue(propietario()?.usuario) }}</h2>
       <div class="summary-chips">
-        <span class="chip">{{ displayValue(cliente()?.estadoUsuario) }}</span>
-        <span class="chip">{{ displayValue(cliente()?.tipoUsuario) }}</span>
+        <span class="chip">{{ displayValue(propietario()?.estadoUsuario) }}</span>
+        <span class="chip">{{ displayValue(propietario()?.tipoUsuario) }}</span>
       </div>
-      <p class="summary-subtitle">{{ displayValue(cliente()?.email) }}</p>
+      <p class="summary-subtitle">{{ displayValue(propietario()?.email) }}</p>
     </div>
   </section>
 
@@ -42,37 +42,37 @@
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Usuario</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(cliente()?.usuario)
+              displayValue(propietario()?.usuario)
             }}</span>
           </div>
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">RUT</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(cliente()?.rutUsuario)
+              displayValue(propietario()?.rutUsuario)
             }}</span>
           </div>
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Nombres</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(cliente()?.nombres)
+              displayValue(propietario()?.nombres)
             }}</span>
           </div>
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Apellido paterno</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(cliente()?.apellidoPaterno)
+              displayValue(propietario()?.apellidoPaterno)
             }}</span>
           </div>
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Apellido materno</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(cliente()?.apellidoMaterno)
+              displayValue(propietario()?.apellidoMaterno)
             }}</span>
           </div>
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Estado usuario</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(cliente()?.estadoUsuario)
+              displayValue(propietario()?.estadoUsuario)
             }}</span>
           </div>
         </div>
@@ -86,13 +86,13 @@
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Email</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(cliente()?.email)
+              displayValue(propietario()?.email)
             }}</span>
           </div>
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Teléfono</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(cliente()?.telefono)
+              displayValue(propietario()?.telefono)
             }}</span>
           </div>
           <div
@@ -100,19 +100,19 @@
           >
             <span class="detail-label detalle-popup-detail-label">Dirección</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(cliente()?.direccion)
+              displayValue(propietario()?.direccion)
             }}</span>
           </div>
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Región</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(cliente()?.region)
+              displayValue(propietario()?.region)
             }}</span>
           </div>
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Comuna</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(cliente()?.comuna)
+              displayValue(propietario()?.comuna)
             }}</span>
           </div>
         </div>
@@ -121,10 +121,6 @@
   </div>
 </div>
 
-<mat-dialog-actions class="usuario-view-actions row g-3 w-100 m-0 px-4 pb-4 justify-content-center">
-  <div class="col-12 col-md-6">
-    <button mat-raised-button color="primary" mat-dialog-close class="usuario-view-close-button">
-      Cerrar
-    </button>
-  </div>
+<mat-dialog-actions align="end" class="dialog-actions-fixed">
+  <button mat-raised-button color="primary" mat-dialog-close>Cerrar</button>
 </mat-dialog-actions>

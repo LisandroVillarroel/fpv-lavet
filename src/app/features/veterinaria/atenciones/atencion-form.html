@@ -1,0 +1,127 @@
+<app-TituloComponentePopup
+  [titulo]="data()?.modo === 'agregar' ? 'Registrar Atención' : 'Editar Atención'"
+/>
+
+<form (submit)="guardar()">
+  <mat-dialog-content class="formulario-form-dialog scrollable-content">
+    <h6 class="form-section-title">Datos de atención</h6>
+
+    <mat-form-field>
+      <mat-label class="labelI">Propietario</mat-label>
+      <mat-select
+        [formField]="atencionForm.propietario_Id"
+        placeholder="Propietario"
+        title="Propietario"
+        (selectionChange)="onPropietarioChange($event)"
+        aria-label="Seleccionar propietario"
+      >
+        @for (propietario of propietarios(); track propietario._id) {
+          <mat-option [value]="propietario._id">
+            {{ propietario.nombres }} {{ propietario.apellidoPaterno }}
+          </mat-option>
+        }
+      </mat-select>
+      @if (atencionForm.propietario_Id().touched() && !atencionForm.propietario_Id().valid()) {
+        @for (error of atencionForm.propietario_Id().errors(); track error) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Mascota</mat-label>
+      <mat-select
+        [formField]="atencionForm.mascota_Id"
+        placeholder="Mascota"
+        title="Mascota"
+        aria-label="Seleccionar mascota"
+      >
+        @for (mascota of mascotasFiltradas(); track mascota._id) {
+          <mat-option [value]="mascota._id">
+            {{ mascota.nombre }}
+          </mat-option>
+        }
+      </mat-select>
+      @if (atencionForm.mascota_Id().touched() && !atencionForm.mascota_Id().valid()) {
+        @for (error of atencionForm.mascota_Id().errors(); track error) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Tipo de Atención</mat-label>
+      <mat-select
+        [formField]="atencionForm.tipoAtencion"
+        placeholder="Tipo de Atención"
+        title="Tipo de Atención"
+        aria-label="Seleccionar tipo de atención"
+      >
+        <mat-option value="Consulta">Consulta</mat-option>
+        <mat-option value="Vacunación">Vacunación</mat-option>
+        <mat-option value="Cirugía">Cirugía</mat-option>
+        <mat-option value="Seguimiento">Seguimiento</mat-option>
+        <mat-option value="Urgencia">Urgencia</mat-option>
+      </mat-select>
+      @if (atencionForm.tipoAtencion().touched() && !atencionForm.tipoAtencion().valid()) {
+        @for (error of atencionForm.tipoAtencion().errors(); track error) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Valor Total</mat-label>
+      <input
+        matInput
+        type="number"
+        [formField]="atencionForm.valorTotal"
+        placeholder="Valor Total"
+        title="Valor Total"
+        aria-label="Valor total de la atención"
+      />
+    </mat-form-field>
+
+    <mat-form-field class="full-width-field">
+      <mat-label class="labelI">Motivo</mat-label>
+      <input
+        matInput
+        [formField]="atencionForm.motivo"
+        placeholder="Motivo"
+        title="Motivo"
+        aria-label="Motivo de la atención"
+      />
+    </mat-form-field>
+
+    <mat-form-field class="full-width-field">
+      <mat-label class="labelI">Diagnóstico</mat-label>
+      <textarea
+        matInput
+        [formField]="atencionForm.diagnostico"
+        placeholder="Diagnóstico"
+        title="Diagnóstico"
+        rows="3"
+        aria-label="Diagnóstico de la atención"
+      ></textarea>
+    </mat-form-field>
+
+    <mat-form-field class="full-width-field">
+      <mat-label class="labelI">Tratamiento</mat-label>
+      <textarea
+        matInput
+        [formField]="atencionForm.tratamiento"
+        placeholder="Tratamiento"
+        title="Tratamiento"
+        rows="3"
+        aria-label="Tratamiento de la atención"
+      ></textarea>
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="dialog-actions-fixed">
+    <button mat-button type="button" (click)="cancelar()">Cancelar</button>
+    <button mat-raised-button color="primary" type="submit" [disabled]="isFormInvalid()">
+      Guardar
+    </button>
+  </mat-dialog-actions>
+</form>

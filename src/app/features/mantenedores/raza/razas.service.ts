@@ -12,8 +12,8 @@ export class RazasService {
 
   obtenerTodas(empresa_Id: string): Observable<IRaza[]> {
     return this.http
-      .get<{ error: boolean; data: IRaza[] }>(`${this.baseUrl}?empresa_Id=${empresa_Id}`)
-      .pipe(map((resp) => resp.data));
+      .get<{ error: boolean; data: IRaza[] } | IRaza[]>(`${this.baseUrl}?empresa_Id=${empresa_Id}`)
+      .pipe(map((resp) => (Array.isArray(resp) ? resp : (resp.data ?? []))));
   }
 
   obtenerPorId(id: string): Observable<IRaza> {

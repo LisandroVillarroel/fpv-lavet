@@ -1,7 +1,7 @@
 import { IUsuarioEmpresa } from '@features/mantenedores/usuarios/usuariosInterface';
 import { MenuItem } from '@shared/interfaces/usuario.interface';
 
-export interface ICliente {
+export interface IPropietario {
   _id?: string;
   usuario: string;
   contrasena?: string;
@@ -26,7 +26,7 @@ export interface ICliente {
   fechaHora_Modifica?: string;
 }
 
-export interface RespuestaClientes {
+export interface RespuestaPropietarios {
   error: string;
   data: [];
   codigo: number;

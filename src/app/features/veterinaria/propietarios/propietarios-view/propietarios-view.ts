@@ -5,14 +5,14 @@ import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 import TituloComponentePopup from '@app/shared/ui/tituloComponentePopup';
-import { ICliente } from '@features/laboratorio/administracion/clientes/clientesInterface';
-import { ClientesService } from '@features/laboratorio/administracion/clientes/clientes.service';
+import { IPropietario } from '@features/veterinaria/propietarios/propietariosInterface';
+import { PropietariosService } from '@features/veterinaria/propietarios/propietarios.service';
 
 @Component({
-  selector: 'app-clientes-view',
+  selector: 'app-propietarios-view',
   standalone: true,
-  templateUrl: './clientes-view.html',
-  styleUrls: ['./clientes-view.scss'],
+  templateUrl: './propietarios-view.html',
+  styleUrls: ['./propietarios-view.scss'],
   imports: [
     MatDialogModule,
     MatCardModule,
@@ -21,34 +21,34 @@ import { ClientesService } from '@features/laboratorio/administracion/clientes/c
     TituloComponentePopup,
   ],
 })
-export class ClientesView implements OnInit {
-  readonly cliente = signal<ICliente | null>(null);
+export class PropietariosView implements OnInit {
+  readonly propietario = signal<IPropietario | null>(null);
   readonly isLoading = signal(false);
-  private readonly clientesService = inject(ClientesService);
+  private readonly propietariosService = inject(PropietariosService);
   readonly nombreCompleto = computed(() => {
-    const currentClient = this.cliente();
-    return [currentClient?.nombres, currentClient?.apellidoPaterno, currentClient?.apellidoMaterno]
+    const currentOwner = this.propietario();
+    return [currentOwner?.nombres, currentOwner?.apellidoPaterno, currentOwner?.apellidoMaterno]
       .filter((value) => !!value)
       .join(' ');
   });
 
   constructor(
     @Inject(MAT_DIALOG_DATA)
-    public data: { cliente?: ICliente; clienteId?: string },
+    public data: { propietario?: IPropietario; propietarioId?: string },
   ) {
-    this.cliente.set(this.data.cliente ?? null);
+    this.propietario.set(this.data.propietario ?? null);
   }
 
   ngOnInit(): void {
-    if (!this.data.clienteId) {
+    if (!this.data.propietarioId) {
       return;
     }
 
     this.isLoading.set(true);
-    this.clientesService.obtenerClientePorId(this.data.clienteId).subscribe({
-      next: (cliente) => {
-        if (cliente) {
-          this.cliente.set(cliente);
+    this.propietariosService.obtenerPropietarioPorId(this.data.propietarioId).subscribe({
+      next: (propietario) => {
+        if (propietario) {
+          this.propietario.set(propietario);
         }
         this.isLoading.set(false);
       },

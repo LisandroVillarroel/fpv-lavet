@@ -111,16 +111,15 @@
     </mat-form-field>
   }
 
-  <div class="acciones-form-examen">
-    <button mat-stroked-button type="button" (click)="cancelar()" class="btn-full">Cancelar</button>
+  <mat-dialog-actions align="end" class="dialog-actions-fixed">
+    <button mat-button type="button" (click)="cancelar()">Cancelar</button>
     <button
       mat-raised-button
       color="primary"
       type="submit"
       [disabled]="isFormInvalid() || guardando()"
-      class="btn-full"
     >
       Guardar
     </button>
-  </div>
+  </mat-dialog-actions>
 </form>

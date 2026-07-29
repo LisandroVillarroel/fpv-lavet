@@ -22,3 +22,10 @@
   flex: 1 1 0;
   min-width: 0;
 }
+
+.formulario-raza .dialog-actions-fixed {
+  position: static;
+  z-index: auto;
+  background: transparent;
+  padding-bottom: 0;
+}

@@ -1,0 +1,74 @@
+<app-TituloComponente [titulo]="'Mascotas'" />
+
+<section>
+  <div class="ml-2 mr-2">
+    <mat-form-field class="inputBuscar">
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput (keyup)="applyFilter($event)" placeholder="Buscar" />
+    </mat-form-field>
+  </div>
+
+  <div class="tabla-mantenedor">
+    <table mat-table [dataSource]="dataSource" matSort class="tabla-cabecera full-width-table">
+      <ng-container matColumnDef="index">
+        <th mat-header-cell *matHeaderCellDef class="col-index">#</th>
+        <td mat-cell *matCellDef="let row; let i = index" class="col-index">{{ i + 1 }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="nombre">
+        <th mat-header-cell *matHeaderCellDef class="col-nombre">Nombre</th>
+        <td mat-cell *matCellDef="let row" class="col-nombre">{{ row.nombre }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="propietario">
+        <th mat-header-cell *matHeaderCellDef class="col-propietario">Propietario</th>
+        <td mat-cell *matCellDef="let row" class="col-propietario">{{ row.propietarioNombre }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="especie">
+        <th mat-header-cell *matHeaderCellDef class="col-especie">Especie</th>
+        <td mat-cell *matCellDef="let row" class="col-especie">{{ row.especieNombre }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="raza">
+        <th mat-header-cell *matHeaderCellDef class="col-raza">Raza</th>
+        <td mat-cell *matCellDef="let row" class="col-raza">{{ row.razaNombre }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="genero">
+        <th mat-header-cell *matHeaderCellDef class="col-genero">Género</th>
+        <td mat-cell *matCellDef="let row" class="col-genero">{{ row.genero }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="peso">
+        <th mat-header-cell *matHeaderCellDef class="col-peso">Peso</th>
+        <td mat-cell *matCellDef="let row" class="col-peso">{{ row.peso }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="opciones">
+        <th mat-header-cell *matHeaderCellDef class="col-opciones opciones-header">
+          <button matTooltip="Agregar" mat-icon-button class="nuevo" (click)="agregar()">
+            <mat-icon>add</mat-icon>
+          </button>
+        </th>
+        <td mat-cell *matCellDef="let row" class="col-opciones opciones-cell">
+          <button mat-icon-button color="primary" (click)="editar(row)">
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button mat-icon-button color="warn" (click)="eliminar(row)">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+    </table>
+
+    <mat-paginator
+      #myPaginator
+      [pageSizeOptions]="[5, 10, 20]"
+      showFirstLastButtons
+    ></mat-paginator>
+  </div>
+</section>

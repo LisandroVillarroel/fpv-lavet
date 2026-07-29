@@ -1,0 +1,171 @@
+<app-TituloComponentePopup
+  [titulo]="data()?.modo === 'agregar' ? 'Agregar Mascota' : 'Editar Mascota'"
+/>
+
+<form (submit)="guardar()">
+  <mat-dialog-content class="formulario-form-dialog scrollable-content">
+    <h6 class="form-section-title">Datos de la mascota</h6>
+
+    <div class="owner-field-group">
+      <mat-form-field>
+        <mat-label class="labelI">Propietario</mat-label>
+        <mat-select
+          [formField]="mascotaForm.propietario_Id"
+          [class.owner-readonly]="isEditing()"
+          [attr.tabindex]="isEditing() ? -1 : null"
+          aria-label="Seleccionar propietario"
+        >
+          @for (propietario of propietarios(); track propietario._id) {
+            <mat-option [value]="propietario._id">
+              {{ propietario.nombres }} {{ propietario.apellidoPaterno }}
+            </mat-option>
+          }
+        </mat-select>
+        @if (mascotaForm.propietario_Id().touched() && !mascotaForm.propietario_Id().valid()) {
+          @for (error of mascotaForm.propietario_Id().errors(); track error) {
+            <mat-error>{{ error.message }}</mat-error>
+          }
+        }
+      </mat-form-field>
+
+      @if (!isEditing()) {
+        <button
+          mat-icon-button
+          color="primary"
+          type="button"
+          (click)="agregarPropietario()"
+          matTooltip="Agregar nuevo propietario"
+          title="Agregar nuevo propietario"
+        >
+          <mat-icon>add_circle</mat-icon>
+        </button>
+      }
+    </div>
+
+    <mat-form-field>
+      <mat-label class="labelI">Nombre</mat-label>
+      <input
+        matInput
+        [formField]="mascotaForm.nombre"
+        placeholder="Nombre"
+        title="Nombre"
+        aria-label="Nombre de la mascota"
+      />
+      @if (mascotaForm.nombre().touched() && !mascotaForm.nombre().valid()) {
+        @for (error of mascotaForm.nombre().errors(); track error) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Especie</mat-label>
+      <mat-select
+        [formField]="mascotaForm.especie_Id"
+        placeholder="Especie"
+        title="Especie"
+        aria-label="Seleccionar especie"
+      >
+        @for (especie of especies(); track especie._id) {
+          <mat-option [value]="especie._id">
+            {{ especie.nombre }}
+          </mat-option>
+        }
+      </mat-select>
+      @if (mascotaForm.especie_Id().touched() && !mascotaForm.especie_Id().valid()) {
+        @for (error of mascotaForm.especie_Id().errors(); track error) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Raza</mat-label>
+      <mat-select
+        [formField]="mascotaForm.raza_Id"
+        placeholder="Raza"
+        title="Raza"
+        aria-label="Seleccionar raza"
+      >
+        @for (raza of razas(); track raza._id) {
+          <mat-option [value]="raza._id">
+            {{ raza.nombre }}
+          </mat-option>
+        }
+      </mat-select>
+      @if (mascotaForm.raza_Id().touched() && !mascotaForm.raza_Id().valid()) {
+        @for (error of mascotaForm.raza_Id().errors(); track error) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Género</mat-label>
+      <mat-select
+        [formField]="mascotaForm.genero"
+        placeholder="Género"
+        title="Género"
+        aria-label="Seleccionar género"
+      >
+        <mat-option value="Macho">Macho</mat-option>
+        <mat-option value="Hembra">Hembra</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Peso (kg)</mat-label>
+      <input
+        matInput
+        type="number"
+        [formField]="mascotaForm.peso"
+        placeholder="Peso (kg)"
+        title="Peso (kg)"
+        aria-label="Peso en kilogramos"
+      />
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Color</mat-label>
+      <input
+        matInput
+        [formField]="mascotaForm.color"
+        placeholder="Color"
+        title="Color"
+        aria-label="Color de la mascota"
+      />
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Fecha Nacimiento</mat-label>
+      <input
+        matInput
+        type="date"
+        [formField]="mascotaForm.fechaNacimiento"
+        placeholder="Fecha Nacimiento"
+        title="Fecha Nacimiento"
+        aria-label="Fecha de nacimiento de la mascota"
+      />
+    </mat-form-field>
+
+    <h6 class="form-section-title">Detalle adicional</h6>
+    <mat-form-field class="full-width-field">
+      <mat-label class="labelI">Observaciones</mat-label>
+      <textarea
+        matInput
+        [formField]="mascotaForm.observaciones"
+        placeholder="Observaciones"
+        title="Observaciones"
+        rows="3"
+        aria-label="Observaciones adicionales sobre la mascota"
+      ></textarea>
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="dialog-actions-fixed">
+    <button mat-button type="button" (click)="cancelar()">Cancelar</button>
+    <button mat-raised-button color="primary" type="submit" [disabled]="isFormInvalid()">
+      Guardar
+    </button>
+  </mat-dialog-actions>
+</form>

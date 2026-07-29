@@ -1,0 +1,178 @@
+<form (submit)="grabaPropietario($event)">
+  <mat-dialog-content class="formulario-form-dialog scrollable-content">
+    @if (modo === 'agregar') {
+      <h6 class="form-section-title">Credenciales de acceso</h6>
+      <small>La contraseña se genera automáticamente desde el RUT (sin puntos ni guion).</small>
+      <mat-form-field class="hidden-field">
+        <mat-label class="labelI">Usuario</mat-label>
+        <input
+          cdkFocusInitial
+          matInput
+          [formField]="propietarioForm.usuario"
+          placeholder="Usuario"
+          title="Usuario"
+        />
+      </mat-form-field>
+    }
+
+    <h6 class="form-section-title">Datos personales</h6>
+    <mat-form-field>
+      <mat-label class="labelI">RUT</mat-label>
+      <input
+        matInput
+        [formField]="propietarioForm.rutUsuario"
+        placeholder="RUT"
+        title="RUT"
+        (input)="syncRutCredentialsOnInput()"
+        (blur)="formatRutField()"
+      />
+      @if (propietarioForm.rutUsuario().touched() && !propietarioForm.rutUsuario().valid()) {
+        @for (error of propietarioForm.rutUsuario().errors(); track error) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Nombres</mat-label>
+      <input matInput [formField]="propietarioForm.nombres" placeholder="Nombres" title="Nombres" />
+      @if (propietarioForm.nombres().touched() && !propietarioForm.nombres().valid()) {
+        @for (error of propietarioForm.nombres().errors(); track error) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Apellido Paterno</mat-label>
+      <input
+        matInput
+        [formField]="propietarioForm.apellidoPaterno"
+        placeholder="Apellido Paterno"
+        title="Apellido Paterno"
+      />
+      @if (
+        propietarioForm.apellidoPaterno().touched() && !propietarioForm.apellidoPaterno().valid()
+      ) {
+        @for (error of propietarioForm.apellidoPaterno().errors(); track error) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Apellido Materno</mat-label>
+      <input
+        matInput
+        [formField]="propietarioForm.apellidoMaterno"
+        placeholder="Apellido Materno"
+        title="Apellido Materno"
+      />
+      @if (
+        propietarioForm.apellidoMaterno().touched() && !propietarioForm.apellidoMaterno().valid()
+      ) {
+        @for (error of propietarioForm.apellidoMaterno().errors(); track error) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Email</mat-label>
+      <input
+        matInput
+        type="email"
+        [formField]="propietarioForm.email"
+        placeholder="Email"
+        title="Email"
+      />
+      @if (propietarioForm.email().touched() && !propietarioForm.email().valid()) {
+        @for (error of propietarioForm.email().errors(); track error) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Teléfono</mat-label>
+      <input
+        matInput
+        [formField]="propietarioForm.telefono"
+        placeholder="Teléfono"
+        title="Teléfono"
+      />
+      @if (propietarioForm.telefono().touched() && !propietarioForm.telefono().valid()) {
+        @for (error of propietarioForm.telefono().errors(); track error) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Dirección</mat-label>
+      <input
+        matInput
+        [formField]="propietarioForm.direccion"
+        placeholder="Dirección"
+        title="Dirección"
+      />
+      @if (propietarioForm.direccion().touched() && !propietarioForm.direccion().valid()) {
+        @for (error of propietarioForm.direccion().errors(); track error) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+
+    <mat-form-field class="inputSelect">
+      <mat-label class="labelI">Región</mat-label>
+      <mat-select [formField]="propietarioForm.region" placeholder="Región" title="Región">
+        @for (region of regiones(); track region) {
+          <mat-option [value]="region">{{ region }}</mat-option>
+        }
+      </mat-select>
+      @if (propietarioForm.region().touched() && !propietarioForm.region().valid()) {
+        @for (error of propietarioForm.region().errors(); track error) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Comuna</mat-label>
+      <mat-select [formField]="propietarioForm.comuna" placeholder="Comuna" title="Comuna">
+        @if (comunas().length === 0) {
+          <mat-option value="" disabled>Selecciona una región primero</mat-option>
+        }
+        @for (comuna of comunas(); track comuna.sigla) {
+          <mat-option [value]="comuna.descripcion">{{ comuna.descripcion }}</mat-option>
+        }
+      </mat-select>
+      @if (propietarioForm.comuna().touched() && !propietarioForm.comuna().valid()) {
+        @for (error of propietarioForm.comuna().errors(); track error) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label class="labelI">Estado</mat-label>
+      <mat-select [formField]="propietarioForm.estadoUsuario" placeholder="Estado" title="Estado">
+        <mat-option value="Activo">Activo</mat-option>
+        <mat-option value="Bloqueado">Bloqueado</mat-option>
+        <mat-option value="Suspendido">Suspendido</mat-option>
+      </mat-select>
+      @if (propietarioForm.estadoUsuario().touched() && !propietarioForm.estadoUsuario().valid()) {
+        @for (error of propietarioForm.estadoUsuario().errors(); track error) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      }
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="dialog-actions-fixed">
+    <button mat-button type="button" (click)="cancelar()">Cancelar</button>
+    <button mat-raised-button color="primary" type="submit" [disabled]="isFormInvalid()">
+      Guardar
+    </button>
+  </mat-dialog-actions>
+</form>

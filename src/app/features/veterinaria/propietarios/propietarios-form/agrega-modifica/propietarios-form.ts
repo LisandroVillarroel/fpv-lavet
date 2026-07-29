@@ -13,15 +13,15 @@ import { MatSelectModule } from '@angular/material/select';
 import { NotificacioAlertnService } from '@app/shared/servicios/notificacionAlert';
 import { cleanRut, formatRut, RutFormat, validateRut } from '@app/shared/utiles/rut';
 import { emailCompletoValidator } from '@app/shared/utiles/validacionesGlobales';
-import { IClienteFormulario } from '@features/laboratorio/administracion/clientes/clienteInterfaceForms';
-import { ICliente } from '@features/laboratorio/administracion/clientes/clientesInterface';
-import { ClientesService } from '@features/laboratorio/administracion/clientes/clientes.service';
+import { IPropietarioFormulario } from '@features/veterinaria/propietarios/propietarioInterfaceForms';
+import { IPropietario } from '@features/veterinaria/propietarios/propietariosInterface';
+import { PropietariosService } from '@features/veterinaria/propietarios/propietarios.service';
 
 @Component({
-  selector: 'app-clientes-form',
+  selector: 'app-propietarios-form',
   standalone: true,
-  templateUrl: './clientes-form.html',
-  styleUrls: ['./clientes-form.scss'],
+  templateUrl: './propietarios-form.html',
+  styleUrls: ['./propietarios-form.scss'],
   imports: [
     A11yModule,
     MatDialogModule,
@@ -35,13 +35,13 @@ import { ClientesService } from '@features/laboratorio/administracion/clientes/c
   ],
   outputs: ['formCompleted', 'cancelarForm'],
 })
-export class ClientesForm {
-  formCompleted = new EventEmitter<ICliente>();
+export class PropietariosForm {
+  formCompleted = new EventEmitter<IPropietario>();
   cancelarForm = new EventEmitter<void>();
 
   readonly data = input<{
     modo: 'agregar' | 'editar';
-    cliente?: ICliente;
+    propietario?: IPropietario;
     empresaId?: string;
     usuarioLogueado?: { _id?: string };
     empresa?: {
@@ -54,9 +54,9 @@ export class ClientesForm {
   }>();
 
   readonly notificacion = inject(NotificacioAlertnService);
-  private readonly clientesService = inject(ClientesService);
+  private readonly propietariosService = inject(PropietariosService);
 
-  readonly regionesComunas = toSignal(this.clientesService.obtenerRegionesComunas(), {
+  readonly regionesComunas = toSignal(this.propietariosService.obtenerRegionesComunas(), {
     initialValue: [],
   });
 
@@ -67,7 +67,7 @@ export class ClientesForm {
   );
 
   readonly comunas = computed(() => {
-    const regionSeleccionada = this.clienteForm.region().value();
+    const regionSeleccionada = this.propietarioForm.region().value();
     return (
       this.regionesComunas()
         .find((item) => this.normalizeText(item.region) === this.normalizeText(regionSeleccionada))
@@ -82,7 +82,7 @@ export class ClientesForm {
   readonly success = signal<string | null>(null);
   modo: 'agregar' | 'editar' = 'agregar';
 
-  readonly clienteModel = signal<IClienteFormulario>({
+  readonly propietarioModel = signal<IPropietarioFormulario>({
     usuario: '',
     contrasena: '',
     confirmarContrasena: '',
@@ -99,13 +99,11 @@ export class ClientesForm {
     estadoUsuario: 'Activo',
   });
 
-  readonly clienteForm = form(this.clienteModel, (schema) => {
+  readonly propietarioForm = form(this.propietarioModel, (schema) => {
     validate(schema.usuario, (field) => {
-      if (this.modo === 'editar') {
-        return [];
-      }
-
-      return field.value() ? [] : [{ kind: 'required', message: 'Usuario es requerido' }];
+      // El usuario se asume que es el RUT. Por lo que si está vacío, mostrar error.
+      // Si la UI deshabilita este campo o no lo muestra, no importa porque lo heredaremos del rutUsuario al enviar
+      return [];
     });
 
     validate(schema.contrasena, (field) => {
@@ -114,13 +112,19 @@ export class ClientesForm {
         return [];
       }
 
-      if (!value) {
-        return [{ kind: 'required', message: 'La contraseña es obligatoria' }];
+      const rutLimpio = cleanRut(this.propietarioForm.rutUsuario().value() ?? '');
+      if (!rutLimpio) {
+        return [];
       }
 
-      return value.length >= 6
+      return value === rutLimpio
         ? []
-        : [{ kind: 'minlength', message: 'La contraseña debe tener al menos 6 caracteres' }];
+        : [
+            {
+              kind: 'mismatch',
+              message: 'La contraseña debe coincidir con el RUT sin puntos ni guion',
+            },
+          ];
     });
 
     required(schema.rutUsuario, { message: 'RUT es requerido' });
@@ -135,12 +139,33 @@ export class ClientesForm {
 
     validate(schema.confirmarContrasena, (field) => {
       const confirmationValue = (field.value() ?? '').trim();
-      const passwordValue = (this.clienteForm.contrasena().value() ?? '').trim();
+      const passwordValue = (this.propietarioForm.contrasena().value() ?? '').trim();
+
       if (this.modo === 'editar' && !passwordValue) {
         return [];
       }
 
-      if (!confirmationValue) {
+      if (this.modo === 'agregar') {
+        const rutLimpio = cleanRut(this.propietarioForm.rutUsuario().value() ?? '');
+        if (!rutLimpio) {
+          return [];
+        }
+
+        return confirmationValue === rutLimpio
+          ? []
+          : [
+              {
+                kind: 'mismatch',
+                message: 'La confirmación debe coincidir con el RUT sin puntos ni guion',
+              },
+            ];
+      }
+
+      if (!passwordValue && !confirmationValue) {
+        return [];
+      }
+
+      if (!confirmationValue && passwordValue) {
         return [{ kind: 'required', message: 'La confirmación es obligatoria' }];
       }
 
@@ -162,7 +187,7 @@ export class ClientesForm {
     required(schema.estadoUsuario, { message: 'Estado es requerido' });
   });
 
-  readonly isFormInvalid = computed(() => !this.clienteForm().valid());
+  readonly isFormInvalid = computed(() => !this.propietarioForm().valid());
 
   constructor() {
     effect(() => {
@@ -172,14 +197,21 @@ export class ClientesForm {
       }
 
       this.modo = data.modo ?? 'agregar';
-      if (this.modo === 'editar' && data.cliente) {
-        this.clienteModel.set(this.normalizeClienteFormulario(data.cliente));
+      if (this.modo === 'editar' && data.propietario) {
+        this.propietarioModel.set(this.normalizePropietarioFormulario(data.propietario));
+      } else {
+        const rutUsuarioActual = this.propietarioForm.rutUsuario().value();
+        this.propietarioModel.update((model) => ({
+          ...model,
+          usuario: rutUsuarioActual ? cleanRut(rutUsuarioActual) : '',
+        }));
+        this.syncCredentialsWithRut(rutUsuarioActual);
       }
     });
 
     effect(() => {
-      const region = this.clienteForm.region().value();
-      const comunaActual = this.clienteForm.comuna().value();
+      const region = this.propietarioForm.region().value();
+      const comunaActual = this.propietarioForm.comuna().value();
       const regionesComunasDisponibles = this.regionesComunas();
       const comunasDisponibles = this.comunas();
 
@@ -200,33 +232,35 @@ export class ClientesForm {
         : undefined;
 
       if (comunaActual && comunaCoincidente && comunaCoincidente.descripcion !== comunaActual) {
-        this.clienteForm.comuna().value.set(comunaCoincidente.descripcion);
+        this.propietarioForm.comuna().value.set(comunaCoincidente.descripcion);
         return;
       }
 
       if (region && comunaActual && !comunaCoincidente) {
-        this.clienteForm.comuna().value.set('');
+        this.propietarioForm.comuna().value.set('');
       }
     });
   }
 
-  private normalizeClienteFormulario(cliente?: ICliente): IClienteFormulario {
+  private normalizePropietarioFormulario(propietario?: IPropietario): IPropietarioFormulario {
     return {
-      _id: cliente?._id,
-      usuario: cliente?.usuario ?? '',
+      _id: propietario?._id,
+      usuario: propietario?.rutUsuario
+        ? cleanRut(propietario.rutUsuario)
+        : (propietario?.usuario ?? ''),
       contrasena: '',
       confirmarContrasena: '',
-      rutUsuario: cliente?.rutUsuario ?? '',
-      nombres: cliente?.nombres ?? '',
-      apellidoPaterno: cliente?.apellidoPaterno ?? '',
-      apellidoMaterno: cliente?.apellidoMaterno ?? '',
-      email: cliente?.email ?? '',
-      telefono: cliente?.telefono ?? '',
-      direccion: cliente?.direccion ?? '',
-      region: cliente?.region ?? '',
-      comuna: cliente?.comuna ?? '',
+      rutUsuario: propietario?.rutUsuario ?? '',
+      nombres: propietario?.nombres ?? '',
+      apellidoPaterno: propietario?.apellidoPaterno ?? '',
+      apellidoMaterno: propietario?.apellidoMaterno ?? '',
+      email: propietario?.email ?? '',
+      telefono: propietario?.telefono ?? '',
+      direccion: propietario?.direccion ?? '',
+      region: propietario?.region ?? '',
+      comuna: propietario?.comuna ?? '',
       tipoUsuario: 'Propietario',
-      estadoUsuario: cliente?.estadoUsuario ?? 'Activo',
+      estadoUsuario: propietario?.estadoUsuario ?? 'Activo',
     };
   }
 
@@ -247,36 +281,56 @@ export class ClientesForm {
   }
 
   formatRutField(): void {
-    const rutField = this.clienteForm.rutUsuario();
+    const rutField = this.propietarioForm.rutUsuario();
     const currentRut = rutField.value()?.trim() ?? '';
     const formattedRut = currentRut ? formatRut(currentRut, RutFormat.DOTS_DASH) : '';
     if (formattedRut !== currentRut) {
       rutField.value.set(formattedRut);
     }
+
+    this.syncCredentialsWithRut(formattedRut);
   }
 
-  async grabaCliente(event?: Event): Promise<void> {
+  syncRutCredentialsOnInput(): void {
+    const rutActual = this.propietarioForm.rutUsuario().value() ?? '';
+    this.syncCredentialsWithRut(rutActual);
+  }
+
+  private syncCredentialsWithRut(rut: string): void {
+    const rutLimpio = cleanRut(rut ?? '');
+    this.propietarioModel.update((model) => ({
+      ...model,
+      usuario: rutLimpio,
+      contrasena: this.modo === 'agregar' ? rutLimpio : model.contrasena,
+      confirmarContrasena: this.modo === 'agregar' ? rutLimpio : model.confirmarContrasena,
+    }));
+  }
+
+  async grabaPropietario(event?: Event): Promise<void> {
     event?.preventDefault();
 
-    if (!this.clienteForm().valid()) {
+    if (!this.propietarioForm().valid()) {
       return;
     }
 
-    const cliente = this.clienteModel();
-    if (this.modo === 'agregar' && !cliente.contrasena) {
-      this.error.set('Contraseña es requerida para crear un cliente');
-      return;
+    const propietario = this.propietarioModel();
+    let contrasenaEnvio = propietario.contrasena ? propietario.contrasena.trim() : '';
+
+    if (this.modo === 'agregar') {
+      contrasenaEnvio = cleanRut(propietario.rutUsuario || '');
     }
 
     const usuarioLogueadoId = this.data()?.usuarioLogueado?._id ?? '';
-    const payload: ICliente = {
-      ...cliente,
+    const payload: IPropietario = {
+      ...propietario,
+      contrasena: contrasenaEnvio || undefined,
       empresa: this.data()?.empresa,
       estado: 'Activo',
       tipoUsuario: 'Propietario',
     };
 
-    delete (payload as Partial<ICliente> & { confirmarContrasena?: string }).confirmarContrasena;
+    delete (payload as Partial<IPropietario> & { confirmarContrasena?: string })
+      .confirmarContrasena;
 
     if (this.modo === 'agregar') {
       payload.usuarioCrea_id = usuarioLogueadoId;
@@ -292,10 +346,10 @@ export class ClientesForm {
     this.error.set(null);
     this.success.set(null);
 
-    this.clientesService.agregarModificarCliente(payload).subscribe({
+    this.propietariosService.agregarModificarPropietario(payload).subscribe({
       next: async (res) => {
         this.formCompleted.emit(res || payload);
-        await this.notificacion.confirmacion('Cliente', 'Guardado exitosamente');
+        await this.notificacion.confirmacion('Propietario', 'Guardado exitosamente');
       },
       error: (err: unknown) => {
         const message = err instanceof Error ? err.message : 'Error desconocido';

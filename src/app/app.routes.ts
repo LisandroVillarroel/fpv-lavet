@@ -23,13 +23,10 @@ export const routes: Routes = [
         loadComponent: () => import('@features/mantenedores/usuarios/usuarios-list'),
       },
       {
-        path: 'mantenedores/cliente',
-        loadComponent: () => import('@features/laboratorio/administracion/clientes/clientes-list'),
+        path: 'mantenedores/propietario',
+        loadComponent: () => import('@features/veterinaria/propietarios/propietarios-list'),
       },
-      {
-        path: 'administracion/clientes',
-        loadComponent: () => import('@features/laboratorio/administracion/clientes/clientes-list'),
-      },
+
       {
         path: 'administracion/empresas',
         loadComponent: () => import('@features/administracion/empresas/empresas-list'),
@@ -57,6 +54,14 @@ export const routes: Routes = [
       {
         path: 'mantenedores/raza',
         loadComponent: () => import('@features/mantenedores/raza/razas-list'),
+      },
+      {
+        path: 'veterinaria/mascotas',
+        loadComponent: () => import('@features/veterinaria/mascotas/mascotas-list'),
+      },
+      {
+        path: 'veterinaria/atenciones',
+        loadComponent: () => import('@features/veterinaria/atenciones/atenciones-list'),
       },
       {
         path: 'datoPersonal/datosPersonales',

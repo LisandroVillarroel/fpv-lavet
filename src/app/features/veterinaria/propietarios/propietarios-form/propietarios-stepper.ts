@@ -3,35 +3,35 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 
 import TituloComponentePopup from '@app/shared/ui/tituloComponentePopup';
-import { ICliente } from '@features/laboratorio/administracion/clientes/clientesInterface';
-import { ClientesForm } from '@features/laboratorio/administracion/clientes/clientes-form/agrega-modifica/clientes-form';
+import { IPropietario } from '@features/veterinaria/propietarios/propietariosInterface';
+import { PropietariosForm } from '@features/veterinaria/propietarios/propietarios-form/agrega-modifica/propietarios-form';
 
 @Component({
-  selector: 'app-clientes-stepper',
+  selector: 'app-propietarios-stepper',
   standalone: true,
-  imports: [MatStepperModule, ClientesForm, TituloComponentePopup],
+  imports: [MatStepperModule, PropietariosForm, TituloComponentePopup],
   template: `<app-TituloComponentePopup
-      [titulo]="modo === 'agregar' ? 'Agregar Cliente' : 'Editar Cliente'"
+      [titulo]="modo === 'agregar' ? 'Agregar Propietario' : 'Editar Propietario'"
     />
     <mat-stepper linear orientation="horizontal" #stepper>
-      <mat-step label="Datos del cliente">
-        <app-clientes-form
+      <mat-step label="Datos del propietario">
+        <app-propietarios-form
           [data]="data"
-          (formCompleted)="onClienteFormCompleted($event)"
+          (formCompleted)="onPropietarioFormCompleted($event)"
           (cancelarForm)="onCancelarForm()"
         />
       </mat-step>
     </mat-stepper>`,
 })
-export default class ClientesStepper {
-  clienteGuardado = new EventEmitter<ICliente>();
+export default class PropietariosStepper {
+  propietarioGuardado = new EventEmitter<IPropietario>();
 
   @ViewChild('stepper') stepper!: MatStepper;
 
-  private readonly dialogRef = inject(MatDialogRef<ClientesStepper>);
+  private readonly dialogRef = inject(MatDialogRef<PropietariosStepper>);
   readonly data = inject(MAT_DIALOG_DATA) as {
     modo: 'agregar' | 'editar';
-    cliente?: ICliente;
+    propietario?: IPropietario;
     empresaId?: string;
     usuarioLogueado?: { _id?: string };
     empresa?: {
@@ -49,8 +49,8 @@ export default class ClientesStepper {
     this.dialogRef.close('cancel');
   }
 
-  onClienteFormCompleted(cliente: ICliente) {
-    this.clienteGuardado.emit(cliente);
-    this.dialogRef.close(cliente);
+  onPropietarioFormCompleted(propietario: IPropietario) {
+    this.propietarioGuardado.emit(propietario);
+    this.dialogRef.close(propietario);
   }
 }

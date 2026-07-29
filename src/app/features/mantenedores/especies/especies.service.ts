@@ -12,8 +12,10 @@ export class EspeciesService {
 
   getAll(empresa_Id: string): Observable<IEspecie[]> {
     return this.http
-      .get<{ error: boolean; data: IEspecie[] }>(`${this.baseUrl}?empresa_Id=${empresa_Id}`)
-      .pipe(map((resp) => resp.data));
+      .get<
+        { error: boolean; data: IEspecie[] } | IEspecie[]
+      >(`${this.baseUrl}?empresa_Id=${empresa_Id}`)
+      .pipe(map((resp) => (Array.isArray(resp) ? resp : (resp.data ?? []))));
   }
 
   getById(id: string): Observable<IEspecie> {

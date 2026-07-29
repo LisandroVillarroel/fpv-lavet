@@ -319,20 +319,10 @@
     </div>
   </mat-dialog-content>
 
-  <mat-dialog-actions class="row g-3 w-100 m-0 px-4 pb-4 dialog-actions-fixed">
-    <div class="col-12 col-md-6">
-      <button mat-stroked-button type="button" (click)="cancelar()">Cancelar</button>
-    </div>
-    <div class="col-12 col-md-6">
-      <button
-        mat-raised-button
-        color="primary"
-        type="button"
-        (click)="grabaUsuario()"
-        [disabled]="isFormInvalid()"
-      >
-        Guardar
-      </button>
-    </div>
+  <mat-dialog-actions align="end" class="dialog-actions-fixed">
+    <button mat-button type="button" (click)="cancelar()">Cancelar</button>
+    <button mat-raised-button color="primary" type="submit" [disabled]="isFormInvalid()">
+      Guardar
+    </button>
   </mat-dialog-actions>
 </form>

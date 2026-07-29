@@ -1,0 +1,29 @@
+.scrollable-content {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.dialog-actions-fixed {
+  position: sticky;
+  bottom: 0;
+  background: transparent;
+  z-index: 2;
+  padding-bottom: 1rem;
+}
+
+.full-width-field {
+  width: 100% !important;
+}
+
+.full-width-field .mat-mdc-text-field-wrapper {
+  height: auto !important;
+}
+
+.full-width-field .mat-mdc-form-field-flex {
+  align-items: flex-start;
+}
+
+.full-width-field textarea {
+  min-height: 68px;
+  resize: vertical;
+}

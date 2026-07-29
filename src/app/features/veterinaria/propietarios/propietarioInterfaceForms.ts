@@ -1,4 +1,4 @@
-export interface IClienteFormulario {
+export interface IPropietarioFormulario {
   _id?: string;
   usuario: string;
   contrasena: string;

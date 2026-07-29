@@ -22,17 +22,17 @@ import { combineLatest, map, switchAll } from 'rxjs';
 
 import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
-import { ICliente } from '@features/laboratorio/administracion/clientes/clientesInterface';
-import { ClientesService } from '@features/laboratorio/administracion/clientes/clientes.service';
-import ClientesStepper from '@features/laboratorio/administracion/clientes/clientes-form/clientes-stepper';
-import { ClientesView } from '@features/laboratorio/administracion/clientes/clientes-view/clientes-view';
+import { IPropietario } from '@features/veterinaria/propietarios/propietariosInterface';
+import { PropietariosService } from '@features/veterinaria/propietarios/propietarios.service';
+import PropietariosStepper from '@features/veterinaria/propietarios/propietarios-form/propietarios-stepper';
+import { PropietariosView } from '@features/veterinaria/propietarios/propietarios-view/propietarios-view';
 import { TituloComponente } from '@shared/ui/tituloComponente';
 
 @Component({
-  selector: 'app-clientes-list',
+  selector: 'app-propietarios-list',
   standalone: true,
-  templateUrl: './clientes-list.html',
-  styleUrls: ['./clientes-list.scss'],
+  templateUrl: './propietarios-list.html',
+  styleUrls: ['./propietarios-list.scss'],
   imports: [
     MatDialogModule,
     MatTableModule,
@@ -48,12 +48,12 @@ import { TituloComponente } from '@shared/ui/tituloComponente';
     TituloComponente,
   ],
 })
-export default class ClientesList implements OnInit, AfterViewInit {
-  readonly #storage = inject(StorageService);
-  readonly #clientesService = inject(ClientesService);
+export default class PropietariosList implements OnInit, AfterViewInit {
+  private readonly storage = inject(StorageService);
+  private readonly propietariosService = inject(PropietariosService);
   readonly dialog = inject(MatDialog);
 
-  readonly session = signal(this.#storage.get<loginInterface>('sesion-lavet'));
+  readonly session = signal(this.storage.get<loginInterface>('sesion-lavet'));
   readonly empresaId = this.session()?.user?.empresa?.empresaId || '';
   readonly displayedColumns: string[] = [
     'index',
@@ -64,14 +64,16 @@ export default class ClientesList implements OnInit, AfterViewInit {
     'opciones',
   ];
   readonly trigger = signal(0);
-  readonly clientesSignal = toSignal(
+  readonly propietariosSignal = toSignal(
     combineLatest([toObservable(this.trigger)]).pipe(
-      map(() => this.#clientesService.obtenerClientes(this.empresaId)),
+      map(() => this.propietariosService.obtenerPropietarios(this.empresaId)),
       switchAll(),
     ),
     { initialValue: [] },
   );
-  readonly dataSource = computed(() => new MatTableDataSource<ICliente>(this.clientesSignal()));
+  readonly dataSource = computed(
+    () => new MatTableDataSource<IPropietario>(this.propietariosSignal()),
+  );
 
   private readonly matPaginatorIntl = inject(MatPaginatorIntl);
 
@@ -99,7 +101,7 @@ export default class ClientesList implements OnInit, AfterViewInit {
   }
 
   agregar(enterAnimationDuration: string, exitAnimationDuration: string): void {
-    const dialogRef = this.dialog.open(ClientesStepper, {
+    const dialogRef = this.dialog.open(PropietariosStepper, {
       maxWidth: '98vw',
       maxHeight: '98vh',
       height: '95%',
@@ -123,8 +125,12 @@ export default class ClientesList implements OnInit, AfterViewInit {
     });
   }
 
-  editar(cliente: ICliente, enterAnimationDuration: string, exitAnimationDuration: string): void {
-    const dialogRef = this.dialog.open(ClientesStepper, {
+  editar(
+    propietario: IPropietario,
+    enterAnimationDuration: string,
+    exitAnimationDuration: string,
+  ): void {
+    const dialogRef = this.dialog.open(PropietariosStepper, {
       maxWidth: '98vw',
       maxHeight: '98vh',
       height: '95%',
@@ -135,7 +141,7 @@ export default class ClientesList implements OnInit, AfterViewInit {
       panelClass: 'full-screen-modal',
       data: {
         modo: 'editar',
-        cliente,
+        propietario,
         empresaId: this.empresaId,
         usuarioLogueado: this.session()?.user,
         empresa: this.session()?.user?.empresa,
@@ -151,19 +157,19 @@ export default class ClientesList implements OnInit, AfterViewInit {
     });
   }
 
-  consultar(cliente: ICliente): void {
-    this.dialog.open(ClientesView, {
+  consultar(propietario: IPropietario): void {
+    this.dialog.open(PropietariosView, {
       width: '920px',
       maxWidth: '95vw',
-      data: { cliente, clienteId: cliente._id },
+      data: { propietario, propietarioId: propietario._id },
       disableClose: false,
       autoFocus: false,
     });
   }
 
-  eliminar(cliente: ICliente): void {
-    if (confirm('¿Está seguro de eliminar este cliente?')) {
-      this.#clientesService.eliminarCliente(cliente._id ?? '').subscribe({
+  eliminar(propietario: IPropietario): void {
+    if (confirm('¿Está seguro de eliminar este propietario?')) {
+      this.propietariosService.eliminarPropietario(propietario._id ?? '').subscribe({
         next: () => {
           this.trigger.update((value) => value + 1);
         },

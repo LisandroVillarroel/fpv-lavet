@@ -5,6 +5,18 @@
   padding: 1.5rem 0.5rem 0.5rem 0.5rem;
 }
 
+.formulario-examen mat-dialog-actions {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 0.5rem;
+}
+
+.formulario-examen .dialog-actions-fixed {
+  position: static;
+  z-index: auto;
+  background: transparent;
+}
+
 .w-100 {
   width: 100%;
 }
@@ -21,4 +33,10 @@
 .btn-full {
   flex: 1 1 0;
   min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .formulario-examen {
+    grid-template-columns: 1fr;
+  }
 }

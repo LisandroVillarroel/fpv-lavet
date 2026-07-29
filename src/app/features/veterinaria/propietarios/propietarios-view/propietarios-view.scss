@@ -2,7 +2,7 @@
   display: block;
 }
 
-.clientes-view-loading {
+.propietarios-view-loading {
   display: grid;
   place-items: center;
   gap: 0.75rem;
@@ -11,7 +11,7 @@
   text-align: center;
 }
 
-.clientes-view-loading p {
+.propietarios-view-loading p {
   margin: 0;
   color: rgba(0, 0, 0, 0.64);
 }
