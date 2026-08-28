@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { environment } from '@envs/environment';
-import { IAtencion } from './atencion.interface';
+import { IAtencion, IVacunaAplicada } from './atencion.interface';
 
 type AtencionResponse = {
   error: boolean;
@@ -13,15 +13,63 @@ type AtencionResponse = {
   mensaje: string;
 };
 
+export type IVacunaProxima = IVacunaAplicada & {
+  atencion_Id?: string;
+  ficha_Id?: string;
+  fichaNombre?: string;
+  propietarioNombre?: string;
+};
+
 type ReferenciaAtencion =
   | string
   | {
       _id?: string;
       id?: string;
       nombre?: string;
-      nombres?: string;
-      apellidoPaterno?: string;
-      apellidoMaterno?: string;
+      especieNombre?: string;
+      propietarioNombre?: string;
+      especie_Id?: {
+        nombre?: string;
+      };
+      propietario_Id?: {
+        nombres?: string;
+        apellidoPaterno?: string;
+        apellidoMaterno?: string;
+      };
+    };
+
+type ReferenciaProcedimiento =
+  | string
+  | {
+      _id?: string;
+      id?: string;
+      nombre?: string;
+      precio?: number;
+    };
+
+type ReferenciaMedicamento =
+  | string
+  | {
+      _id?: string;
+      id?: string;
+      nombre?: string;
+      precio?: number;
+    };
+
+type ReferenciaTipoCobro =
+  | string
+  | {
+      _id?: string;
+      id?: string;
+      nombre?: string;
+    };
+
+type ReferenciaTipoAtencion =
+  | string
+  | {
+      _id?: string;
+      id?: string;
+      nombre?: string;
     };
 
 @Injectable({ providedIn: 'root' })
@@ -52,17 +100,6 @@ export class AtencionesService {
     return String(value).trim();
   }
 
-  private getNombreCompleto(value: ReferenciaAtencion): string {
-    if (!value || typeof value === 'string') {
-      return '';
-    }
-
-    return [value.nombres, value.apellidoPaterno, value.apellidoMaterno]
-      .filter(Boolean)
-      .join(' ')
-      .trim();
-  }
-
   private getNombre(value: ReferenciaAtencion): string {
     if (!value || typeof value === 'string') {
       return '';
@@ -71,16 +108,88 @@ export class AtencionesService {
     return value.nombre?.trim() ?? '';
   }
 
+  private getNombreCompletoDesdeFicha(value: ReferenciaAtencion): string {
+    if (!value || typeof value === 'string') {
+      return '';
+    }
+
+    const propietario = value.propietario_Id;
+    if (!propietario) {
+      return value.propietarioNombre?.trim() ?? '';
+    }
+
+    return [propietario.nombres, propietario.apellidoPaterno, propietario.apellidoMaterno]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+  }
+
+  private getEspecieNombreDesdeFicha(value: ReferenciaAtencion): string {
+    if (!value || typeof value === 'string') {
+      return '';
+    }
+
+    return value.especie_Id?.nombre?.trim() || value.especieNombre?.trim() || '';
+  }
+
   private normalizeAtencion(atencion: IAtencion): IAtencion {
-    const mascota = atencion.mascota_Id as ReferenciaAtencion;
-    const propietario = atencion.propietario_Id as ReferenciaAtencion;
+    const ficha = atencion.ficha_Id as ReferenciaAtencion;
+    const tipoAtencionRef = atencion.tipoAtencion_Id as ReferenciaTipoAtencion;
+    const procedimientos = (atencion.procedimientos ?? []).map((item) => {
+      const procedimientoRef = item.procedimiento_Id as ReferenciaProcedimiento;
+      const procedimientoId = this.normalizeId(procedimientoRef);
+      const procedimientoNombre =
+        item.nombre?.trim() ||
+        (typeof procedimientoRef === 'object' ? (procedimientoRef?.nombre?.trim() ?? '') : '');
+
+      return {
+        ...item,
+        procedimiento_Id: procedimientoId,
+        nombre: procedimientoNombre,
+      };
+    });
+    const recetas = (atencion.recetas ?? []).map((item) => {
+      const medicamentoRef = item.medicamento_Id as ReferenciaMedicamento;
+      const medicamentoId = this.normalizeId(medicamentoRef);
+      const medicamentoNombre =
+        item.medicamento?.trim() ||
+        (typeof medicamentoRef === 'object' ? (medicamentoRef?.nombre?.trim() ?? '') : '');
+
+      return {
+        ...item,
+        medicamento_Id: medicamentoId,
+        medicamento: medicamentoNombre,
+      };
+    });
+    const cobros = (atencion.cobros ?? []).map((item) => {
+      const tipoCobroRef = item.tipoCobro_Id as ReferenciaTipoCobro;
+      const tipoCobroId = this.normalizeId(tipoCobroRef);
+      const tipoCobroNombre =
+        item.tipo?.trim() ||
+        (typeof tipoCobroRef === 'object' ? (tipoCobroRef?.nombre?.trim() ?? '') : '');
+
+      return {
+        ...item,
+        tipoCobro_Id: tipoCobroId,
+        tipo: tipoCobroNombre,
+      };
+    });
 
     return {
       ...atencion,
-      mascota_Id: this.normalizeId(mascota),
-      mascotaNombre: atencion.mascotaNombre?.trim() || this.getNombre(mascota),
-      propietario_Id: this.normalizeId(propietario),
-      propietarioNombre: atencion.propietarioNombre?.trim() || this.getNombreCompleto(propietario),
+      ficha_Id: this.normalizeId(ficha),
+      tipoAtencion_Id: this.normalizeId(tipoAtencionRef),
+      tipoAtencion:
+        atencion.tipoAtencion?.trim() ||
+        (typeof tipoAtencionRef === 'object' ? (tipoAtencionRef?.nombre?.trim() ?? '') : ''),
+      fichaNombre: atencion.fichaNombre?.trim() || this.getNombre(ficha),
+      fichaPropietarioNombre:
+        atencion.fichaPropietarioNombre?.trim() || this.getNombreCompletoDesdeFicha(ficha),
+      fichaEspecieNombre:
+        atencion.fichaEspecieNombre?.trim() || this.getEspecieNombreDesdeFicha(ficha),
+      procedimientos,
+      recetas,
+      cobros,
     };
   }
 
@@ -100,21 +209,9 @@ export class AtencionesService {
       );
   }
 
-  obtenerPorMascota(mascotaId: string): Observable<IAtencion[]> {
+  obtenerPorFicha(fichaId: string): Observable<IAtencion[]> {
     return this.http
-      .get<AtencionResponse>(`${this.baseUrl}/mascota/${mascotaId}`)
-      .pipe(
-        map((resp) =>
-          Array.isArray(resp.data)
-            ? resp.data.map((atencion) => this.normalizeAtencion(atencion))
-            : [],
-        ),
-      );
-  }
-
-  obtenerPorPropietario(propietarioId: string): Observable<IAtencion[]> {
-    return this.http
-      .get<AtencionResponse>(`${this.baseUrl}/propietario/${propietarioId}`)
+      .get<AtencionResponse>(`${this.baseUrl}/ficha/${fichaId}`)
       .pipe(
         map((resp) =>
           Array.isArray(resp.data)
@@ -132,6 +229,14 @@ export class AtencionesService {
           resp.data && !Array.isArray(resp.data) ? this.normalizeAtencion(resp.data) : null,
         ),
       );
+  }
+
+  obtenerVacunasProximas(empresaId: string, dias = 30): Observable<IVacunaProxima[]> {
+    return this.http
+      .get<AtencionResponse & { data: IVacunaProxima[] }>(`${this.baseUrl}/vacunas/proximas`, {
+        params: { empresa_Id: empresaId, dias },
+      })
+      .pipe(map((resp) => (Array.isArray(resp.data) ? resp.data : [])));
   }
 
   crear(atencion: Partial<IAtencion>): Observable<IAtencion> {

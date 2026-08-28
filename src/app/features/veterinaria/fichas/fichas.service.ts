@@ -4,11 +4,11 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { environment } from '@envs/environment';
-import { IMascota } from './mascota.interface';
+import { IFicha } from './ficha.interface';
 
-type MascotaResponse = {
+type FichaResponse = {
   error: boolean;
-  data: IMascota | IMascota[] | null;
+  data: IFicha | IFicha[] | null;
   codigo: number;
   mensaje: string;
 };
@@ -25,9 +25,9 @@ type ReferenciaConNombre =
     };
 
 @Injectable({ providedIn: 'root' })
-export class MascotasService {
+export class FichasService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = `${environment.apiBaseUrl}/mascota`;
+  private readonly baseUrl = `${environment.apiBaseUrl}/ficha`;
 
   private normalizeId(value: unknown): string {
     if (!value) {
@@ -71,79 +71,70 @@ export class MascotasService {
     return value.nombre?.trim() ?? '';
   }
 
-  private normalizeMascota(mascota: IMascota): IMascota {
-    const propietario = mascota.propietario_Id as ReferenciaConNombre;
-    const especie = mascota.especie_Id as ReferenciaConNombre;
-    const raza = mascota.raza_Id as ReferenciaConNombre;
+  private normalizeFicha(ficha: IFicha): IFicha {
+    const propietario = ficha.propietario_Id as ReferenciaConNombre;
+    const especie = ficha.especie_Id as ReferenciaConNombre;
+    const raza = ficha.raza_Id as ReferenciaConNombre;
 
     return {
-      ...mascota,
+      ...ficha,
       propietario_Id: this.normalizeId(propietario),
-      propietarioNombre:
-        mascota.propietarioNombre?.trim() || this.getPropietarioNombre(propietario),
+      propietarioNombre: ficha.propietarioNombre?.trim() || this.getPropietarioNombre(propietario),
       especie_Id: this.normalizeId(especie),
-      especieNombre: mascota.especieNombre?.trim() || this.getNombre(especie),
+      especieNombre: ficha.especieNombre?.trim() || this.getNombre(especie),
       raza_Id: this.normalizeId(raza),
-      razaNombre: mascota.razaNombre?.trim() || this.getNombre(raza),
+      razaNombre: ficha.razaNombre?.trim() || this.getNombre(raza),
     };
   }
 
-  obtenerPorEmpresa(empresaId: string): Observable<IMascota[]> {
-    return this.http.get<MascotaResponse | IMascota[]>(`${this.baseUrl}/empresa/${empresaId}`).pipe(
+  obtenerPorEmpresa(empresaId: string): Observable<IFicha[]> {
+    return this.http.get<FichaResponse | IFicha[]>(`${this.baseUrl}/empresa/${empresaId}`).pipe(
       map((resp) => {
         if (Array.isArray(resp)) {
-          return resp.map((mascota) => this.normalizeMascota(mascota));
+          return resp.map((ficha) => this.normalizeFicha(ficha));
         }
 
-        return Array.isArray(resp.data)
-          ? resp.data.map((mascota) => this.normalizeMascota(mascota))
-          : [];
+        return Array.isArray(resp.data) ? resp.data.map((ficha) => this.normalizeFicha(ficha)) : [];
       }),
     );
   }
 
-  obtenerPorPropietario(propietarioId: string): Observable<IMascota[]> {
+  obtenerPorPropietario(propietarioId: string): Observable<IFicha[]> {
     return this.http
-      .get<MascotaResponse>(`${this.baseUrl}/propietario/${propietarioId}`)
+      .get<FichaResponse>(`${this.baseUrl}/propietario/${propietarioId}`)
       .pipe(
         map((resp) =>
-          Array.isArray(resp.data)
-            ? resp.data.map((mascota) => this.normalizeMascota(mascota))
-            : [],
+          Array.isArray(resp.data) ? resp.data.map((ficha) => this.normalizeFicha(ficha)) : [],
         ),
       );
   }
 
-  obtenerPorId(id: string): Observable<IMascota | null> {
+  obtenerPorId(id: string): Observable<IFicha | null> {
     return this.http
-      .get<MascotaResponse>(`${this.baseUrl}/${id}`)
+      .get<FichaResponse>(`${this.baseUrl}/${id}`)
       .pipe(
         map((resp) =>
-          resp.data && !Array.isArray(resp.data) ? this.normalizeMascota(resp.data) : null,
+          resp.data && !Array.isArray(resp.data) ? this.normalizeFicha(resp.data) : null,
         ),
       );
   }
 
-  crear(mascota: Partial<IMascota>): Observable<IMascota> {
+  crear(ficha: Partial<IFicha>): Observable<IFicha> {
     return this.http
-      .post<MascotaResponse>(this.baseUrl, mascota)
+      .post<FichaResponse>(this.baseUrl, ficha)
       .pipe(
         map((resp) =>
-          resp.data && !Array.isArray(resp.data)
-            ? this.normalizeMascota(resp.data)
-            : ({} as IMascota),
+          resp.data && !Array.isArray(resp.data) ? this.normalizeFicha(resp.data) : ({} as IFicha),
         ),
       );
   }
 
-  actualizar(id: string, mascota: Partial<IMascota>): Observable<IMascota> {
+  actualizar(id: string, ficha: Partial<IFicha>): Observable<IFicha> {
     return this.http
-      .put<MascotaResponse>(`${this.baseUrl}/${id}`, mascota)
+      .put<FichaResponse>(`${this.baseUrl}/${id}`, ficha)
       .pipe(
         map((resp) =>
-          resp.data && !Array.isArray(resp.data)
-            ? this.normalizeMascota(resp.data)
-            : ({} as IMascota),
+          resp.data && !Array.isArray(resp.data) ? this.normalizeFicha(resp.data) : ({} as IFicha),
         ),
       );
   }

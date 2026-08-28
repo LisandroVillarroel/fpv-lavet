@@ -1,29 +1,332 @@
+:host {
+  display: block;
+  --atencion-border: color-mix(in srgb, var(--mat-sys-outline-variant) 72%, transparent);
+  --atencion-muted: color-mix(in srgb, var(--mat-sys-on-surface) 62%, transparent);
+  --atencion-soft: color-mix(in srgb, var(--mat-sys-surface-container) 58%, transparent);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  min-width: min(100%, 720px);
+  background: var(--mat-sys-surface);
+}
+
 .scrollable-content {
-  max-height: 60vh;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem 1.25rem;
+  max-height: min(76vh, 820px);
   overflow-y: auto;
+  padding: 1.5rem 1.75rem 1.75rem !important;
+  background: var(--mat-sys-surface);
+}
+
+.atencion-accordion {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.7rem;
+  width: 100%;
+}
+
+:host ::ng-deep .atencion-panel {
+  overflow: hidden;
+  border: 1px solid var(--atencion-border);
+  border-radius: 12px !important;
+  background: var(--mat-sys-surface);
+  box-shadow: none !important;
+}
+
+:host ::ng-deep .atencion-panel::before {
+  display: none;
+}
+
+:host ::ng-deep .atencion-panel .mat-expansion-panel-header {
+  min-height: 58px;
+  padding: 0 1.15rem;
+  background: var(--mat-sys-surface);
+}
+
+:host ::ng-deep .atencion-panel .mat-expansion-panel-header-content {
+  align-items: center;
+  gap: 0.75rem;
+}
+
+:host ::ng-deep .atencion-panel .mat-expansion-panel-header:hover,
+:host ::ng-deep .atencion-panel .mat-expansion-panel-header.cdk-keyboard-focused,
+:host ::ng-deep .atencion-panel .mat-expansion-panel-header.cdk-program-focused {
+  background: var(--mat-sys-surface-container);
+}
+
+:host ::ng-deep .atencion-panel .mat-expansion-panel-header-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--mat-sys-on-surface);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+:host ::ng-deep .atencion-panel .mat-expansion-panel-header-description {
+  color: var(--atencion-muted);
+  font-size: 0.8rem;
+}
+
+:host ::ng-deep .atencion-panel .mat-expansion-panel-body {
+  display: grid;
+  gap: 0.9rem;
+  padding: 0 1.15rem 1.15rem;
+}
+
+.atencion-overview,
+.clinical-notes {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1.25rem;
+  padding: 1.15rem;
+  border: 1px solid var(--atencion-border);
+  border-radius: 12px;
+  background: var(--atencion-soft);
+}
+
+.clinical-notes {
+  background: var(--mat-sys-surface);
+}
+
+:host ::ng-deep .formulario-form-dialog .mat-mdc-form-field {
+  width: 100% !important;
+  padding-right: 0;
+  --mat-form-field-container-height: 48px;
+  --mat-form-field-container-vertical-padding: 8px;
+}
+
+:host ::ng-deep .formulario-form-dialog .mat-mdc-text-field-wrapper {
+  min-height: 48px;
+  height: auto !important;
+  border-radius: 8px;
+}
+
+:host ::ng-deep .formulario-form-dialog .mat-mdc-form-field-infix {
+  min-height: 48px !important;
+  padding-top: 10px !important;
+  padding-bottom: 8px !important;
+}
+
+:host ::ng-deep .formulario-form-dialog .mat-mdc-input-element,
+:host ::ng-deep .formulario-form-dialog .mat-mdc-select-value-text,
+:host ::ng-deep .formulario-form-dialog .mat-mdc-select-trigger,
+:host ::ng-deep .formulario-form-dialog .mdc-floating-label {
+  font-size: 0.86rem !important;
+  line-height: 1.25 !important;
+}
+
+:host ::ng-deep .formulario-form-dialog .mat-mdc-form-field-subscript-wrapper {
+  min-height: 0;
+}
+
+:host ::ng-deep .formulario-form-dialog .mat-mdc-form-field-error {
+  font-size: 0.72rem;
+}
+
+.form-section-title {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0.5rem 0 0;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--atencion-border);
+  color: var(--mat-sys-on-surface);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.form-section-title:first-child {
+  margin-top: 0;
+}
+
+.atencion-overview .form-section-title,
+.clinical-notes .form-section-title {
+  margin-top: 0;
+}
+
+.full-width-field,
+.items-header,
+.items-empty,
+.items-grid,
+.resumen-grid {
+  grid-column: 1 / -1;
+}
+
+.full-width-field textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+.total-field {
+  align-self: stretch;
+}
+
+:host ::ng-deep .total-field .mat-mdc-text-field-wrapper {
+  background: color-mix(in srgb, var(--mat-sys-primary-container) 42%, var(--mat-sys-surface)) !important;
+  border-color: var(--mat-sys-primary) !important;
+}
+
+:host ::ng-deep .total-field input[readonly] {
+  color: var(--mat-sys-primary);
+  font-size: 1rem !important;
+  font-weight: 700;
+}
+
+.panel-add-button {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: var(--mat-sys-primary);
+  border: 1px solid var(--atencion-border);
+  border-radius: 50%;
+  background: var(--mat-sys-surface);
+}
+
+.panel-add-button:hover,
+.panel-add-button:focus-visible {
+  background: var(--mat-sys-primary-container);
+}
+
+.panel-add-button mat-icon {
+  margin: 0;
+}
+
+.items-empty {
+  margin: -0.15rem 0 0;
+  color: var(--atencion-muted);
+  font-size: 0.82rem;
+}
+
+.items-grid {
+  display: grid;
+  align-items: start;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--atencion-border);
+  border-radius: 10px;
+  background: var(--atencion-soft);
+}
+
+.items-grid-procedimiento {
+  grid-template-columns: minmax(200px, 1.8fr) minmax(90px, 0.7fr) minmax(120px, 1fr) minmax(120px, 1fr) auto;
+}
+
+.items-grid-receta {
+  grid-template-columns: minmax(170px, 1.5fr) minmax(110px, 1fr) minmax(110px, 1fr) repeat(3, minmax(90px, 0.8fr)) minmax(110px, 1fr) auto;
+}
+
+.items-grid-cobro {
+  grid-template-columns: minmax(160px, 1.3fr) minmax(160px, 1.5fr) repeat(3, minmax(90px, 0.8fr)) minmax(110px, 1fr) auto;
+}
+
+.items-grid > mat-form-field {
+  min-width: 0;
+}
+
+.items-grid button[mat-icon-button] {
+  align-self: center;
+  margin-top: 0.1rem;
+}
+
+.resumen-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 1rem;
+  border: 1px solid var(--atencion-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mat-sys-primary-container) 24%, var(--mat-sys-surface));
+}
+
+:host ::ng-deep .readonly-field .mat-mdc-text-field-wrapper,
+:host ::ng-deep .readonly-field .mat-mdc-form-field-flex,
+:host ::ng-deep .readonly-field .mat-mdc-form-field-infix,
+:host ::ng-deep .readonly-field .mdc-text-field,
+:host ::ng-deep .readonly-field .mdc-text-field--outlined {
+  background-color: var(--mat-sys-surface-container-high) !important;
+}
+
+:host ::ng-deep .readonly-field input[readonly] {
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .dialog-actions-fixed {
   position: sticky;
   bottom: 0;
-  background: transparent;
   z-index: 2;
-  padding-bottom: 1rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.9rem 1.75rem 1rem !important;
+  border-top: 1px solid var(--atencion-border);
+  background: color-mix(in srgb, var(--mat-sys-surface) 94%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
-.full-width-field {
-  width: 100% !important;
+.dialog-actions-fixed button {
+  min-height: 40px;
+  border-radius: 20px;
 }
 
-.full-width-field .mat-mdc-text-field-wrapper {
-  height: auto !important;
+@media (max-width: 1100px) {
+  .items-grid-procedimiento,
+  .items-grid-receta,
+  .items-grid-cobro {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .items-grid button[mat-icon-button] {
+    justify-self: end;
+  }
 }
 
-.full-width-field .mat-mdc-form-field-flex {
-  align-items: flex-start;
-}
+@media (max-width: 700px) {
+  .scrollable-content {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+    padding: 1rem !important;
+  }
 
-.full-width-field textarea {
-  min-height: 68px;
-  resize: vertical;
+  .items-grid-procedimiento,
+  .items-grid-receta,
+  .items-grid-cobro,
+  .resumen-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .atencion-overview,
+  .clinical-notes {
+    grid-template-columns: 1fr;
+    padding: 0.85rem;
+  }
+
+  :host ::ng-deep .atencion-panel .mat-expansion-panel-header {
+    min-height: 54px;
+    padding: 0 0.85rem;
+  }
+
+  :host ::ng-deep .atencion-panel .mat-expansion-panel-header-description {
+    display: none;
+  }
+
+  :host ::ng-deep .atencion-panel .mat-expansion-panel-body {
+    padding: 0 0.85rem 0.85rem;
+  }
+
+  .dialog-actions-fixed {
+    padding: 0.75rem 1rem 0.85rem !important;
+  }
+
+  .dialog-actions-fixed button {
+    flex: 1;
+  }
 }

@@ -19,15 +19,6 @@ export const routes: Routes = [
         loadComponent: () => import('@features/dashboard/dashboard'),
       },
       {
-        path: 'mantenedores/usuarios',
-        loadComponent: () => import('@features/mantenedores/usuarios/usuarios-list'),
-      },
-      {
-        path: 'mantenedores/propietario',
-        loadComponent: () => import('@features/veterinaria/propietarios/propietarios-list'),
-      },
-
-      {
         path: 'administracion/empresas',
         loadComponent: () => import('@features/administracion/empresas/empresas-list'),
       },
@@ -40,8 +31,12 @@ export const routes: Routes = [
         loadComponent: () => import('@features/administracion/menu/menu-list'),
       },
       {
-        path: 'mantenedores/especie',
-        loadComponent: () => import('@features/mantenedores/especies/especies-list'),
+        path: 'mantenedores/usuarios',
+        loadComponent: () => import('@features/mantenedores/usuarios/usuarios-list'),
+      },
+      {
+        path: 'mantenedores/propietario',
+        loadComponent: () => import('@features/veterinaria/propietarios/propietarios-list'),
       },
       {
         path: 'mantenedores/categoria',
@@ -52,16 +47,57 @@ export const routes: Routes = [
         loadComponent: () => import('@features/mantenedores/examenes/examenes-list'),
       },
       {
+        path: 'mantenedores/procedimiento',
+        loadComponent: () => import('@features/mantenedores/procedimientos/procedimientos-list'),
+      },
+      {
+        path: 'mantenedores/medicamento',
+        loadComponent: () => import('@features/mantenedores/medicamentos/medicamentos-list'),
+      },
+      {
+        path: 'mantenedores/tipo-cobro',
+        loadComponent: () => import('@features/mantenedores/tipos-cobro/tipos-cobro-list'),
+      },
+      {
+        path: 'mantenedores/tipo-atencion',
+        loadComponent: () => import('@features/mantenedores/tipos-atencion/tipos-atencion-list'),
+      },
+      {
+        path: 'mantenedores/especie',
+        loadComponent: () => import('@features/mantenedores/especies/especies-list'),
+      },
+      {
         path: 'mantenedores/raza',
         loadComponent: () => import('@features/mantenedores/raza/razas-list'),
       },
       {
-        path: 'veterinaria/mascotas',
-        loadComponent: () => import('@features/veterinaria/mascotas/mascotas-list'),
+        path: 'mantenedores/catalogo-clinico',
+        loadComponent: () =>
+          import('@features/mantenedores/catalogo-clinico/catalogo-clinico-list'),
+      },
+      {
+        path: 'fichas',
+        loadComponent: () => import('@features/veterinaria/fichas/fichas-list'),
+      },
+      {
+        path: 'veterinaria/fichas',
+        loadComponent: () => import('@features/veterinaria/fichas/fichas-list'),
       },
       {
         path: 'veterinaria/atenciones',
         loadComponent: () => import('@features/veterinaria/atenciones/atenciones-list'),
+      },
+      {
+        path: 'veterinaria/hospitalizaciones',
+        loadComponent: () => import('@features/veterinaria/hospitalizacion/hospitalizacion-list'),
+      },
+      {
+        path: 'veterinaria/inventario',
+        loadComponent: () => import('@features/veterinaria/inventario/inventario-list'),
+      },
+      {
+        path: 'veterinaria/vacunas-proximas',
+        loadComponent: () => import('@features/veterinaria/vacunas/vacunas-proximas-list'),
       },
       {
         path: 'datoPersonal/datosPersonales',

@@ -1,121 +1,842 @@
-<app-TituloComponentePopup
-  [titulo]="data()?.modo === 'agregar' ? 'Registrar Atención' : 'Editar Atención'"
-/>
+<app-TituloComponentePopup [titulo]="titulo()" />
 
 <form (submit)="guardar()">
   <mat-dialog-content class="formulario-form-dialog scrollable-content">
-    <h6 class="form-section-title">Datos de atención</h6>
+    <mat-accordion class="atencion-accordion" multi>
+      <mat-expansion-panel class="atencion-panel" expanded>
+        <mat-expansion-panel-header>
+          <mat-panel-title>Datos de atención</mat-panel-title>
+          <mat-panel-description>Ficha, tipo y valor total</mat-panel-description>
+        </mat-expansion-panel-header>
 
-    <mat-form-field>
-      <mat-label class="labelI">Propietario</mat-label>
-      <mat-select
-        [formField]="atencionForm.propietario_Id"
-        placeholder="Propietario"
-        title="Propietario"
-        (selectionChange)="onPropietarioChange($event)"
-        aria-label="Seleccionar propietario"
-      >
-        @for (propietario of propietarios(); track propietario._id) {
-          <mat-option [value]="propietario._id">
-            {{ propietario.nombres }} {{ propietario.apellidoPaterno }}
-          </mat-option>
+        <section class="atencion-overview" aria-labelledby="datos-atencion-title">
+          <h6 id="datos-atencion-title" class="form-section-title">Datos de atención</h6>
+
+          @if (fichaFijada()) {
+            <mat-form-field class="readonly-field">
+              <mat-label class="labelI">Ficha</mat-label>
+              <input
+                matInput
+                [value]="fichaNombreSeleccionada()"
+                placeholder="Ficha"
+                title="Ficha"
+                aria-label="Ficha seleccionada"
+                readonly
+              />
+            </mat-form-field>
+          } @else {
+            <mat-form-field>
+              <mat-label class="labelI">Ficha</mat-label>
+              <mat-select
+                [formField]="atencionForm.ficha_Id"
+                placeholder="Ficha"
+                title="Ficha"
+                aria-label="Seleccionar ficha"
+              >
+                @for (ficha of fichas(); track ficha._id) {
+                  <mat-option [value]="ficha._id">
+                    {{ ficha.nombre }}
+                  </mat-option>
+                }
+              </mat-select>
+              @if (atencionForm.ficha_Id().touched() && !atencionForm.ficha_Id().valid()) {
+                @for (error of atencionForm.ficha_Id().errors(); track error) {
+                  <mat-error>{{ error.message }}</mat-error>
+                }
+              }
+            </mat-form-field>
+          }
+
+          @if (fichaNombreSeleccionada()) {
+            <mat-form-field class="readonly-field">
+              <mat-label class="labelI">Propietario</mat-label>
+              <input
+                matInput
+                [value]="propietarioFichaSeleccionada()"
+                placeholder="Propietario"
+                title="Propietario"
+                aria-label="Propietario de la ficha"
+                readonly
+              />
+            </mat-form-field>
+
+            <mat-form-field class="readonly-field">
+              <mat-label class="labelI">Especie</mat-label>
+              <input
+                matInput
+                [value]="especieFichaSeleccionada()"
+                placeholder="Especie"
+                title="Especie"
+                aria-label="Especie de la ficha"
+                readonly
+              />
+            </mat-form-field>
+          }
+
+          <mat-form-field>
+            <mat-label class="labelI">Tipo de Atención</mat-label>
+            <mat-select
+              [ngModel]="tipoAtencionSeleccionadaId()"
+              (ngModelChange)="seleccionarTipoAtencion($event)"
+              name="tipoAtencionCatalogo"
+              placeholder="Tipo de Atención"
+              title="Tipo de Atención"
+              aria-label="Seleccionar tipo de atención"
+            >
+              @for (tipoAtencion of tiposAtencionCatalogo(); track tipoAtencion._id) {
+                <mat-option [value]="tipoAtencion._id">{{ tipoAtencion.nombre }}</mat-option>
+              }
+            </mat-select>
+            @if (atencionForm.tipoAtencion().touched() && !atencionForm.tipoAtencion().valid()) {
+              @for (error of atencionForm.tipoAtencion().errors(); track error) {
+                <mat-error>{{ error.message }}</mat-error>
+              }
+            }
+          </mat-form-field>
+
+          <mat-form-field class="total-field">
+            <mat-label class="labelI">Valor Total</mat-label>
+            <input
+              matInput
+              type="number"
+              [value]="resumenCobroCalculado().total"
+              placeholder="Valor Total"
+              title="Valor Total"
+              aria-label="Valor total de la atención"
+              readonly
+            />
+          </mat-form-field>
+        </section>
+      </mat-expansion-panel>
+
+      <mat-expansion-panel class="atencion-panel" expanded>
+        <mat-expansion-panel-header>
+          <mat-panel-title>Registro clínico</mat-panel-title>
+          <mat-panel-description>Motivo, diagnóstico y tratamiento</mat-panel-description>
+        </mat-expansion-panel-header>
+
+        <section class="clinical-notes" aria-labelledby="registro-clinico-title">
+          <h6 id="registro-clinico-title" class="form-section-title">Registro clínico</h6>
+          <mat-form-field class="full-width-field">
+            <mat-label class="labelI">Motivo</mat-label>
+            <input
+              matInput
+              [formField]="atencionForm.motivo"
+              placeholder="Motivo"
+              title="Motivo"
+              aria-label="Motivo de la atención"
+            />
+          </mat-form-field>
+
+          <mat-form-field class="full-width-field">
+            <mat-label class="labelI">Motivo predefinido</mat-label>
+            <mat-select
+              [value]="''"
+              (selectionChange)="aplicarMotivoCatalogo($event.value)"
+              placeholder="Seleccionar motivo predefinido"
+              aria-label="Seleccionar motivo predefinido"
+            >
+              <mat-option value="">Sin seleccionar</mat-option>
+              @for (motivo of motivosCatalogo(); track motivo._id) {
+                <mat-option [value]="motivo.nombre">{{ motivo.nombre }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field class="full-width-field">
+            <mat-label class="labelI">Diagnóstico</mat-label>
+            <textarea
+              matInput
+              [formField]="atencionForm.diagnostico"
+              placeholder="Diagnóstico"
+              title="Diagnóstico"
+              rows="3"
+              aria-label="Diagnóstico de la atención"
+            ></textarea>
+          </mat-form-field>
+
+          <mat-form-field class="full-width-field">
+            <mat-label class="labelI">Diagnóstico predefinido</mat-label>
+            <mat-select
+              [value]="''"
+              (selectionChange)="aplicarDiagnosticoCatalogo($event.value)"
+              placeholder="Seleccionar diagnóstico predefinido"
+              aria-label="Seleccionar diagnóstico predefinido"
+            >
+              <mat-option value="">Sin seleccionar</mat-option>
+              @for (diagnostico of diagnosticosCatalogo(); track diagnostico._id) {
+                <mat-option [value]="diagnostico.nombre">{{ diagnostico.nombre }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field class="full-width-field">
+            <mat-label class="labelI">Tratamiento</mat-label>
+            <textarea
+              matInput
+              [formField]="atencionForm.tratamiento"
+              placeholder="Tratamiento"
+              title="Tratamiento"
+              rows="3"
+              aria-label="Tratamiento de la atención"
+            ></textarea>
+          </mat-form-field>
+        </section>
+      </mat-expansion-panel>
+
+      <mat-expansion-panel class="atencion-panel" #vacunasPanel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            Vacunas
+            @if (vacunasPanel.expanded) {
+              <button
+                mat-icon-button
+                class="panel-add-button"
+                type="button"
+                (click)="$event.stopPropagation(); agregarVacunaItem()"
+                aria-label="Agregar vacuna"
+                title="Agregar vacuna"
+              >
+                <mat-icon>add</mat-icon>
+              </button>
+            }
+          </mat-panel-title>
+          <mat-panel-description>Aplicación y próxima dosis</mat-panel-description>
+        </mat-expansion-panel-header>
+
+        @if (!atencionModel().vacunas?.length) {
+          <p class="items-empty">Sin vacunas agregadas.</p>
         }
-      </mat-select>
-      @if (atencionForm.propietario_Id().touched() && !atencionForm.propietario_Id().valid()) {
-        @for (error of atencionForm.propietario_Id().errors(); track error) {
-          <mat-error>{{ error.message }}</mat-error>
+        @for (item of atencionModel().vacunas ?? []; track $index; let i = $index) {
+          <div class="items-grid">
+            <mat-form-field
+              ><mat-label>Vacuna</mat-label
+              ><mat-select
+                [value]="item.vacuna_Id"
+                (selectionChange)="seleccionarVacuna(i, $event.value)"
+                aria-label="Seleccionar vacuna"
+                ><mat-option value="">Seleccionar vacuna</mat-option>
+                @for (vacuna of vacunasCatalogo(); track vacuna._id) {
+                  <mat-option [value]="vacuna._id"
+                    >{{ vacuna.nombre }} - {{ vacuna.precio }}</mat-option
+                  >
+                }
+              </mat-select></mat-form-field
+            >
+            <mat-form-field
+              ><mat-label>Dosis</mat-label
+              ><input
+                matInput
+                title="Dosis"
+                placeholder="Dosis"
+                [value]="item.dosis ?? ''"
+                (input)="actualizarVacunaTexto(i, 'dosis', $any($event.target).value)"
+            /></mat-form-field>
+            <mat-form-field
+              ><mat-label>Número de dosis</mat-label
+              ><input
+                matInput
+                title="Número de dosis"
+                placeholder="Número de dosis"
+                type="number"
+                [value]="item.numeroDosis ?? 1"
+                (input)="actualizarVacunaNumero(i, 'numeroDosis', $any($event.target).value)"
+            /></mat-form-field>
+            <mat-form-field
+              ><mat-label>Costo</mat-label
+              ><input
+                matInput
+                title="Costo"
+                placeholder="Costo"
+                type="number"
+                [value]="item.costo ?? 0"
+                (input)="actualizarVacunaNumero(i, 'costo', $any($event.target).value)"
+            /></mat-form-field>
+            <mat-form-field
+              ><mat-label>Fecha aplicación</mat-label
+              ><input
+                matInput
+                title="Fecha aplicación"
+                placeholder="Fecha aplicación"
+                type="date"
+                [value]="item.fechaAplicacion ?? ''"
+                (input)="actualizarVacunaTexto(i, 'fechaAplicacion', $any($event.target).value)"
+            /></mat-form-field>
+            <mat-form-field
+              ><mat-label>Meses siguiente dosis</mat-label
+              ><input
+                matInput
+                title="Meses siguiente dosis"
+                placeholder="Meses siguiente dosis"
+                type="number"
+                [value]="item.mesesSiguiente ?? 0"
+                (input)="actualizarVacunaNumero(i, 'mesesSiguiente', $any($event.target).value)"
+            /></mat-form-field>
+            <mat-form-field
+              ><mat-label>Próxima dosis</mat-label
+              ><input
+                matInput
+                title="Próxima dosis"
+                placeholder="Próxima dosis"
+                type="date"
+                [value]="item.proximaFechaDosis ?? ''"
+                (input)="actualizarVacunaTexto(i, 'proximaFechaDosis', $any($event.target).value)"
+            /></mat-form-field>
+            <button
+              mat-icon-button
+              color="warn"
+              type="button"
+              (click)="eliminarVacunaItem(i)"
+              aria-label="Eliminar vacuna"
+              title="Eliminar vacuna"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
         }
-      }
-    </mat-form-field>
+      </mat-expansion-panel>
 
-    <mat-form-field>
-      <mat-label class="labelI">Mascota</mat-label>
-      <mat-select
-        [formField]="atencionForm.mascota_Id"
-        placeholder="Mascota"
-        title="Mascota"
-        aria-label="Seleccionar mascota"
-      >
-        @for (mascota of mascotasFiltradas(); track mascota._id) {
-          <mat-option [value]="mascota._id">
-            {{ mascota.nombre }}
-          </mat-option>
+      <mat-expansion-panel class="atencion-panel" #insumosPanel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            Insumos
+            @if (insumosPanel.expanded) {
+              <button
+                mat-icon-button
+                class="panel-add-button"
+                type="button"
+                (click)="$event.stopPropagation(); agregarInsumoItem()"
+                aria-label="Agregar insumo"
+                title="Agregar insumo"
+              >
+                <mat-icon>add</mat-icon>
+              </button>
+            }
+          </mat-panel-title>
+          <mat-panel-description>Materiales utilizados y sus costos</mat-panel-description>
+        </mat-expansion-panel-header>
+
+        @if (!atencionModel().insumos?.length) {
+          <p class="items-empty">Sin insumos agregados.</p>
         }
-      </mat-select>
-      @if (atencionForm.mascota_Id().touched() && !atencionForm.mascota_Id().valid()) {
-        @for (error of atencionForm.mascota_Id().errors(); track error) {
-          <mat-error>{{ error.message }}</mat-error>
+        @for (item of atencionModel().insumos ?? []; track $index; let i = $index) {
+          <div class="items-grid">
+            <mat-form-field
+              ><mat-label>Insumo</mat-label
+              ><mat-select
+                [value]="item.insumo_Id"
+                (selectionChange)="seleccionarInsumo(i, $event.value)"
+                aria-label="Seleccionar insumo"
+                ><mat-option value="">Seleccionar insumo</mat-option>
+                @for (insumo of insumosCatalogo(); track insumo._id) {
+                  <mat-option [value]="insumo._id"
+                    >{{ insumo.nombre }} - {{ insumo.precio }}</mat-option
+                  >
+                }
+              </mat-select></mat-form-field
+            >
+            <mat-form-field
+              ><mat-label>Cantidad</mat-label
+              ><input
+                matInput
+                title="Cantidad"
+                placeholder="Cantidad"
+                type="number"
+                [value]="item.cantidad ?? 1"
+                (input)="actualizarInsumoNumero(i, 'cantidad', $any($event.target).value)"
+            /></mat-form-field>
+            <mat-form-field
+              ><mat-label>Costo unitario</mat-label
+              ><input
+                matInput
+                title="Costo unitario"
+                placeholder="Costo unitario"
+                type="number"
+                [value]="item.costoUnitario ?? 0"
+                (input)="actualizarInsumoNumero(i, 'costoUnitario', $any($event.target).value)"
+            /></mat-form-field>
+            <button
+              mat-icon-button
+              color="warn"
+              type="button"
+              (click)="eliminarInsumoItem(i)"
+              aria-label="Eliminar insumo"
+              title="Eliminar insumo"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
         }
-      }
-    </mat-form-field>
+      </mat-expansion-panel>
 
-    <mat-form-field>
-      <mat-label class="labelI">Tipo de Atención</mat-label>
-      <mat-select
-        [formField]="atencionForm.tipoAtencion"
-        placeholder="Tipo de Atención"
-        title="Tipo de Atención"
-        aria-label="Seleccionar tipo de atención"
-      >
-        <mat-option value="Consulta">Consulta</mat-option>
-        <mat-option value="Vacunación">Vacunación</mat-option>
-        <mat-option value="Cirugía">Cirugía</mat-option>
-        <mat-option value="Seguimiento">Seguimiento</mat-option>
-        <mat-option value="Urgencia">Urgencia</mat-option>
-      </mat-select>
-      @if (atencionForm.tipoAtencion().touched() && !atencionForm.tipoAtencion().valid()) {
-        @for (error of atencionForm.tipoAtencion().errors(); track error) {
-          <mat-error>{{ error.message }}</mat-error>
+      <mat-expansion-panel class="atencion-panel" #examenesPanel>
+        <mat-expansion-panel-header>
+          <mat-panel-title
+            >Exámenes
+            @if (examenesPanel.expanded) {
+              <button
+                mat-icon-button
+                type="button"
+                (click)="$event.stopPropagation(); agregarExamenItem()"
+                aria-label="Agregar examen"
+                title="Agregar examen"
+              >
+                <mat-icon>add</mat-icon>
+              </button>
+            }
+          </mat-panel-title>
+          <mat-panel-description>Solicitudes y resultados</mat-panel-description>
+        </mat-expansion-panel-header>
+        @if (!atencionModel().examenes?.length) {
+          <p class="items-empty">Sin exámenes agregados.</p>
         }
-      }
-    </mat-form-field>
+        @for (item of atencionModel().examenes ?? []; track $index; let i = $index) {
+          <div class="items-grid">
+            <mat-form-field
+              ><mat-label>Examen</mat-label
+              ><mat-select
+                [value]="item.examen_Id"
+                (selectionChange)="seleccionarExamen(i, $event.value)"
+                aria-label="Seleccionar examen"
+                ><mat-option value="">Seleccionar examen</mat-option>
+                @for (examen of examenesCatalogo(); track examen._id) {
+                  <mat-option [value]="examen._id"
+                    >{{ examen.nombre }} - {{ examen.precio }}</mat-option
+                  >
+                }
+              </mat-select></mat-form-field
+            >
+            <mat-form-field
+              ><mat-label>Estado</mat-label
+              ><mat-select
+                [value]="item.estado"
+                (selectionChange)="actualizarExamen(i, 'estado', $event.value)"
+                aria-label="Estado del examen"
+                ><mat-option value="Pendiente">Pendiente</mat-option
+                ><mat-option value="En proceso">En proceso</mat-option
+                ><mat-option value="Informado">Informado</mat-option></mat-select
+              ></mat-form-field
+            >
+            <mat-form-field
+              ><mat-label>Resultado</mat-label
+              ><input
+                matInput
+                title="Resultado"
+                placeholder="Resultado"
+                [value]="item.resultado ?? ''"
+                (input)="actualizarExamen(i, 'resultado', $any($event.target).value)"
+            /></mat-form-field>
+            <button
+              mat-icon-button
+              color="warn"
+              type="button"
+              (click)="eliminarExamenItem(i)"
+              aria-label="Eliminar examen"
+              title="Eliminar examen"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        }
+      </mat-expansion-panel>
 
-    <mat-form-field>
-      <mat-label class="labelI">Valor Total</mat-label>
-      <input
-        matInput
-        type="number"
-        [formField]="atencionForm.valorTotal"
-        placeholder="Valor Total"
-        title="Valor Total"
-        aria-label="Valor total de la atención"
-      />
-    </mat-form-field>
+      <mat-expansion-panel class="atencion-panel" #procedimientosPanel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            Procedimientos
+            @if (procedimientosPanel.expanded) {
+              <button
+                mat-icon-button
+                class="panel-add-button"
+                type="button"
+                (click)="$event.stopPropagation(); agregarProcedimientoItem()"
+                matTooltip="Agregar procedimiento"
+                aria-label="Agregar procedimiento"
+                title="Agregar procedimiento"
+              >
+                <mat-icon>add</mat-icon>
+              </button>
+            }
+          </mat-panel-title>
+          <mat-panel-description>Servicios aplicados en la atención</mat-panel-description>
+        </mat-expansion-panel-header>
 
-    <mat-form-field class="full-width-field">
-      <mat-label class="labelI">Motivo</mat-label>
-      <input
-        matInput
-        [formField]="atencionForm.motivo"
-        placeholder="Motivo"
-        title="Motivo"
-        aria-label="Motivo de la atención"
-      />
-    </mat-form-field>
+        @if (!atencionModel().procedimientos?.length) {
+          <p class="items-empty">Sin procedimientos agregados.</p>
+        }
 
-    <mat-form-field class="full-width-field">
-      <mat-label class="labelI">Diagnóstico</mat-label>
-      <textarea
-        matInput
-        [formField]="atencionForm.diagnostico"
-        placeholder="Diagnóstico"
-        title="Diagnóstico"
-        rows="3"
-        aria-label="Diagnóstico de la atención"
-      ></textarea>
-    </mat-form-field>
+        @for (item of atencionModel().procedimientos ?? []; track $index; let i = $index) {
+          <div class="items-grid items-grid-procedimiento">
+            <mat-form-field>
+              <mat-label>Procedimiento</mat-label>
+              <mat-select
+                [value]="item.procedimiento_Id"
+                (selectionChange)="seleccionarProcedimiento(i, $event.value)"
+                aria-label="Seleccionar procedimiento"
+              >
+                @for (procedimiento of procedimientosCatalogo(); track procedimiento._id) {
+                  <mat-option [value]="procedimiento._id">
+                    {{ procedimiento.nombre }} - {{ procedimiento.precio }}
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
 
-    <mat-form-field class="full-width-field">
-      <mat-label class="labelI">Tratamiento</mat-label>
-      <textarea
-        matInput
-        [formField]="atencionForm.tratamiento"
-        placeholder="Tratamiento"
-        title="Tratamiento"
-        rows="3"
-        aria-label="Tratamiento de la atención"
-      ></textarea>
-    </mat-form-field>
+            <mat-form-field>
+              <mat-label>Cantidad</mat-label>
+              <input
+                matInput
+                type="number"
+                [value]="item.cantidad ?? 1"
+                (input)="actualizarProcedimientoCantidad(i, $any($event.target).value)"
+                placeholder="Cantidad"
+                title="Cantidad"
+              />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Precio Unitario</mat-label>
+              <input
+                matInput
+                type="number"
+                [value]="item.precioUnitario ?? 0"
+                (input)="actualizarProcedimientoPrecio(i, $any($event.target).value)"
+                placeholder="Precio Unitario"
+                title="Precio Unitario"
+              />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Subtotal</mat-label>
+              <input
+                matInput
+                type="number"
+                [value]="item.subtotal ?? 0"
+                placeholder="Subtotal"
+                title="Subtotal"
+                readonly
+              />
+            </mat-form-field>
+
+            <button
+              mat-icon-button
+              color="warn"
+              type="button"
+              (click)="eliminarProcedimientoItem(i)"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        }
+      </mat-expansion-panel>
+
+      <mat-expansion-panel class="atencion-panel" #recetasPanel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            Recetas
+            @if (recetasPanel.expanded) {
+              <button
+                mat-icon-button
+                class="panel-add-button"
+                type="button"
+                (click)="$event.stopPropagation(); agregarRecetaItem()"
+                matTooltip="Agregar receta"
+                aria-label="Agregar receta"
+                title="Agregar receta"
+              >
+                <mat-icon>add</mat-icon>
+              </button>
+            }
+          </mat-panel-title>
+          <mat-panel-description>Medicamentos e indicaciones</mat-panel-description>
+        </mat-expansion-panel-header>
+
+        @if (!atencionModel().recetas?.length) {
+          <p class="items-empty">Sin recetas agregadas.</p>
+        }
+
+        @for (item of atencionModel().recetas ?? []; track $index; let i = $index) {
+          <div class="items-grid items-grid-receta">
+            <mat-form-field>
+              <mat-label>Medicamento</mat-label>
+              <mat-select
+                [value]="item.medicamento_Id"
+                (selectionChange)="seleccionarMedicamento(i, $event.value)"
+                aria-label="Seleccionar medicamento"
+              >
+                @for (medicamento of medicamentosCatalogo(); track medicamento._id) {
+                  <mat-option [value]="medicamento._id">
+                    {{ medicamento.nombre }} - {{ medicamento.precio }}
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Dosis</mat-label>
+              <input
+                matInput
+                [value]="item.dosis ?? ''"
+                (input)="actualizarRecetaTexto(i, 'dosis', $any($event.target).value)"
+                placeholder="Dosis"
+                title="Dosis"
+              />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Frecuencia</mat-label>
+              <input
+                matInput
+                [value]="item.frecuencia ?? ''"
+                (input)="actualizarRecetaTexto(i, 'frecuencia', $any($event.target).value)"
+                placeholder="Frecuencia"
+                title="Frecuencia"
+              />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Días</mat-label>
+              <input
+                matInput
+                type="number"
+                [value]="item.duracionDias ?? 0"
+                (input)="actualizarRecetaNumero(i, 'duracionDias', $any($event.target).value)"
+                placeholder="Días"
+                title="Días"
+              />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Cantidad</mat-label>
+              <input
+                matInput
+                type="number"
+                [value]="item.cantidad ?? 1"
+                (input)="actualizarRecetaNumero(i, 'cantidad', $any($event.target).value)"
+                placeholder="Cantidad"
+                title="Cantidad"
+              />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Precio Unitario</mat-label>
+              <input
+                matInput
+                type="number"
+                [value]="item.precioUnitario ?? 0"
+                (input)="actualizarRecetaNumero(i, 'precioUnitario', $any($event.target).value)"
+                placeholder="Precio Unitario"
+                title="Precio Unitario"
+              />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Subtotal</mat-label>
+              <input
+                matInput
+                type="number"
+                [value]="item.subtotal ?? 0"
+                placeholder="Subtotal"
+                title="Subtotal"
+                readonly
+              />
+            </mat-form-field>
+
+            <button mat-icon-button color="warn" type="button" (click)="eliminarRecetaItem(i)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        }
+      </mat-expansion-panel>
+
+      <mat-expansion-panel class="atencion-panel" #cobrosPanel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            Cobros
+            @if (cobrosPanel.expanded) {
+              <button
+                mat-icon-button
+                class="panel-add-button"
+                type="button"
+                (click)="$event.stopPropagation(); agregarCobroItem()"
+                matTooltip="Agregar cobro"
+                aria-label="Agregar cobro"
+                title="Agregar cobro"
+              >
+                <mat-icon>add</mat-icon>
+              </button>
+            }
+          </mat-panel-title>
+          <mat-panel-description>Cargos adicionales de la atención</mat-panel-description>
+        </mat-expansion-panel-header>
+
+        @if (!atencionModel().cobros?.length) {
+          <p class="items-empty">Sin cobros agregados.</p>
+        }
+
+        @for (item of atencionModel().cobros ?? []; track $index; let i = $index) {
+          <div class="items-grid items-grid-cobro">
+            <mat-form-field>
+              <mat-label>Tipo</mat-label>
+              <mat-select
+                [value]="item.tipoCobro_Id"
+                (selectionChange)="seleccionarTipoCobro(i, $event.value)"
+                aria-label="Seleccionar tipo de cobro"
+              >
+                @for (tipoCobro of tiposCobroCatalogo(); track tipoCobro._id) {
+                  <mat-option [value]="tipoCobro._id">
+                    {{ tipoCobro.nombre }}
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Descripción</mat-label>
+              <input
+                matInput
+                [value]="item.descripcion ?? ''"
+                (input)="actualizarCobroTexto(i, 'descripcion', $any($event.target).value)"
+                placeholder="Descripción"
+                title="Descripción"
+              />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Cantidad</mat-label>
+              <input
+                matInput
+                type="number"
+                [value]="item.cantidad ?? 1"
+                (input)="actualizarCobroNumero(i, 'cantidad', $any($event.target).value)"
+                placeholder="Cantidad"
+                title="Cantidad"
+              />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Precio Unitario</mat-label>
+              <input
+                matInput
+                type="number"
+                [value]="item.precioUnitario ?? 0"
+                (input)="actualizarCobroNumero(i, 'precioUnitario', $any($event.target).value)"
+                placeholder="Precio Unitario"
+                title="Precio Unitario"
+              />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Descuento</mat-label>
+              <input
+                matInput
+                type="number"
+                [value]="item.descuento ?? 0"
+                (input)="actualizarCobroNumero(i, 'descuento', $any($event.target).value)"
+                placeholder="Descuento"
+                title="Descuento"
+              />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Subtotal</mat-label>
+              <input
+                matInput
+                type="number"
+                [value]="item.subtotal ?? 0"
+                placeholder="Subtotal"
+                title="Subtotal"
+                readonly
+              />
+            </mat-form-field>
+
+            <button mat-icon-button color="warn" type="button" (click)="eliminarCobroItem(i)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        }
+      </mat-expansion-panel>
+
+      <mat-expansion-panel class="atencion-panel" expanded>
+        <mat-expansion-panel-header>
+          <mat-panel-title>Resumen de cobro</mat-panel-title>
+          <mat-panel-description>Total, pago y saldo</mat-panel-description>
+        </mat-expansion-panel-header>
+
+        <div class="items-grid resumen-grid">
+          <mat-form-field>
+            <mat-label>Subtotal</mat-label>
+            <input
+              matInput
+              type="number"
+              [value]="resumenCobroCalculado().subtotal"
+              placeholder="Subtotal"
+              title="Subtotal"
+              readonly
+            />
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Descuento Total</mat-label>
+            <input
+              matInput
+              type="number"
+              [value]="resumenCobroCalculado().descuentoTotal"
+              placeholder="Descuento Total"
+              title="Descuento Total"
+              readonly
+            />
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Total</mat-label>
+            <input
+              matInput
+              type="number"
+              [value]="resumenCobroCalculado().total"
+              placeholder="Total"
+              title="Total"
+              readonly
+            />
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Pagado</mat-label>
+            <input
+              matInput
+              type="number"
+              [value]="atencionModel().resumenCobro?.pagado ?? 0"
+              (input)="actualizarPagado($any($event.target).value)"
+              placeholder="Pagado"
+              title="Pagado"
+            />
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Saldo</mat-label>
+            <input
+              matInput
+              type="number"
+              [value]="resumenCobroCalculado().saldo"
+              placeholder="Saldo"
+              title="Saldo"
+              readonly
+            />
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Estado Cobro</mat-label>
+            <input
+              matInput
+              [value]="resumenCobroCalculado().estadoCobro"
+              placeholder="Estado Cobro"
+              title="Estado Cobro"
+              readonly
+            />
+          </mat-form-field>
+        </div>
+      </mat-expansion-panel>
+    </mat-accordion>
   </mat-dialog-content>
 
   <mat-dialog-actions align="end" class="dialog-actions-fixed">

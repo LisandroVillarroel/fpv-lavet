@@ -1,0 +1,42 @@
+<app-TituloComponentePopup [titulo]="(data()?._id ? 'Editar' : 'Nuevo') + ' tipo de atención'" />
+
+<mat-dialog-content class="form-content">
+  <mat-form-field appearance="outline">
+    <mat-label>Nombre</mat-label>
+    <input
+      matInput
+      [ngModel]="tipoAtencionModel().nombre"
+      (ngModelChange)="onNombreChange($event)"
+      placeholder="Nombre del tipo de atención"
+      title="Nombre del tipo de atención"
+      aria-label="Nombre del tipo de atención"
+      required
+    />
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Descripción</mat-label>
+    <textarea
+      matInput
+      rows="3"
+      [ngModel]="tipoAtencionModel().descripcion"
+      (ngModelChange)="onDescripcionChange($event)"
+      placeholder="Descripción del tipo de atención"
+      title="Descripción del tipo de atención"
+      aria-label="Descripción del tipo de atención"
+    ></textarea>
+  </mat-form-field>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-stroked-button type="button" (click)="cancelar()">Cancelar</button>
+  <button
+    mat-flat-button
+    color="primary"
+    type="button"
+    (click)="guardar()"
+    [disabled]="isFormInvalid() || guardando()"
+  >
+    Guardar
+  </button>
+</mat-dialog-actions>

@@ -1,28 +1,41 @@
 <app-TituloComponentePopup
-  [titulo]="data()?.modo === 'agregar' ? 'Agregar Mascota' : 'Editar Mascota'"
+  [titulo]="data()?.modo === 'agregar' ? 'Agregar Ficha' : 'Editar Ficha'"
 />
 
 <form (submit)="guardar()">
   <mat-dialog-content class="formulario-form-dialog scrollable-content">
-    <h6 class="form-section-title">Datos de la mascota</h6>
+    <h6 class="form-section-title">Datos de la ficha</h6>
 
     <div class="owner-field-group">
       <mat-form-field>
         <mat-label class="labelI">Propietario</mat-label>
-        <mat-select
-          [formField]="mascotaForm.propietario_Id"
+        <input
+          matInput
+          [value]="propietarioBusqueda()"
+          (input)="onPropietarioInput($event)"
+          [matAutocomplete]="propietarioAutocomplete"
+          [readonly]="isEditing()"
           [class.owner-readonly]="isEditing()"
-          [attr.tabindex]="isEditing() ? -1 : null"
-          aria-label="Seleccionar propietario"
+          placeholder="Buscar propietario por nombre o RUT"
+          title="Buscar propietario"
+          aria-label="Buscar propietario"
+        />
+        <mat-autocomplete
+          #propietarioAutocomplete="matAutocomplete"
+          (optionSelected)="onPropietarioSelected($event)"
         >
-          @for (propietario of propietarios(); track propietario._id) {
+          @for (propietario of propietariosFiltrados(); track propietario._id) {
             <mat-option [value]="propietario._id">
               {{ propietario.nombres }} {{ propietario.apellidoPaterno }}
+              @if (propietario.apellidoMaterno) {
+                {{ propietario.apellidoMaterno }}
+              }
+              - {{ propietario.rutUsuario }}
             </mat-option>
           }
-        </mat-select>
-        @if (mascotaForm.propietario_Id().touched() && !mascotaForm.propietario_Id().valid()) {
-          @for (error of mascotaForm.propietario_Id().errors(); track error) {
+        </mat-autocomplete>
+        @if (!fichaForm.propietario_Id().valid()) {
+          @for (error of fichaForm.propietario_Id().errors(); track error) {
             <mat-error>{{ error.message }}</mat-error>
           }
         }
@@ -46,13 +59,13 @@
       <mat-label class="labelI">Nombre</mat-label>
       <input
         matInput
-        [formField]="mascotaForm.nombre"
+        [formField]="fichaForm.nombre"
         placeholder="Nombre"
         title="Nombre"
-        aria-label="Nombre de la mascota"
+        aria-label="Nombre de la ficha"
       />
-      @if (mascotaForm.nombre().touched() && !mascotaForm.nombre().valid()) {
-        @for (error of mascotaForm.nombre().errors(); track error) {
+      @if (fichaForm.nombre().touched() && !fichaForm.nombre().valid()) {
+        @for (error of fichaForm.nombre().errors(); track error) {
           <mat-error>{{ error.message }}</mat-error>
         }
       }
@@ -61,7 +74,7 @@
     <mat-form-field>
       <mat-label class="labelI">Especie</mat-label>
       <mat-select
-        [formField]="mascotaForm.especie_Id"
+        [formField]="fichaForm.especie_Id"
         placeholder="Especie"
         title="Especie"
         aria-label="Seleccionar especie"
@@ -72,8 +85,8 @@
           </mat-option>
         }
       </mat-select>
-      @if (mascotaForm.especie_Id().touched() && !mascotaForm.especie_Id().valid()) {
-        @for (error of mascotaForm.especie_Id().errors(); track error) {
+      @if (fichaForm.especie_Id().touched() && !fichaForm.especie_Id().valid()) {
+        @for (error of fichaForm.especie_Id().errors(); track error) {
           <mat-error>{{ error.message }}</mat-error>
         }
       }
@@ -82,7 +95,7 @@
     <mat-form-field>
       <mat-label class="labelI">Raza</mat-label>
       <mat-select
-        [formField]="mascotaForm.raza_Id"
+        [formField]="fichaForm.raza_Id"
         placeholder="Raza"
         title="Raza"
         aria-label="Seleccionar raza"
@@ -93,8 +106,8 @@
           </mat-option>
         }
       </mat-select>
-      @if (mascotaForm.raza_Id().touched() && !mascotaForm.raza_Id().valid()) {
-        @for (error of mascotaForm.raza_Id().errors(); track error) {
+      @if (fichaForm.raza_Id().touched() && !fichaForm.raza_Id().valid()) {
+        @for (error of fichaForm.raza_Id().errors(); track error) {
           <mat-error>{{ error.message }}</mat-error>
         }
       }
@@ -103,7 +116,7 @@
     <mat-form-field>
       <mat-label class="labelI">Género</mat-label>
       <mat-select
-        [formField]="mascotaForm.genero"
+        [formField]="fichaForm.genero"
         placeholder="Género"
         title="Género"
         aria-label="Seleccionar género"
@@ -118,7 +131,7 @@
       <input
         matInput
         type="number"
-        [formField]="mascotaForm.peso"
+        [formField]="fichaForm.peso"
         placeholder="Peso (kg)"
         title="Peso (kg)"
         aria-label="Peso en kilogramos"
@@ -129,10 +142,10 @@
       <mat-label class="labelI">Color</mat-label>
       <input
         matInput
-        [formField]="mascotaForm.color"
+        [formField]="fichaForm.color"
         placeholder="Color"
         title="Color"
-        aria-label="Color de la mascota"
+        aria-label="Color de la ficha"
       />
     </mat-form-field>
 
@@ -141,10 +154,10 @@
       <input
         matInput
         type="date"
-        [formField]="mascotaForm.fechaNacimiento"
+        [formField]="fichaForm.fechaNacimiento"
         placeholder="Fecha Nacimiento"
         title="Fecha Nacimiento"
-        aria-label="Fecha de nacimiento de la mascota"
+        aria-label="Fecha de nacimiento de la ficha"
       />
     </mat-form-field>
 
@@ -153,11 +166,11 @@
       <mat-label class="labelI">Observaciones</mat-label>
       <textarea
         matInput
-        [formField]="mascotaForm.observaciones"
+        [formField]="fichaForm.observaciones"
         placeholder="Observaciones"
         title="Observaciones"
         rows="3"
-        aria-label="Observaciones adicionales sobre la mascota"
+        aria-label="Observaciones adicionales sobre la ficha"
       ></textarea>
     </mat-form-field>
   </mat-dialog-content>

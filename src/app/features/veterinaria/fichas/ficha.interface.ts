@@ -1,4 +1,4 @@
-export interface IMascota {
+export interface IFicha {
   _id?: string;
   propietario_Id: string;
   propietarioNombre?: string;

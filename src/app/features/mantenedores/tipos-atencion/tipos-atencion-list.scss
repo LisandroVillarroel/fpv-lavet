@@ -1,0 +1,19 @@
+.catalogo-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.catalogo-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+table {
+  width: 100%;
+}
+
+.acciones-cell {
+  white-space: nowrap;
+}

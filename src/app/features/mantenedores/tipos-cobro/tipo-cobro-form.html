@@ -1,0 +1,41 @@
+<app-TituloComponentePopup
+  [titulo]="data()?._id ? 'Editar tipo de cobro' : 'Nuevo tipo de cobro'"
+/>
+
+<form (ngSubmit)="guardar()" class="formulario-tipo-cobro">
+  <mat-form-field appearance="outline" class="w-100">
+    <mat-label>Nombre</mat-label>
+    <input
+      matInput
+      [ngModel]="tipoCobroModel().nombre"
+      (ngModelChange)="onNombreChange($event)"
+      name="nombre"
+      required
+      placeholder="Nombre del tipo de cobro"
+    />
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="w-100 full-span">
+    <mat-label>Descripción</mat-label>
+    <textarea
+      matInput
+      [ngModel]="tipoCobroModel().descripcion ?? ''"
+      (ngModelChange)="onDescripcionChange($event)"
+      name="descripcion"
+      rows="3"
+      placeholder="Descripción del tipo de cobro"
+    ></textarea>
+  </mat-form-field>
+
+  <mat-dialog-actions align="end" class="dialog-actions-fixed">
+    <button mat-button type="button" (click)="cancelar()">Cancelar</button>
+    <button
+      mat-flat-button
+      color="primary"
+      type="submit"
+      [disabled]="isFormInvalid() || guardando()"
+    >
+      Guardar
+    </button>
+  </mat-dialog-actions>
+</form>

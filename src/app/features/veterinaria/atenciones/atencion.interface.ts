@@ -3,6 +3,11 @@ export interface IVacunaAplicada {
   nombre?: string;
   dosis?: string;
   costo?: number;
+  numeroDosis?: number;
+  fechaAplicacion?: string;
+  mesesSiguiente?: number;
+  proximaFechaDosis?: string;
+  notificoPropietario?: boolean;
 }
 
 export interface IInsumoUtilizado {
@@ -12,12 +17,65 @@ export interface IInsumoUtilizado {
   costoUnitario?: number;
 }
 
+export interface IExamenAplicado {
+  examen_Id?: string;
+  nombre?: string;
+  estado?: 'Pendiente' | 'En proceso' | 'Informado';
+  resultado?: string;
+  precio?: number;
+}
+
+export interface IProcedimientoAplicado {
+  procedimiento_Id?: string;
+  nombre?: string;
+  cantidad?: number;
+  precioUnitario?: number;
+  subtotal?: number;
+}
+
+export interface IRecetaAplicada {
+  medicamento_Id?: string;
+  medicamento?: string;
+  dosis?: string;
+  frecuencia?: string;
+  duracionDias?: number;
+  cantidad?: number;
+  precioUnitario?: number;
+  subtotal?: number;
+}
+
+export interface ICobroAplicado {
+  tipoCobro_Id?: string;
+  tipo?: string;
+  descripcion?: string;
+  cantidad?: number;
+  precioUnitario?: number;
+  descuento?: number;
+  subtotal?: number;
+}
+
+export interface IResumenCobro {
+  subtotal?: number;
+  descuentoTotal?: number;
+  total?: number;
+  pagado?: number;
+  saldo?: number;
+  estadoCobro?: 'Pendiente' | 'Parcial' | 'Pagado';
+}
+
+export interface ISnapshotClinico {
+  mascota?: { id?: string; nombre?: string; especie?: string; raza?: string };
+  propietario?: { id?: string; nombre?: string; rut?: string };
+  profesional?: { id?: string; nombre?: string };
+}
+
 export interface IAtencion {
   _id?: string;
-  mascota_Id: string;
-  mascotaNombre?: string;
-  propietario_Id: string;
-  propietarioNombre?: string;
+  ficha_Id: string;
+  tipoAtencion_Id?: string;
+  fichaNombre?: string;
+  fichaPropietarioNombre?: string;
+  fichaEspecieNombre?: string;
   empresa_Id: string;
   fechaAtencion?: string;
   tipoAtencion: string;
@@ -27,9 +85,21 @@ export interface IAtencion {
   valorTotal?: number;
   vacunas?: IVacunaAplicada[];
   insumos?: IInsumoUtilizado[];
+  examenes?: IExamenAplicado[];
+  procedimientos?: IProcedimientoAplicado[];
+  recetas?: IRecetaAplicada[];
+  cobros?: ICobroAplicado[];
+  resumenCobro?: IResumenCobro;
+  snapshotClinico?: ISnapshotClinico;
   estado: 'Activo' | 'Borrado';
   usuarioCrea_id: string;
   fechaHora_Crea?: Date;
   usuarioModifica_id?: string;
   fechaHora_Modifica?: Date;
+}
+
+export interface ITipoAtencionCatalogo {
+  _id: string;
+  nombre: string;
+  descripcion?: string;
 }

@@ -11,20 +11,22 @@ import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { combineLatest, map, switchAll } from 'rxjs';
 
 import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
-import { IMascota } from './mascota.interface';
-import { MascotasService } from './mascotas.service';
-import MascotaForm from './mascota-form';
+import { IFicha } from './ficha.interface';
+import { FichasService } from './fichas.service';
+import FichaForm from './ficha-form';
+import AtencionForm from '@features/veterinaria/atenciones/atencion-form';
 import { TituloComponente } from '@shared/ui/tituloComponente';
 
 @Component({
-  selector: 'app-mascotas-list',
+  selector: 'app-fichas-list',
   standalone: true,
-  templateUrl: './mascotas-list.html',
-  styleUrls: ['./mascotas-list.scss'],
+  templateUrl: './fichas-list.html',
+  styleUrls: ['./fichas-list.scss'],
   imports: [
     CommonModule,
     MatDialogModule,
@@ -40,9 +42,10 @@ import { TituloComponente } from '@shared/ui/tituloComponente';
     TituloComponente,
   ],
 })
-export default class MascotasList implements AfterViewInit {
+export default class FichasList implements AfterViewInit {
   readonly #storage = inject(StorageService);
-  readonly #mascotasService = inject(MascotasService);
+  readonly #fichasService = inject(FichasService);
+  readonly #router = inject(Router);
   readonly dialog = inject(MatDialog);
 
   readonly session = this.#storage.get<loginInterface>('sesion-lavet');
@@ -60,22 +63,22 @@ export default class MascotasList implements AfterViewInit {
   ];
 
   readonly trigger = signal(0);
-  readonly mascotasSi = toSignal(
+  readonly fichasSi = toSignal(
     combineLatest([toObservable(this.trigger)]).pipe(
-      map(() => this.#mascotasService.obtenerPorEmpresa(this.empresaId)),
+      map(() => this.#fichasService.obtenerPorEmpresa(this.empresaId)),
       switchAll(),
     ),
-    { initialValue: [] as IMascota[] },
+    { initialValue: [] as IFicha[] },
   );
 
-  readonly dataSource = new MatTableDataSource<IMascota>(this.mascotasSi());
+  readonly dataSource = new MatTableDataSource<IFicha>(this.fichasSi());
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
   constructor() {
     effect(() => {
-      this.dataSource.data = this.mascotasSi();
+      this.dataSource.data = this.fichasSi();
     });
   }
 
@@ -94,7 +97,7 @@ export default class MascotasList implements AfterViewInit {
   }
 
   agregar(): void {
-    const dialogRef = this.dialog.open(MascotaForm, {
+    const dialogRef = this.dialog.open(FichaForm, {
       maxWidth: '98vw',
       maxHeight: '98vh',
       height: '95%',
@@ -115,8 +118,8 @@ export default class MascotasList implements AfterViewInit {
     });
   }
 
-  editar(mascota: IMascota): void {
-    const dialogRef = this.dialog.open(MascotaForm, {
+  editar(ficha: IFicha): void {
+    const dialogRef = this.dialog.open(FichaForm, {
       maxWidth: '98vw',
       maxHeight: '98vh',
       height: '95%',
@@ -125,7 +128,7 @@ export default class MascotasList implements AfterViewInit {
       panelClass: 'full-screen-modal',
       data: {
         modo: 'editar',
-        mascota,
+        ficha,
         empresaId: this.empresaId,
         usuarioLogueado: this.session?.user,
       },
@@ -138,9 +141,39 @@ export default class MascotasList implements AfterViewInit {
     });
   }
 
-  eliminar(mascota: IMascota): void {
-    if (confirm('¿Está seguro de eliminar esta mascota?')) {
-      this.#mascotasService.eliminar(mascota._id ?? '').subscribe({
+  registrarAtencion(ficha: IFicha): void {
+    const dialogRef = this.dialog.open(AtencionForm, {
+      maxWidth: '98vw',
+      maxHeight: '98vh',
+      height: '95%',
+      width: '80%',
+      position: { top: '2%' },
+      panelClass: 'full-screen-modal',
+      data: {
+        modo: 'agregar',
+        empresaId: this.empresaId,
+        usuarioLogueado: this.session?.user,
+        atencion: {
+          ficha_Id: ficha._id ?? '',
+        },
+        fichaNombre: ficha.nombre,
+        propietarioNombre: ficha.propietarioNombre,
+        especieNombre: ficha.especieNombre,
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result) {
+        this.#router.navigate(['/', 'veterinaria', 'atenciones'], {
+          queryParams: { ficha: ficha.nombre, fichaId: ficha._id ?? '' },
+        });
+      }
+    });
+  }
+
+  eliminar(ficha: IFicha): void {
+    if (confirm('¿Está seguro de eliminar esta ficha?')) {
+      this.#fichasService.eliminar(ficha._id ?? '').subscribe({
         next: () => this.recargarTabla(),
         error: () => {},
       });

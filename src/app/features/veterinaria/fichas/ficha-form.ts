@@ -14,6 +14,10 @@ import {
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import {
+  MatAutocompleteModule,
+  MatAutocompleteSelectedEvent,
+} from '@angular/material/autocomplete';
 import { MatSelectModule } from '@angular/material/select';
 
 import { loginInterface } from '@core/auth/loginInterface';
@@ -24,22 +28,23 @@ import { RazasService } from '@features/mantenedores/raza/razas.service';
 
 import { IEspecie } from '@features/mantenedores/especies/especie.interface';
 import { IRaza } from '@features/mantenedores/raza/raza.interface';
-import { IMascota } from './mascota.interface';
-import { MascotasService } from './mascotas.service';
+import { FichasService } from './fichas.service';
+import { IFicha } from './ficha.interface';
 import { PropietariosService } from '@features/veterinaria/propietarios/propietarios.service';
 import { IPropietario } from '@features/veterinaria/propietarios/propietariosInterface';
 import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
 
 @Component({
-  selector: 'app-mascota-form',
+  selector: 'app-ficha-form',
   standalone: true,
-  templateUrl: './mascota-form.html',
-  styleUrls: ['./mascota-form.scss'],
+  templateUrl: './ficha-form.html',
+  styleUrls: ['./ficha-form.scss'],
   imports: [
     CommonModule,
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
+    MatAutocompleteModule,
     MatSelectModule,
     MatDatepickerModule,
     MatButtonModule,
@@ -49,11 +54,11 @@ import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
     TituloComponentePopup,
   ],
 })
-export default class MascotaForm {
+export default class FichaForm {
   readonly dialogData = inject(MAT_DIALOG_DATA);
   readonly data = computed(() => this.dialogData || {});
-  private readonly dialogRef = inject(MatDialogRef<MascotaForm>);
-  private readonly mascotasService = inject(MascotasService);
+  private readonly dialogRef = inject(MatDialogRef<FichaForm>);
+  private readonly fichasService = inject(FichasService);
   private readonly propietariosService = inject(PropietariosService);
   private readonly especiesService = inject(EspeciesService);
   private readonly razasService = inject(RazasService);
@@ -71,39 +76,40 @@ export default class MascotaForm {
     initialValue: [] as IRaza[],
   });
 
-  readonly isEditing = computed(() => !!this.data()?.mascota?._id);
+  readonly isEditing = computed(() => !!this.data()?.ficha?._id);
   readonly guardando = signal(false);
+  readonly propietarioBusqueda = signal('');
 
-  readonly mascotaModel = signal<IMascota>({
-    propietario_Id: this.data()?.mascota?.propietario_Id || '',
+  readonly fichaModel = signal<IFicha>({
+    propietario_Id: this.data()?.ficha?.propietario_Id || '',
     empresa_Id: this.empresaId(),
-    nombre: this.data()?.mascota?.nombre || '',
-    especie_Id: this.data()?.mascota?.especie_Id || '',
-    raza_Id: this.data()?.mascota?.raza_Id || '',
-    fechaNacimiento: this.normalizeDateForInput(this.data()?.mascota?.fechaNacimiento),
-    genero: this.data()?.mascota?.genero || '',
-    peso: this.data()?.mascota?.peso || 0,
-    color: this.data()?.mascota?.color || '',
-    observaciones: this.data()?.mascota?.observaciones || '',
+    nombre: this.data()?.ficha?.nombre || '',
+    especie_Id: this.data()?.ficha?.especie_Id || '',
+    raza_Id: this.data()?.ficha?.raza_Id || '',
+    fechaNacimiento: this.normalizeDateForInput(this.data()?.ficha?.fechaNacimiento),
+    genero: this.data()?.ficha?.genero || '',
+    peso: this.data()?.ficha?.peso || 0,
+    color: this.data()?.ficha?.color || '',
+    observaciones: this.data()?.ficha?.observaciones || '',
     estado: 'Activo',
     usuarioCrea_id: this.obtenerUsuarioId(),
   });
 
   constructor() {
     effect(() => {
-      const mascota = this.data()?.mascota;
-      if (mascota) {
-        this.mascotaModel.set({
-          propietario_Id: mascota.propietario_Id || '',
+      const ficha = this.data()?.ficha;
+      if (ficha) {
+        this.fichaModel.set({
+          propietario_Id: ficha.propietario_Id || '',
           empresa_Id: this.empresaId(),
-          nombre: mascota.nombre || '',
-          especie_Id: mascota.especie_Id || '',
-          raza_Id: mascota.raza_Id || '',
-          fechaNacimiento: this.normalizeDateForInput(mascota.fechaNacimiento),
-          genero: mascota.genero || '',
-          peso: mascota.peso || 0,
-          color: mascota.color || '',
-          observaciones: mascota.observaciones || '',
+          nombre: ficha.nombre || '',
+          especie_Id: ficha.especie_Id || '',
+          raza_Id: ficha.raza_Id || '',
+          fechaNacimiento: this.normalizeDateForInput(ficha.fechaNacimiento),
+          genero: ficha.genero || '',
+          peso: ficha.peso || 0,
+          color: ficha.color || '',
+          observaciones: ficha.observaciones || '',
           estado: 'Activo',
           usuarioCrea_id: this.obtenerUsuarioId(),
         });
@@ -111,21 +117,50 @@ export default class MascotaForm {
     });
   }
 
-  readonly mascotaForm = form(this.mascotaModel, (schema) => {
+  readonly fichaForm = form(this.fichaModel, (schema) => {
     required(schema.propietario_Id, { message: 'Propietario es requerido' });
     required(schema.nombre, { message: 'Nombre es requerido' });
     required(schema.especie_Id, { message: 'Especie es requerida' });
     required(schema.raza_Id, { message: 'Raza es requerida' });
   }) as any;
 
-  readonly isFormInvalid = computed(() => !this.mascotaForm().valid());
+  readonly isFormInvalid = computed(() => !this.fichaForm().valid());
+  readonly propietariosFiltrados = computed(() => {
+    const termino = this.normalizeText(this.propietarioBusqueda());
+    const lista = this.propietarios();
+
+    if (!termino) {
+      return lista;
+    }
+
+    return lista.filter((propietario) => {
+      const nombreCompleto = [
+        propietario.nombres,
+        propietario.apellidoPaterno,
+        propietario.apellidoMaterno,
+      ]
+        .filter(Boolean)
+        .join(' ');
+
+      return (
+        this.normalizeText(nombreCompleto).includes(termino) ||
+        this.normalizeText(propietario.rutUsuario).includes(termino)
+      );
+    });
+  });
 
   private normalizeDateForInput(value?: string): string {
+    effect(() => {
+      const propietarioId = this.fichaModel().propietario_Id;
+      const propietario = this.propietarios().find((item) => item._id === propietarioId);
+      if (propietario) {
+        this.propietarioBusqueda.set(this.formatPropietarioLabel(propietario));
+      }
+    });
     if (!value) {
       return '';
     }
 
-    // Para input type=date usamos formato yyyy-MM-dd
     return value.includes('T') ? value.split('T')[0] : value;
   }
 
@@ -134,19 +169,61 @@ export default class MascotaForm {
     return sesion?.user?._id || '';
   }
 
+  onPropietarioInput(event: Event): void {
+    if (this.isEditing()) {
+      return;
+    }
+
+    const valor = (event.target as HTMLInputElement).value ?? '';
+    this.propietarioBusqueda.set(valor);
+
+    const seleccionado = this.propietarios().find(
+      (item) => item._id === this.fichaModel().propietario_Id,
+    );
+
+    if (!seleccionado || this.formatPropietarioLabel(seleccionado) !== valor) {
+      this.fichaModel.update((m) => ({ ...m, propietario_Id: '' }));
+    }
+  }
+
+  onPropietarioSelected(event: MatAutocompleteSelectedEvent): void {
+    const propietarioId = String(event.option.value ?? '');
+    const propietario = this.propietarios().find((item) => item._id === propietarioId);
+
+    this.fichaModel.update((m) => ({ ...m, propietario_Id: propietarioId }));
+    if (propietario) {
+      this.propietarioBusqueda.set(this.formatPropietarioLabel(propietario));
+    }
+  }
+
+  private formatPropietarioLabel(propietario: IPropietario): string {
+    const nombre = [propietario.nombres, propietario.apellidoPaterno, propietario.apellidoMaterno]
+      .filter(Boolean)
+      .join(' ');
+    return `${nombre} - ${propietario.rutUsuario}`;
+  }
+
+  private normalizeText(value: string): string {
+    return (value || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
   guardar() {
     if (this.isFormInvalid() || this.guardando()) return;
 
     this.guardando.set(true);
     const { _id, fechaHora_Crea, fechaHora_Modifica, usuarioModifica_id, ...payload } =
-      this.mascotaModel();
+      this.fichaModel();
 
     if (this.isEditing()) {
-      payload.propietario_Id = this.data()?.mascota?.propietario_Id || payload.propietario_Id;
-      this.mascotasService.actualizar(this.data()?.mascota?._id || '', payload).subscribe({
-        next: (mascota) => {
+      payload.propietario_Id = this.data()?.ficha?.propietario_Id || payload.propietario_Id;
+      this.fichasService.actualizar(this.data()?.ficha?._id || '', payload).subscribe({
+        next: (ficha) => {
           this.guardando.set(false);
-          this.dialogRef.close(mascota);
+          this.dialogRef.close(ficha);
         },
         error: () => {
           this.guardando.set(false);
@@ -155,10 +232,10 @@ export default class MascotaForm {
       return;
     }
 
-    this.mascotasService.crear(payload).subscribe({
-      next: (mascota) => {
+    this.fichasService.crear(payload).subscribe({
+      next: (ficha) => {
         this.guardando.set(false);
-        this.dialogRef.close(mascota);
+        this.dialogRef.close(ficha);
       },
       error: () => {
         this.guardando.set(false);
@@ -190,18 +267,12 @@ export default class MascotaForm {
 
         dialogRef.afterClosed().subscribe((result) => {
           if (result) {
-            // Refrescar lista de propietarios forzando re-obtención
             this.propietariosService
               .obtenerPropietarios(this.empresaId())
               .subscribe((propietarios) => {
-                // En caso de que se agregó un nuevo propietario, actualizar el array general
-                // El toSignal ya va a escuchar cambios si recargamos la lista adecuadamente?
-                // o seteamos el valor por defecto a mano:
                 const newPropId = result._id;
-                this.mascotaModel.update((m) => ({ ...m, propietario_Id: newPropId }));
-                // Redirección se maneja mediante recarga si es necesario o con un signal inyectable.
-                // Como toSignal no recarga on-demand fácilmente (a menos que emitamos evento al fetch):
-                setTimeout(() => location.reload(), 500); // Hack rápido para recargar data si toSignal no bindea observable recargable, o podríamos mutar un BehaviorSubject pero refactorear sería complejo
+                this.fichaModel.update((m) => ({ ...m, propietario_Id: newPropId }));
+                setTimeout(() => location.reload(), 500);
               });
           }
         });

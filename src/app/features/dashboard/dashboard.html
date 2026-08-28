@@ -25,4 +25,43 @@
       </p>
     </mat-card-content>
   </mat-card>
+  @if (resumen(); as datos) {
+    <section class="dashboard-metrics" aria-label="Resumen veterinario">
+      <mat-card appearance="outlined"
+        ><mat-card-content
+          ><span>Atenciones</span
+          ><strong>{{ datos.totales?.atenciones ?? 0 }}</strong></mat-card-content
+        ></mat-card
+      >
+      <mat-card appearance="outlined"
+        ><mat-card-content
+          ><span>Ingresos</span
+          ><strong>{{ datos.totales?.ingresos ?? 0 }}</strong></mat-card-content
+        ></mat-card
+      >
+      <mat-card appearance="outlined"
+        ><mat-card-content
+          ><span>Diagnósticos frecuentes</span
+          ><strong>{{ datos.diagnosticos?.length ?? 0 }}</strong></mat-card-content
+        ></mat-card
+      >
+      ><mat-card appearance="outlined"
+        ><mat-card-content
+          ><span>Motivos registrados</span
+          ><strong>{{ datos.motivos?.length ?? 0 }}</strong></mat-card-content
+        ></mat-card
+      >
+      <mat-card appearance="outlined"
+        ><mat-card-content
+          ><span>Próximas vacunas</span><strong>{{ vacunasProximas() }}</strong></mat-card-content
+        ></mat-card
+      >
+      <mat-card appearance="outlined"
+        ><mat-card-content
+          ><span>Insumos bajo stock</span
+          ><strong>{{ insumosBajoStock() }}</strong></mat-card-content
+        ></mat-card
+      >
+    </section>
+  }
 </section>

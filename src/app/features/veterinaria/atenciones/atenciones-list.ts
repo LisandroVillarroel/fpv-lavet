@@ -11,6 +11,7 @@ import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CommonModule, DatePipe, CurrencyPipe, SlicePipe } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { combineLatest, map, switchAll } from 'rxjs';
 
 import { loginInterface } from '@core/auth/loginInterface';
@@ -18,6 +19,7 @@ import { StorageService } from '@core/guards/storage.service';
 import { IAtencion } from './atencion.interface';
 import { AtencionesService } from './atenciones.service';
 import AtencionForm from './atencion-form';
+import { AtencionView } from './atencion-view';
 import { TituloComponente } from '@shared/ui/tituloComponente';
 
 @Component({
@@ -46,14 +48,32 @@ import { TituloComponente } from '@shared/ui/tituloComponente';
 export default class AtencionesList implements AfterViewInit {
   readonly #storage = inject(StorageService);
   readonly #atencionesService = inject(AtencionesService);
+  readonly #route = inject(ActivatedRoute);
+  readonly #router = inject(Router);
   readonly dialog = inject(MatDialog);
 
   readonly session = this.#storage.get<loginInterface>('sesion-lavet');
   readonly empresaId = this.session?.user?.empresa?.empresaId || '';
+  readonly queryParams = toSignal(
+    this.#route.queryParamMap.pipe(
+      map((params) => ({
+        ficha: params.get('ficha') ?? '',
+        fichaId: params.get('fichaId') ?? '',
+      })),
+    ),
+    {
+      initialValue: {
+        ficha: this.#route.snapshot.queryParamMap.get('ficha') ?? '',
+        fichaId: this.#route.snapshot.queryParamMap.get('fichaId') ?? '',
+      },
+    },
+  );
+  readonly searchValue = signal(this.queryParams().ficha);
+  readonly fichaIdFiltro = signal(this.queryParams().fichaId);
+  readonly fichaNombreContexto = signal(this.queryParams().ficha);
   readonly displayedColumns: string[] = [
     'index',
-    'mascota',
-    'propietario',
+    'ficha',
     'fechaAtencion',
     'tipoAtencion',
     'diagnostico',
@@ -64,7 +84,11 @@ export default class AtencionesList implements AfterViewInit {
   readonly atencionesTrigger = signal(0);
   readonly atencionesSi = toSignal(
     combineLatest([toObservable(this.atencionesTrigger)]).pipe(
-      map(() => this.#atencionesService.obtenerPorEmpresa(this.empresaId)),
+      map(() =>
+        this.fichaIdFiltro()
+          ? this.#atencionesService.obtenerPorFicha(this.fichaIdFiltro())
+          : this.#atencionesService.obtenerPorEmpresa(this.empresaId),
+      ),
       switchAll(),
     ),
     {
@@ -77,8 +101,43 @@ export default class AtencionesList implements AfterViewInit {
   @ViewChild(MatSort) sort!: MatSort;
 
   constructor() {
+    this.dataSource.filterPredicate = (data, filter) => {
+      const criteria = JSON.parse(filter || '{"search":"","fichaId":""}') as {
+        search: string;
+        fichaId: string;
+      };
+
+      const matchesFicha = !criteria.fichaId || data.ficha_Id === criteria.fichaId;
+      if (!matchesFicha) {
+        return false;
+      }
+
+      if (!criteria.search) {
+        return true;
+      }
+
+      const searchable = [data.fichaNombre, data.tipoAtencion, data.diagnostico, data.motivo]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+
+      return searchable.includes(criteria.search);
+    };
+
+    effect(() => {
+      const params = this.queryParams();
+      this.searchValue.set(params.ficha);
+      this.fichaIdFiltro.set(params.fichaId);
+      this.fichaNombreContexto.set(params.ficha);
+    });
+
     effect(() => {
       this.dataSource.data = this.atencionesSi();
+      this.actualizarFiltro();
+
+      if (this.dataSource.paginator) {
+        this.dataSource.paginator.firstPage();
+      }
     });
   }
 
@@ -89,11 +148,19 @@ export default class AtencionesList implements AfterViewInit {
 
   applyFilter(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
+    this.searchValue.set(filterValue);
+    this.actualizarFiltro();
 
     if (this.dataSource.paginator) {
       this.dataSource.paginator.firstPage();
     }
+  }
+
+  limpiarFiltroFicha(): void {
+    this.fichaIdFiltro.set('');
+    this.searchValue.set('');
+    this.actualizarFiltro();
+    this.#router.navigate(['/', 'veterinaria', 'atenciones']);
   }
 
   agregar(): void {
@@ -108,6 +175,14 @@ export default class AtencionesList implements AfterViewInit {
         modo: 'agregar',
         empresaId: this.empresaId,
         usuarioLogueado: this.session?.user,
+        ...(this.fichaIdFiltro()
+          ? {
+              atencion: {
+                ficha_Id: this.fichaIdFiltro(),
+              },
+              fichaNombre: this.fichaNombreContexto(),
+            }
+          : {}),
       },
     });
 
@@ -131,6 +206,9 @@ export default class AtencionesList implements AfterViewInit {
         atencion,
         empresaId: this.empresaId,
         usuarioLogueado: this.session?.user,
+        fichaNombre: atencion.fichaNombre,
+        propietarioNombre: atencion.fichaPropietarioNombre,
+        especieNombre: atencion.fichaEspecieNombre,
       },
     });
 
@@ -138,6 +216,16 @@ export default class AtencionesList implements AfterViewInit {
       if (result) {
         this.recargarTabla();
       }
+    });
+  }
+
+  verDetalle(atencion: IAtencion): void {
+    this.dialog.open(AtencionView, {
+      width: '1100px',
+      maxWidth: '96vw',
+      data: { atencion },
+      disableClose: false,
+      autoFocus: false,
     });
   }
 
@@ -152,5 +240,12 @@ export default class AtencionesList implements AfterViewInit {
 
   private recargarTabla(): void {
     this.atencionesTrigger.update((value) => value + 1);
+  }
+
+  private actualizarFiltro(): void {
+    this.dataSource.filter = JSON.stringify({
+      search: this.searchValue().trim().toLowerCase(),
+      fichaId: this.fichaIdFiltro(),
+    });
   }
 }
