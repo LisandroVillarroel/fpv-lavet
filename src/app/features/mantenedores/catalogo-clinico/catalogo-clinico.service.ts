@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { environment } from '@envs/environment';
-import { CatalogoClinicoTipo, ICatalogoClinico } from './catalogo-clinico.interface';
+import { ICatalogoClinico } from './catalogo-clinico.interface';
 
 type CatalogoClinicoApiResponse = {
   error: boolean;
@@ -18,11 +18,11 @@ export class CatalogoClinicoService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/catalogo-clinico`;
 
-  getAll(empresa_Id: string, tipo?: CatalogoClinicoTipo): Observable<ICatalogoClinico[]> {
+  getAll(empresa_Id: string, tipoCatalogoClinico_Id?: string): Observable<ICatalogoClinico[]> {
     let params = new HttpParams().set('empresa_Id', empresa_Id);
 
-    if (tipo) {
-      params = params.set('tipo', tipo);
+    if (tipoCatalogoClinico_Id) {
+      params = params.set('tipoCatalogoClinico_Id', tipoCatalogoClinico_Id);
     }
 
     return this.http

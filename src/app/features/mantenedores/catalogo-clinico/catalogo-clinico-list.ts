@@ -27,6 +27,11 @@ import { NotificacioAlertnService } from '@app/shared/servicios/notificacionAler
 import { TituloComponente } from '@shared/ui/tituloComponente';
 import { CatalogoClinicoService } from './catalogo-clinico.service';
 import { ICatalogoClinico } from './catalogo-clinico.interface';
+
+function nombreTipoCatalogo(row: ICatalogoClinico): string {
+  const tipo = row.tipoCatalogoClinico_Id;
+  return typeof tipo === 'string' ? tipo : (tipo?.nombre ?? '');
+}
 import { CatalogoClinicoPopupComponent } from './catalogo-clinico-popup';
 import { CatalogoClinicoConsultarPopupComponent } from './catalogo-clinico-consultar-popup';
 
@@ -53,7 +58,7 @@ import { CatalogoClinicoConsultarPopupComponent } from './catalogo-clinico-consu
 
           <ng-container matColumnDef="tipo">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>TIPO</th>
-            <td mat-cell *matCellDef="let row">{{ row.tipo }}</td>
+            <td mat-cell *matCellDef="let row">{{ nombreTipo(row) }}</td>
           </ng-container>
 
           <ng-container matColumnDef="codigo">
@@ -167,6 +172,10 @@ export default class CatalogoClinicoList implements OnInit, AfterViewInit {
     const filterValue = (event.target as HTMLInputElement).value;
     this.dataSource().filter = filterValue.trim().toLowerCase();
     this.dataSource().paginator?.firstPage();
+  }
+
+  nombreTipo(row: ICatalogoClinico): string {
+    return nombreTipoCatalogo(row);
   }
 
   agregar(): void {

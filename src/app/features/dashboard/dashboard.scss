@@ -20,6 +20,8 @@
     mat-card { width: auto; }
     mat-card-content { display: flex; flex-direction: column; gap: .5rem; }
     strong { font-size: 1.4rem; }
+
+    .dashboard-ranking small { color: rgba(0, 0, 0, 0.68); }
   }
 
   mat-card-title {

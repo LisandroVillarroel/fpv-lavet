@@ -16,6 +16,8 @@ import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
 import { ICatalogoClinico } from '@features/mantenedores/catalogo-clinico/catalogo-clinico.interface';
 import { CatalogoClinicoService } from '@features/mantenedores/catalogo-clinico/catalogo-clinico.service';
+import { TipoCatalogoClinicoService } from '@features/mantenedores/tipos-catalogo-clinico/tipo-catalogo-clinico.service';
+import { ITipoCatalogoClinico } from '@features/mantenedores/tipos-catalogo-clinico/tipo-catalogo-clinico.interface';
 import { IMedicamento } from '@features/mantenedores/medicamentos/medicamento.interface';
 import { MedicamentosService } from '@features/mantenedores/medicamentos/medicamentos.service';
 import { IProcedimiento } from '@features/mantenedores/procedimientos/procedimiento.interface';
@@ -67,6 +69,7 @@ export default class AtencionForm {
   private readonly fichasService = inject(FichasService);
   private readonly examenesService = inject(ExamenesService);
   private readonly catalogoClinicoService = inject(CatalogoClinicoService);
+  private readonly tipoCatalogoService = inject(TipoCatalogoClinicoService);
   private readonly medicamentosService = inject(MedicamentosService);
   private readonly procedimientosService = inject(ProcedimientosService);
   private readonly tiposCobroService = inject(TiposCobroService);
@@ -89,21 +92,30 @@ export default class AtencionForm {
   readonly tiposAtencionCatalogo = toSignal(this.tiposAtencionService.getAll(this.empresaId()), {
     initialValue: [] as ITipoAtencion[],
   });
-  readonly motivosCatalogo = toSignal(
-    this.catalogoClinicoService.getAll(this.empresaId(), 'MOTIVO_CONSULTA'),
-    { initialValue: [] as ICatalogoClinico[] },
+  readonly tiposCatalogo = toSignal(this.tipoCatalogoService.getAll(this.empresaId()), {
+    initialValue: [] as ITipoCatalogoClinico[],
+  });
+  readonly catalogoClinico = toSignal(this.catalogoClinicoService.getAll(this.empresaId()), {
+    initialValue: [] as ICatalogoClinico[],
+  });
+  private tipoId(codigo: string): string {
+    return this.tiposCatalogo().find((tipo) => tipo.codigo === codigo)?._id || '';
+  }
+  readonly motivosCatalogo = computed(() =>
+    this.catalogoClinico().filter(
+      (item) => item.tipoCatalogoClinico_Id === this.tipoId('MOTIVO_CONSULTA'),
+    ),
   );
-  readonly diagnosticosCatalogo = toSignal(
-    this.catalogoClinicoService.getAll(this.empresaId(), 'DIAGNOSTICO'),
-    { initialValue: [] as ICatalogoClinico[] },
+  readonly diagnosticosCatalogo = computed(() =>
+    this.catalogoClinico().filter(
+      (item) => item.tipoCatalogoClinico_Id === this.tipoId('DIAGNOSTICO'),
+    ),
   );
-  readonly vacunasCatalogo = toSignal(
-    this.catalogoClinicoService.getAll(this.empresaId(), 'VACUNA'),
-    { initialValue: [] as ICatalogoClinico[] },
+  readonly vacunasCatalogo = computed(() =>
+    this.catalogoClinico().filter((item) => item.tipoCatalogoClinico_Id === this.tipoId('VACUNA')),
   );
-  readonly insumosCatalogo = toSignal(
-    this.catalogoClinicoService.getAll(this.empresaId(), 'INSUMO'),
-    { initialValue: [] as ICatalogoClinico[] },
+  readonly insumosCatalogo = computed(() =>
+    this.catalogoClinico().filter((item) => item.tipoCatalogoClinico_Id === this.tipoId('INSUMO')),
   );
   readonly examenesCatalogo = toSignal(this.examenesService.getAll(this.empresaId()), {
     initialValue: [],
@@ -162,7 +174,9 @@ export default class AtencionForm {
     empresa_Id: this.empresaId(),
     fechaAtencion: this.data()?.atencion?.fechaAtencion || new Date().toISOString(),
     tipoAtencion: this.data()?.atencion?.tipoAtencion || '',
+    motivo_Id: this.data()?.atencion?.motivo_Id || '',
     motivo: this.data()?.atencion?.motivo || '',
+    diagnostico_Id: this.data()?.atencion?.diagnostico_Id || '',
     diagnostico: this.data()?.atencion?.diagnostico || '',
     tratamiento: this.data()?.atencion?.tratamiento || '',
     valorTotal: this.data()?.atencion?.valorTotal || 0,
@@ -245,7 +259,9 @@ export default class AtencionForm {
           empresa_Id: this.empresaId(),
           fechaAtencion: atencion.fechaAtencion || new Date().toISOString(),
           tipoAtencion: atencion.tipoAtencion || '',
+          motivo_Id: atencion.motivo_Id || '',
           motivo: atencion.motivo || '',
+          diagnostico_Id: atencion.diagnostico_Id || '',
           diagnostico: atencion.diagnostico || '',
           tratamiento: atencion.tratamiento || '',
           valorTotal: atencion.valorTotal || 0,
@@ -755,25 +771,29 @@ export default class AtencionForm {
     }));
   }
 
-  aplicarMotivoCatalogo(motivo: string): void {
-    if (!motivo?.trim()) {
+  aplicarMotivoCatalogo(motivoId: string): void {
+    const motivo = this.motivosCatalogo().find((item) => item._id === motivoId);
+    if (!motivo) {
       return;
     }
 
     this.atencionModel.update((model) => ({
       ...model,
-      motivo: motivo.trim(),
+      motivo_Id: motivo._id,
+      motivo: motivo.nombre.trim(),
     }));
   }
 
-  aplicarDiagnosticoCatalogo(diagnostico: string): void {
-    if (!diagnostico?.trim()) {
+  aplicarDiagnosticoCatalogo(diagnosticoId: string): void {
+    const diagnostico = this.diagnosticosCatalogo().find((item) => item._id === diagnosticoId);
+    if (!diagnostico) {
       return;
     }
 
     this.atencionModel.update((model) => ({
       ...model,
-      diagnostico: diagnostico.trim(),
+      diagnostico_Id: diagnostico._id,
+      diagnostico: diagnostico.nombre.trim(),
     }));
   }
 

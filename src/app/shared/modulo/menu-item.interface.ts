@@ -4,6 +4,7 @@ export interface MenuItem {
   iconoNombre: string;
   route?: string;
   tipoPermiso?: string;
+  orden?: number;
   indeterminate?: boolean;
   seleccionado?: boolean;
   children?: MenuItem[];

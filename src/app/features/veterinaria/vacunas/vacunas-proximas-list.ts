@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
@@ -27,6 +28,7 @@ import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
     MatInputModule,
     MatButtonModule,
     MatIconModule,
+    MatTooltipModule,
     TituloComponentePopup,
   ],
   template: `<app-TituloComponentePopup [titulo]="'PRÓXIMAS VACUNAS'" />
@@ -66,6 +68,23 @@ import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
           ><th mat-header-cell *matHeaderCellDef>AVISO</th>
           <td mat-cell *matCellDef="let item">
             {{ item.notificoPropietario ? 'Notificado' : 'Pendiente' }}
+          </td></ng-container
+        ><ng-container matColumnDef="accion"
+          ><th mat-header-cell *matHeaderCellDef>ACCIÓN</th>
+          <td mat-cell *matCellDef="let item">
+            @if (
+              !item.notificoPropietario &&
+              item.atencion_Id !== undefined &&
+              item.vacunaIndex !== undefined
+            ) {
+              <button
+                mat-icon-button
+                matTooltip="Marcar notificado"
+                (click)="marcarNotificada(item)"
+              >
+                <mat-icon>done</mat-icon>
+              </button>
+            }
           </td></ng-container
         >
         <tr mat-header-row *matHeaderRowDef="columnas"></tr>
@@ -109,7 +128,7 @@ export default class VacunasProximasList {
   readonly empresaId =
     this.storage.get<loginInterface>('sesion-lavet')?.user?.empresa?.empresaId || '';
   readonly vacunas = signal<IVacunaProxima[]>([]);
-  readonly columnas = ['vacuna', 'mascota', 'propietario', 'fecha', 'estado'];
+  readonly columnas = ['vacuna', 'mascota', 'propietario', 'fecha', 'estado', 'accion'];
   dias = 30;
 
   constructor() {
@@ -119,5 +138,12 @@ export default class VacunasProximasList {
     this.service
       .obtenerVacunasProximas(this.empresaId, Math.min(365, Math.max(0, Number(this.dias) || 0)))
       .subscribe((items) => this.vacunas.set(items));
+  }
+
+  marcarNotificada(item: IVacunaProxima): void {
+    if (item.atencion_Id === undefined || item.vacunaIndex === undefined) return;
+    this.service
+      .marcarVacunaNotificada(String(item.atencion_Id), item.vacunaIndex)
+      .subscribe(() => this.cargar());
   }
 }

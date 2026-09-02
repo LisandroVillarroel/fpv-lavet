@@ -53,119 +53,18 @@
         No hay items creados. Agrega un item raíz para comenzar a construir el árbol.
       </div>
     } @else {
-      <div class="menu-tree-editor">
+      <div class="menu-tree-editor" cdkDropList (cdkDropListDropped)="dropRoot($event)">
         @for (item of menuModel().menuItem; track trackMenuNode($index, item)) {
-          <ng-container
-            *ngTemplateOutlet="
-              menuNodeTemplate;
-              context: { $implicit: item, path: rootPath($index), level: 0 }
-            "
+          <app-menu-node
+            [item]="item"
+            [path]="rootPath($index)"
+            [level]="0"
+            [actions]="nodeActions"
           />
         }
       </div>
     }
   </section>
-
-  <ng-template #menuNodeTemplate let-item let-path="path" let-level="level">
-    <div class="menu-node" [style.--menu-level]="level" [class.menu-node--child]="level > 0">
-      <div class="menu-node__row">
-        <div class="menu-node__lead">
-          @if (hasChildren(item)) {
-            <button
-              mat-icon-button
-              type="button"
-              class="menu-node__toggle"
-              matTooltip="Expandir o contraer"
-              (click)="toggleExpanded(path)"
-            >
-              <mat-icon>{{ isExpanded(path) ? 'expand_more' : 'chevron_right' }}</mat-icon>
-            </button>
-          } @else {
-            <span class="menu-node__spacer"></span>
-          }
-
-          <span class="menu-node__badge">{{ path.join('.') }}</span>
-          <span class="menu-node__kind">{{ level === 0 ? 'Raíz' : 'Subitem' }}</span>
-        </div>
-
-        <div class="menu-node__content">
-          <mat-form-field appearance="outline">
-            <mat-label>Nombre visible</mat-label>
-            <input
-              matInput
-              [ngModel]="item.despliegaNombre"
-              (ngModelChange)="actualizarCampo(path, 'despliegaNombre', $event)"
-              placeholder="Ej: Administración"
-            />
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Ícono</mat-label>
-            <input
-              matInput
-              [ngModel]="item.iconoNombre"
-              (ngModelChange)="actualizarCampo(path, 'iconoNombre', $event)"
-              placeholder="Ej: settings"
-            />
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Ruta</mat-label>
-            <input
-              matInput
-              [ngModel]="item.route ?? ''"
-              (ngModelChange)="actualizarCampo(path, 'route', $event)"
-              placeholder="Ej: menu"
-            />
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Tipo permiso</mat-label>
-            <input
-              matInput
-              [ngModel]="item.tipoPermiso ?? ''"
-              (ngModelChange)="actualizarCampo(path, 'tipoPermiso', $event)"
-              placeholder="Opcional"
-            />
-          </mat-form-field>
-        </div>
-
-        <div class="menu-node__actions">
-          <button
-            mat-icon-button
-            type="button"
-            class="menu-node__icon-button"
-            matTooltip="Agregar hijo"
-            (click)="agregarHijo(path)"
-          >
-            <mat-icon>playlist_add</mat-icon>
-          </button>
-          <button
-            mat-icon-button
-            type="button"
-            class="menu-node__icon-button"
-            matTooltip="Eliminar item"
-            (click)="eliminarItem(path)"
-          >
-            <mat-icon>delete</mat-icon>
-          </button>
-        </div>
-      </div>
-
-      @if (item.children?.length && isExpanded(path)) {
-        <div class="menu-node__children">
-          @for (child of item.children; track trackMenuNode($index, child)) {
-            <ng-container
-              *ngTemplateOutlet="
-                menuNodeTemplate;
-                context: { $implicit: child, path: childPath(path, $index), level: level + 1 }
-              "
-            />
-          }
-        </div>
-      }
-    </div>
-  </ng-template>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end" class="dialog-actions-fixed">

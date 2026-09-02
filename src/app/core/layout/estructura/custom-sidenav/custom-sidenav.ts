@@ -6,10 +6,9 @@ import { RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MenuItemComponent } from './menu-item/menu-item';
 
-
 import { MenuItem } from '@shared/interfaces/usuario.interface';
 import { AuthTokenService } from '@core/services/auth-token.service';
-import SidenavHeader from "./sidenav-header/sidenav-header";
+import SidenavHeader from './sidenav-header/sidenav-header';
 
 @Component({
   selector: 'app-custom-sidenav',
@@ -53,16 +52,19 @@ export default class CustomSidenavComponent {
   });
 
   private convertToMenuItems(items: MenuItem[]): MenuItem[] {
-    return items.map((item) => ({
-      _id: item._id,
-      iconoNombre: item.iconoNombre,
-      despliegaNombre: item.despliegaNombre,
-      route: item.route,
-      tipoPermiso: item.tipoPermiso,
-      children: item.children ? this.convertToMenuItems(item.children) : [],
-      indeterminate: item.indeterminate || false,
-      seleccionado: item.seleccionado || false,
-    }));
+    return [...items]
+      .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))
+      .map((item) => ({
+        _id: item._id,
+        iconoNombre: item.iconoNombre,
+        despliegaNombre: item.despliegaNombre,
+        route: item.route,
+        tipoPermiso: item.tipoPermiso,
+        orden: item.orden,
+        children: item.children ? this.convertToMenuItems(item.children) : [],
+        indeterminate: item.indeterminate || false,
+        seleccionado: item.seleccionado || false,
+      }));
   }
 
   filtrarMenu(menu: MenuItem[], rutasPermitidas: string[]): MenuItem[] {

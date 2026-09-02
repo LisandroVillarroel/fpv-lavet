@@ -13,7 +13,7 @@ import { ICatalogoClinico } from './catalogo-clinico.interface';
     <h2 mat-dialog-title>Consultar catálogo clínico</h2>
     <mat-dialog-content>
       <mat-list>
-        <mat-list-item><strong>Tipo:</strong>&nbsp;{{ data.tipo }}</mat-list-item>
+        <mat-list-item><strong>Tipo:</strong>&nbsp;{{ nombreTipo }}</mat-list-item>
         <mat-list-item><strong>Código:</strong>&nbsp;{{ data.codigo }}</mat-list-item>
         <mat-list-item><strong>Nombre:</strong>&nbsp;{{ data.nombre }}</mat-list-item>
         <mat-list-item><strong>Precio:</strong>&nbsp;{{ data.precio ?? 0 }}</mat-list-item>
@@ -33,6 +33,11 @@ import { ICatalogoClinico } from './catalogo-clinico.interface';
 export class CatalogoClinicoConsultarPopupComponent {
   readonly dialogRef = inject(MatDialogRef<CatalogoClinicoConsultarPopupComponent>);
   readonly data = inject<ICatalogoClinico>(MAT_DIALOG_DATA);
+
+  get nombreTipo(): string {
+    const tipo = this.data.tipoCatalogoClinico_Id;
+    return typeof tipo === 'string' ? tipo : (tipo?.nombre ?? '');
+  }
 
   cerrar(): void {
     this.dialogRef.close();

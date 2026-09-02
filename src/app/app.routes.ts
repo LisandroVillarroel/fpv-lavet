@@ -76,6 +76,11 @@ export const routes: Routes = [
           import('@features/mantenedores/catalogo-clinico/catalogo-clinico-list'),
       },
       {
+        path: 'mantenedores/tipos-catalogo-clinico',
+        loadComponent: () =>
+          import('@features/mantenedores/tipos-catalogo-clinico/tipo-catalogo-clinico-list'),
+      },
+      {
         path: 'fichas',
         loadComponent: () => import('@features/veterinaria/fichas/fichas-list'),
       },

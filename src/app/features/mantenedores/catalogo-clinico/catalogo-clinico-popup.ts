@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { form, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,7 +12,9 @@ import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
 import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
 import { CatalogoClinicoService } from './catalogo-clinico.service';
-import { CatalogoClinicoTipo, ICatalogoClinico } from './catalogo-clinico.interface';
+import { ICatalogoClinico } from './catalogo-clinico.interface';
+import { TipoCatalogoClinicoService } from '@features/mantenedores/tipos-catalogo-clinico/tipo-catalogo-clinico.service';
+import { ITipoCatalogoClinico } from '@features/mantenedores/tipos-catalogo-clinico/tipo-catalogo-clinico.interface';
 
 @Component({
   selector: 'app-catalogo-clinico-popup',
@@ -24,14 +27,13 @@ import { CatalogoClinicoTipo, ICatalogoClinico } from './catalogo-clinico.interf
         <mat-form-field>
           <mat-label>Tipo</mat-label>
           <mat-select
-            [ngModel]="catalogoModel().tipo"
-            (ngModelChange)="onTipoChange($event)"
+            [ngModel]="catalogoModel().tipoCatalogoClinico_Id || ''"
+            (ngModelChange)="onTipoCatalogoChange($event)"
             name="tipo"
           >
-            <mat-option value="MOTIVO_CONSULTA">Motivo de consulta</mat-option>
-            <mat-option value="DIAGNOSTICO">Diagnóstico</mat-option>
-            <mat-option value="VACUNA">Vacuna</mat-option>
-            <mat-option value="INSUMO">Insumo</mat-option>
+            @for (tipo of tiposCatalogo(); track tipo._id) {
+              <mat-option [value]="tipo._id">{{ tipo.nombre }}</mat-option>
+            }
           </mat-select>
         </mat-form-field>
 
@@ -120,9 +122,13 @@ export class CatalogoClinicoPopupComponent {
   readonly dialogRef = inject(MatDialogRef<CatalogoClinicoPopupComponent>);
   readonly catalogoService = inject(CatalogoClinicoService);
   readonly storage = inject(StorageService);
+  private readonly tipoCatalogoService = inject(TipoCatalogoClinicoService);
+  readonly tiposCatalogo = toSignal(this.tipoCatalogoService.getAll(this.getEmpresaId()), {
+    initialValue: [] as ITipoCatalogoClinico[],
+  });
 
   readonly catalogoModel = signal<ICatalogoClinico>({
-    tipo: this.data()?.tipo ?? 'MOTIVO_CONSULTA',
+    tipoCatalogoClinico_Id: this.extractTipoId(this.data()?.tipoCatalogoClinico_Id),
     codigo: this.data()?.codigo ?? '',
     nombre: this.data()?.nombre ?? '',
     precio: this.data()?.precio ?? 0,
@@ -133,7 +139,7 @@ export class CatalogoClinicoPopupComponent {
   });
 
   readonly catalogoForm = form(this.catalogoModel, (schema) => {
-    required(schema.tipo, { message: 'Tipo es requerido' });
+    required(schema.tipoCatalogoClinico_Id, { message: 'Tipo es requerido' });
     required(schema.codigo, { message: 'Código es requerido' });
     required(schema.nombre, { message: 'Nombre es requerido' });
   });
@@ -151,8 +157,17 @@ export class CatalogoClinicoPopupComponent {
     return sesion?.user?._id || '';
   }
 
-  onTipoChange(tipo: CatalogoClinicoTipo) {
-    this.catalogoModel.update((prev) => ({ ...prev, tipo }));
+  private extractTipoId(tipo: ICatalogoClinico['tipoCatalogoClinico_Id'] | undefined): string {
+    if (!tipo) return '';
+    return typeof tipo === 'string' ? tipo : tipo._id;
+  }
+
+  onTipoCatalogoChange(tipoId: string) {
+    const tipo = this.tiposCatalogo().find((item) => item._id === tipoId);
+    this.catalogoModel.update((prev) => ({
+      ...prev,
+      tipoCatalogoClinico_Id: tipoId,
+    }));
   }
 
   onCodigoChange(codigo: string) {

@@ -1,8 +1,12 @@
-export type CatalogoClinicoTipo = 'MOTIVO_CONSULTA' | 'DIAGNOSTICO' | 'VACUNA' | 'INSUMO';
+export interface ITipoCatalogoClinicoRef {
+  _id: string;
+  codigo: string;
+  nombre: string;
+}
 
 export interface ICatalogoClinico {
   _id?: string;
-  tipo: CatalogoClinicoTipo;
+  tipoCatalogoClinico_Id: string | ITipoCatalogoClinicoRef;
   codigo: string;
   nombre: string;
   descripcion?: string;

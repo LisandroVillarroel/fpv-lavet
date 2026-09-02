@@ -45,7 +45,7 @@
           ><strong>{{ datos.diagnosticos?.length ?? 0 }}</strong></mat-card-content
         ></mat-card
       >
-      ><mat-card appearance="outlined"
+      <mat-card appearance="outlined"
         ><mat-card-content
           ><span>Motivos registrados</span
           ><strong>{{ datos.motivos?.length ?? 0 }}</strong></mat-card-content
@@ -62,6 +62,22 @@
           ><strong>{{ insumosBajoStock() }}</strong></mat-card-content
         ></mat-card
       >
+      <mat-card appearance="outlined" class="dashboard-ranking">
+        <mat-card-content>
+          <span>Diagnósticos más frecuentes</span>
+          @for (diagnostico of datos.diagnosticos?.slice(0, 3) ?? []; track diagnostico._id) {
+            <small>{{ diagnostico._id }} ({{ diagnostico.cantidad }})</small>
+          }
+        </mat-card-content>
+      </mat-card>
+      <mat-card appearance="outlined" class="dashboard-ranking">
+        <mat-card-content>
+          <span>Motivos más frecuentes</span>
+          @for (motivo of datos.motivos?.slice(0, 3) ?? []; track motivo._id) {
+            <small>{{ motivo._id }} ({{ motivo.cantidad }})</small>
+          }
+        </mat-card-content>
+      </mat-card>
     </section>
   }
 </section>

@@ -18,6 +18,7 @@ export type IVacunaProxima = IVacunaAplicada & {
   ficha_Id?: string;
   fichaNombre?: string;
   propietarioNombre?: string;
+  vacunaIndex?: number;
 };
 
 type ReferenciaAtencion =
@@ -237,6 +238,12 @@ export class AtencionesService {
         params: { empresa_Id: empresaId, dias },
       })
       .pipe(map((resp) => (Array.isArray(resp.data) ? resp.data : [])));
+  }
+
+  marcarVacunaNotificada(atencionId: string, vacunaIndex: number): Observable<IAtencion | null> {
+    return this.http
+      .put<AtencionResponse>(`${this.baseUrl}/vacunas/${atencionId}/${vacunaIndex}/notificar`, {})
+      .pipe(map((resp) => (resp.data && !Array.isArray(resp.data) ? resp.data : null)));
   }
 
   crear(atencion: Partial<IAtencion>): Observable<IAtencion> {

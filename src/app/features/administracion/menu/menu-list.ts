@@ -84,8 +84,8 @@ export default class MenuList implements OnInit, AfterViewInit {
 
   agregar(enterAnimationDuration: string = '800ms', exitAnimationDuration: string = '500ms'): void {
     const dialogRef = this.dialog.open(MenuFormComponent, {
-      width: '1100px',
-      maxWidth: '95vw',
+      width: '1600px',
+      maxWidth: '98vw',
       maxHeight: '95vh',
       enterAnimationDuration,
       exitAnimationDuration,
@@ -104,21 +104,33 @@ export default class MenuList implements OnInit, AfterViewInit {
     enterAnimationDuration: string = '800ms',
     exitAnimationDuration: string = '500ms',
   ): void {
-    const dialogRef = this.dialog.open(MenuFormComponent, {
-      width: '1100px',
-      maxWidth: '95vw',
-      maxHeight: '95vh',
-      enterAnimationDuration,
-      exitAnimationDuration,
-      panelClass: 'full-screen-modal',
-      data: menu,
-      autoFocus: false,
-    });
+    if (!menu._id) {
+      return;
+    }
 
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result) {
-        this.trigger.update((value) => value + 1);
-      }
+    // Se obtiene el menú actualizado por id para evitar abrir el popup con datos desactualizados
+    this.menuService.obtenerMenuPorId(menu._id).subscribe({
+      next: (menuActualizado) => {
+        const dialogRef = this.dialog.open(MenuFormComponent, {
+          width: '1600px',
+          maxWidth: '98vw',
+          maxHeight: '95vh',
+          enterAnimationDuration,
+          exitAnimationDuration,
+          panelClass: 'full-screen-modal',
+          data: menuActualizado ?? menu,
+          autoFocus: false,
+        });
+
+        dialogRef.afterClosed().subscribe((result) => {
+          if (result) {
+            this.trigger.update((value) => value + 1);
+          }
+        });
+      },
+      error: () => {
+        this.notificacion.confirmacion('Menú', 'No fue posible cargar el menú actualizado');
+      },
     });
   }
 
@@ -144,5 +156,12 @@ export default class MenuList implements OnInit, AfterViewInit {
 
   contarItems(items: IMenu['menuItem']): number {
     return items.reduce((total, item) => total + 1 + this.contarItems(item.children ?? []), 0);
+  }
+
+  itemsOrdenados(items: IMenu['menuItem']): string {
+    return [...items]
+      .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))
+      .map((item) => item.despliegaNombre)
+      .join(' → ');
   }
 }

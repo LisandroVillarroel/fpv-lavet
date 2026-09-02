@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { form, required } from '@angular/forms/signals';
+import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -17,8 +18,7 @@ import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
 import { MenuItem } from '@shared/interfaces/usuario.interface';
 import { IMenu, MenuEstado, MenuNombre } from './menu.interface';
 import { MenuService } from './menu.service';
-
-type EditableMenuItemField = 'despliegaNombre' | 'iconoNombre' | 'route' | 'tipoPermiso';
+import { EditableMenuItemField, MenuNodeActions, MenuNodeComponent } from './menu-node';
 
 @Component({
   selector: 'app-menu-form',
@@ -28,6 +28,7 @@ type EditableMenuItemField = 'despliegaNombre' | 'iconoNombre' | 'route' | 'tipo
   imports: [
     CommonModule,
     FormsModule,
+    DragDropModule,
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
@@ -37,6 +38,7 @@ type EditableMenuItemField = 'despliegaNombre' | 'iconoNombre' | 'route' | 'tipo
     MatIconModule,
     MatCardModule,
     TituloComponentePopup,
+    MenuNodeComponent,
   ],
 })
 export class MenuFormComponent {
@@ -68,6 +70,16 @@ export class MenuFormComponent {
   readonly hasInvalidItems = computed(() => this.hasInvalidMenuItems(this.menuModel().menuItem));
   readonly isFormInvalid = computed(() => !this.menuForm().valid() || this.hasInvalidItems());
   readonly titulo = computed(() => (this.menuModel()._id ? 'Editar Menú' : 'Agregar Menú'));
+
+  // Acciones reenviadas a cada app-menu-node (misma referencia para no romper el change detection)
+  readonly nodeActions: MenuNodeActions = {
+    agregarHijo: (path) => this.agregarHijo(path),
+    eliminarItem: (path) => this.eliminarItem(path),
+    actualizarCampo: (path, field, value) => this.actualizarCampo(path, field, value),
+    toggleExpanded: (path) => this.toggleExpanded(path),
+    isExpanded: (path) => this.isExpanded(path),
+    dropChildren: (event, path) => this.dropChildren(event, path),
+  };
 
   constructor() {
     effect(() => {
@@ -120,8 +132,31 @@ export class MenuFormComponent {
     });
   }
 
-  childPath(path: number[], index: number): number[] {
-    return [...path, index];
+  // Al soltar, el item destino asume esa posición y el resto se acomoda (insertar + desplazar)
+  dropRoot(event: CdkDragDrop<MenuItem[]>): void {
+    if (event.previousIndex === event.currentIndex) {
+      return;
+    }
+
+    this.updateMenuItems((items) => {
+      moveItemInArray(items, event.previousIndex, event.currentIndex);
+    });
+  }
+
+  dropChildren(event: CdkDragDrop<MenuItem[]>, path: number[]): void {
+    if (event.previousIndex === event.currentIndex) {
+      return;
+    }
+
+    this.updateMenuItems((items) => {
+      const node = this.getItemByPath(items, path);
+      if (!node?.children) {
+        return;
+      }
+
+      moveItemInArray(node.children, event.previousIndex, event.currentIndex);
+      node.children = [...node.children];
+    });
   }
 
   rootPath(index: number): number[] {
@@ -134,10 +169,6 @@ export class MenuFormComponent {
 
   nodeKey(path: number[]): string {
     return path.join('-');
-  }
-
-  hasChildren(node: MenuItem): boolean {
-    return !!node.children?.length;
   }
 
   isExpanded(path: number[]): boolean {
@@ -194,7 +225,7 @@ export class MenuFormComponent {
     return {
       _id: data?._id,
       nombreMenu: data?.nombreMenu ?? 'Laboratorio',
-      menuItem: this.cloneMenuItems(data?.menuItem ?? []),
+      menuItem: this.prepararItems(this.cloneMenuItems(data?.menuItem ?? [])),
       estado: data?.estado ?? 'Activo',
       usuarioCrea_id: data?.usuarioCrea_id ?? this.getUsuarioId(),
       usuarioModifica_id: data?.usuarioModifica_id,
@@ -215,14 +246,35 @@ export class MenuFormComponent {
       iconoNombre: '',
       route: '',
       tipoPermiso: '',
+      orden: 0,
       children: [],
     };
+  }
+
+  // Ordena por el orden guardado (solo al cargar) y normaliza orden = posición
+  private prepararItems(items: MenuItem[]): MenuItem[] {
+    return [...items]
+      .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))
+      .map((item, index) => ({
+        ...item,
+        orden: index,
+        children: item.children?.length ? this.prepararItems(item.children) : item.children,
+      }));
+  }
+
+  // Reasigna orden = posición actual del arreglo, sin reordenar
+  private reindexarItems(items: MenuItem[]): MenuItem[] {
+    return items.map((item, index) => ({
+      ...item,
+      orden: index,
+      children: item.children?.length ? this.reindexarItems(item.children) : item.children,
+    }));
   }
 
   private updateMenuItems(mutator: (items: MenuItem[]) => void): void {
     const nextItems = this.cloneMenuItems(this.menuModel().menuItem);
     mutator(nextItems);
-    this.menuModel.update((menu) => ({ ...menu, menuItem: nextItems }));
+    this.menuModel.update((menu) => ({ ...menu, menuItem: this.reindexarItems(nextItems) }));
   }
 
   private cloneMenuItems(items: MenuItem[]): MenuItem[] {
@@ -267,6 +319,7 @@ export class MenuFormComponent {
         ...(itemId ? { _id: itemId } : {}),
         despliegaNombre: item.despliegaNombre.trim(),
         iconoNombre: item.iconoNombre.trim(),
+        orden: item.orden ?? 0,
         ...(route ? { route } : {}),
         ...(tipoPermiso ? { tipoPermiso } : {}),
         ...(children.length ? { children } : {}),

@@ -1,0 +1,113 @@
+<div
+  class="menu-node"
+  cdkDrag
+  [cdkDragData]="item()"
+  [style.--menu-level]="level()"
+  [class.menu-node--child]="level() > 0"
+>
+  <div class="menu-node__row">
+    <div class="menu-node__lead">
+      <span class="menu-node__drag-handle" cdkDragHandle matTooltip="Arrastrar para reordenar">
+        <mat-icon>drag_indicator</mat-icon>
+      </span>
+
+      @if (hasChildren()) {
+        <button
+          mat-icon-button
+          type="button"
+          class="menu-node__toggle"
+          matTooltip="Expandir o contraer"
+          (click)="actions().toggleExpanded(path())"
+        >
+          <mat-icon>{{ actions().isExpanded(path()) ? 'expand_more' : 'chevron_right' }}</mat-icon>
+        </button>
+      } @else {
+        <span class="menu-node__spacer"></span>
+      }
+
+      <span class="menu-node__badge">{{ path().join('.') }}</span>
+      <span class="menu-node__kind">{{ level() === 0 ? 'Raíz' : 'Subitem' }}</span>
+    </div>
+
+    <div class="menu-node__content">
+      <mat-form-field appearance="outline">
+        <mat-label>Nombre visible</mat-label>
+        <input
+          matInput
+          [ngModel]="item().despliegaNombre"
+          (ngModelChange)="actions().actualizarCampo(path(), 'despliegaNombre', $event)"
+          placeholder="Ej: Administración"
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Ícono</mat-label>
+        <input
+          matInput
+          [ngModel]="item().iconoNombre"
+          (ngModelChange)="actions().actualizarCampo(path(), 'iconoNombre', $event)"
+          placeholder="Ej: settings"
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Ruta</mat-label>
+        <input
+          matInput
+          [ngModel]="item().route ?? ''"
+          (ngModelChange)="actions().actualizarCampo(path(), 'route', $event)"
+          placeholder="Ej: menu"
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Tipo permiso</mat-label>
+        <input
+          matInput
+          [ngModel]="item().tipoPermiso ?? ''"
+          (ngModelChange)="actions().actualizarCampo(path(), 'tipoPermiso', $event)"
+          placeholder="Opcional"
+        />
+      </mat-form-field>
+    </div>
+
+    <div class="menu-node__actions">
+      <button
+        mat-icon-button
+        type="button"
+        class="menu-node__icon-button"
+        matTooltip="Agregar hijo"
+        (click)="actions().agregarHijo(path())"
+      >
+        <mat-icon>playlist_add</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        type="button"
+        class="menu-node__icon-button"
+        matTooltip="Eliminar item"
+        (click)="actions().eliminarItem(path())"
+      >
+        <mat-icon>delete</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  @if (item().children?.length && actions().isExpanded(path())) {
+    <div
+      class="menu-node__children"
+      cdkDropList
+      [cdkDropListData]="item().children ?? []"
+      (cdkDropListDropped)="actions().dropChildren($event, path())"
+    >
+      @for (child of item().children; track trackChild($index, child)) {
+        <app-menu-node
+          [item]="child"
+          [path]="childPath($index)"
+          [level]="level() + 1"
+          [actions]="actions()"
+        />
+      }
+    </div>
+  }
+</div>

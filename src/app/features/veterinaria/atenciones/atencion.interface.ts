@@ -79,7 +79,9 @@ export interface IAtencion {
   empresa_Id: string;
   fechaAtencion?: string;
   tipoAtencion: string;
+  motivo_Id?: string;
   motivo?: string;
+  diagnostico_Id?: string;
   diagnostico?: string;
   tratamiento?: string;
   valorTotal?: number;

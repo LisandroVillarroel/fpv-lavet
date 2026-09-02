@@ -138,7 +138,7 @@
             >
               <mat-option value="">Sin seleccionar</mat-option>
               @for (motivo of motivosCatalogo(); track motivo._id) {
-                <mat-option [value]="motivo.nombre">{{ motivo.nombre }}</mat-option>
+                <mat-option [value]="motivo._id">{{ motivo.nombre }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
@@ -165,7 +165,7 @@
             >
               <mat-option value="">Sin seleccionar</mat-option>
               @for (diagnostico of diagnosticosCatalogo(); track diagnostico._id) {
-                <mat-option [value]="diagnostico.nombre">{{ diagnostico.nombre }}</mat-option>
+                <mat-option [value]="diagnostico._id">{{ diagnostico.nombre }}</mat-option>
               }
             </mat-select>
           </mat-form-field>

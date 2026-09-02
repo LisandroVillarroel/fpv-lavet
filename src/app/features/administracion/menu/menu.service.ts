@@ -17,6 +17,12 @@ export class MenuService {
       .pipe(map((response) => response.data ?? []));
   }
 
+  obtenerMenuPorId(id: string): Observable<IMenu> {
+    return this.http
+      .get<ApiResponse<IMenu>>(`${this.baseUrl}/id/${id}`)
+      .pipe(map((response) => response.data));
+  }
+
   crearMenu(payload: Partial<IMenu>): Observable<IMenu> {
     return this.http
       .post<ApiResponse<IMenu>>(this.baseUrl, payload)
