@@ -24,6 +24,7 @@ import { NotificacioAlertnService } from '@app/shared/servicios/notificacionAler
 import { IMenu } from './menu.interface';
 import { MenuFormComponent } from './menu-form';
 import { MenuService } from './menu.service';
+import { TituloComponente } from '@app/shared/ui/tituloComponente';
 
 @Component({
   selector: 'app-menu-list',
@@ -41,6 +42,7 @@ import { MenuService } from './menu.service';
     MatTooltipModule,
     ReactiveFormsModule,
     FormsModule,
+    TituloComponente,
   ],
 })
 export default class MenuList implements OnInit, AfterViewInit {

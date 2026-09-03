@@ -40,15 +40,23 @@
         />
       </mat-form-field>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Ícono</mat-label>
-        <input
-          matInput
-          [ngModel]="item().iconoNombre"
-          (ngModelChange)="actions().actualizarCampo(path(), 'iconoNombre', $event)"
-          placeholder="Ej: settings"
-        />
-      </mat-form-field>
+      <div class="menu-node__icon-field">
+        <mat-form-field appearance="outline">
+          <mat-label>Ícono</mat-label>
+          <input
+            matInput
+            [ngModel]="item().iconoNombre"
+            (ngModelChange)="actions().actualizarCampo(path(), 'iconoNombre', $event)"
+            placeholder="Ej: settings"
+          />
+        </mat-form-field>
+        <mat-icon
+          class="menu-node__icon-preview"
+          [class.menu-node__icon-preview--empty]="!item().iconoNombre.trim()"
+          aria-hidden="true"
+          >{{ item().iconoNombre.trim() || 'help_outline' }}</mat-icon
+        >
+      </div>
 
       <mat-form-field appearance="outline">
         <mat-label>Ruta</mat-label>

@@ -132,6 +132,30 @@
   align-items: center;
 }
 
+.menu-node__icon-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.menu-node__icon-field .mat-mdc-form-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.menu-node__icon-preview {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  color: var(--mat-sys-primary);
+  font-size: 26px;
+}
+
+.menu-node__icon-preview--empty {
+  color: var(--mat-sys-on-surface-variant);
+}
+
 .menu-node__actions {
   display: flex;
   align-items: center;
@@ -176,7 +200,7 @@
 :host ::ng-deep .menu-form-dialog .mat-mdc-form-field {
   --mat-form-field-container-height: 44px;
   --mat-form-field-container-vertical-padding: 8px;
-  width: 100%;
+  width: 100% !important;
 }
 
 :host ::ng-deep .menu-form-dialog .mat-mdc-text-field-wrapper {
