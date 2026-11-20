@@ -1,6 +1,6 @@
 import { MenuItem } from '@shared/interfaces/usuario.interface';
 
-export type MenuNombre = 'Laboratorio' | 'Veterinaria' | 'Propietario' | 'Administración';
+export type MenuNombre = 'Laboratorio' | 'Veterinaria' | 'Tutor' | 'Administración';
 export type MenuEstado = 'Activo' | 'Inactivo';
 
 export interface IMenu {

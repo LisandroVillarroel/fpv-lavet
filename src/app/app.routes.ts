@@ -34,10 +34,7 @@ export const routes: Routes = [
         path: 'mantenedores/usuarios',
         loadComponent: () => import('@features/mantenedores/usuarios/usuarios-list'),
       },
-      {
-        path: 'mantenedores/propietario',
-        loadComponent: () => import('@features/veterinaria/propietarios/propietarios-list'),
-      },
+
       {
         path: 'mantenedores/categoria',
         loadComponent: () => import('@features/mantenedores/categorias/categorias-list'),
@@ -59,8 +56,21 @@ export const routes: Routes = [
         loadComponent: () => import('@features/mantenedores/tipos-cobro/tipos-cobro-list'),
       },
       {
+        path: 'mantenedores/vacunas',
+        loadComponent: () => import('@features/mantenedores/vacunas/vacunas-list'),
+      },
+      {
+        path: 'mantenedores/esquema-vacunas',
+        loadComponent: () => import('@features/mantenedores/esquema-vacunas/esquema-vacunas-list'),
+      },
+      {
         path: 'mantenedores/tipo-atencion',
         loadComponent: () => import('@features/mantenedores/tipos-atencion/tipos-atencion-list'),
+      },
+      {
+        path: 'mantenedores/tipoveterinarios',
+        loadComponent: () =>
+          import('@features/mantenedores/tipoveterinarios/tipo-veterinarios-list'),
       },
       {
         path: 'mantenedores/especie',
@@ -81,6 +91,11 @@ export const routes: Routes = [
           import('@features/mantenedores/tipos-catalogo-clinico/tipo-catalogo-clinico-list'),
       },
       {
+        path: 'mantenedores/tipo-veterinario',
+        loadComponent: () =>
+          import('@features/mantenedores/tipoveterinarios/tipo-veterinarios-list'),
+      },
+      {
         path: 'fichas',
         loadComponent: () => import('@features/veterinaria/fichas/fichas-list'),
       },
@@ -91,6 +106,10 @@ export const routes: Routes = [
       {
         path: 'veterinaria/atenciones',
         loadComponent: () => import('@features/veterinaria/atenciones/atenciones-list'),
+      },
+      {
+        path: 'veterinaria/tutor',
+        loadComponent: () => import('@features/veterinaria/tutores/tutores-list'),
       },
       {
         path: 'veterinaria/hospitalizaciones',

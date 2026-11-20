@@ -52,12 +52,12 @@ export class FichasService {
     return String(value).trim();
   }
 
-  private getPropietarioNombre(propietario: ReferenciaConNombre): string {
-    if (!propietario || typeof propietario === 'string') {
+  private getTutorNombre(tutor: ReferenciaConNombre): string {
+    if (!tutor || typeof tutor === 'string') {
       return '';
     }
 
-    return [propietario.nombres, propietario.apellidoPaterno, propietario.apellidoMaterno]
+    return [tutor.nombres, tutor.apellidoPaterno, tutor.apellidoMaterno]
       .filter(Boolean)
       .join(' ')
       .trim();
@@ -72,14 +72,14 @@ export class FichasService {
   }
 
   private normalizeFicha(ficha: IFicha): IFicha {
-    const propietario = ficha.propietario_Id as ReferenciaConNombre;
+    const tutor = ficha.tutor_Id as ReferenciaConNombre;
     const especie = ficha.especie_Id as ReferenciaConNombre;
     const raza = ficha.raza_Id as ReferenciaConNombre;
 
     return {
       ...ficha,
-      propietario_Id: this.normalizeId(propietario),
-      propietarioNombre: ficha.propietarioNombre?.trim() || this.getPropietarioNombre(propietario),
+      tutor_Id: this.normalizeId(tutor),
+      tutorNombre: ficha.tutorNombre?.trim() || this.getTutorNombre(tutor),
       especie_Id: this.normalizeId(especie),
       especieNombre: ficha.especieNombre?.trim() || this.getNombre(especie),
       raza_Id: this.normalizeId(raza),
@@ -99,9 +99,9 @@ export class FichasService {
     );
   }
 
-  obtenerPorPropietario(propietarioId: string): Observable<IFicha[]> {
+  obtenerPorTutor(tutorId: string): Observable<IFicha[]> {
     return this.http
-      .get<FichaResponse>(`${this.baseUrl}/propietario/${propietarioId}`)
+      .get<FichaResponse>(`${this.baseUrl}/tutor/${tutorId}`)
       .pipe(
         map((resp) =>
           Array.isArray(resp.data) ? resp.data.map((ficha) => this.normalizeFicha(ficha)) : [],

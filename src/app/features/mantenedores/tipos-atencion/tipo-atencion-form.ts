@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { form, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
@@ -29,7 +29,7 @@ import { TiposAtencionService } from './tipos-atencion.service';
   ],
 })
 export default class TipoAtencionForm {
-  readonly data = input<Partial<ITipoAtencion>>();
+  readonly data = inject<Partial<ITipoAtencion>>(MAT_DIALOG_DATA);
   private readonly dialogRef = inject(MatDialogRef<TipoAtencionForm>);
   private readonly tiposAtencionService = inject(TiposAtencionService);
   private readonly storage = inject(StorageService);
@@ -37,30 +37,14 @@ export default class TipoAtencionForm {
   readonly empresaId = this.obtenerEmpresaId();
   readonly guardando = signal(false);
   readonly tipoAtencionModel = signal<ITipoAtencion>({
-    _id: this.data()?._id,
-    nombre: this.data()?.nombre ?? '',
-    descripcion: this.data()?.descripcion ?? '',
-    empresa_Id: this.data()?.empresa_Id ?? this.empresaId,
-    usuarioCrea_id: this.data()?.usuarioCrea_id ?? this.obtenerUsuarioId(),
-    estado: this.data()?.estado ?? 'Activo',
+    _id: this.data?._id,
+    nombre: this.data?.nombre ?? '',
+    descripcion: this.data?.descripcion ?? '',
+    empresa_Id: this.data?.empresa_Id ?? this.empresaId,
+    usuarioCrea_id: this.data?.usuarioCrea_id ?? this.obtenerUsuarioId(),
+    estado: this.data?.estado ?? 'Activo',
   });
-
-  constructor() {
-    effect(
-      () => {
-        const data = this.data();
-        this.tipoAtencionModel.set({
-          _id: data?._id,
-          nombre: data?.nombre ?? '',
-          descripcion: data?.descripcion ?? '',
-          empresa_Id: data?.empresa_Id ?? this.empresaId,
-          usuarioCrea_id: data?.usuarioCrea_id ?? this.obtenerUsuarioId(),
-          estado: data?.estado ?? 'Activo',
-        });
-      },
-      { allowSignalWrites: true },
-    );
-  }
+  readonly isEditing = computed(() => !!this.tipoAtencionModel()._id);
 
   readonly tipoAtencionForm = form(this.tipoAtencionModel, (schema) => {
     required(schema.nombre, { message: 'Nombre es requerido' });

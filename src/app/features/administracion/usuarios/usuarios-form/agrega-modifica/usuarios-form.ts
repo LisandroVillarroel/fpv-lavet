@@ -299,11 +299,11 @@ export class UsuariosForm {
 
   private normalizeTipoUsuario(
     usuario?: IUsuario,
-  ): 'Laboratorio' | 'Veterinaria' | 'Administración' | 'Propietario' {
+  ): 'Laboratorio' | 'Veterinaria' | 'Administración' | 'Tutor' {
     if (
       usuario?.tipoUsuario === 'Laboratorio' ||
       usuario?.tipoUsuario === 'Administración' ||
-      usuario?.tipoUsuario === 'Propietario'
+      usuario?.tipoUsuario === 'Tutor'
     ) {
       return usuario.tipoUsuario;
     }

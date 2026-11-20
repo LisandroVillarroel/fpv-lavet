@@ -1,0 +1,19 @@
+.formulario-tipo-veterinario {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  padding: 1rem;
+  max-height: 60vh;
+  overflow-y: auto;
+
+  mat-form-field {
+    &.full-span {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .dialog-actions-fixed {
+    grid-column: 1 / -1;
+    margin-top: 1rem;
+  }
+}

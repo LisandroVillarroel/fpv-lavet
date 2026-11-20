@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { form, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
@@ -29,7 +29,7 @@ import { ProcedimientosService } from './procedimientos.service';
   ],
 })
 export default class ProcedimientoForm {
-  readonly data = input<Partial<IProcedimiento>>();
+  readonly data = inject<Partial<IProcedimiento>>(MAT_DIALOG_DATA);
   private readonly dialogRef = inject(MatDialogRef<ProcedimientoForm>);
   private readonly procedimientosService = inject(ProcedimientosService);
   private readonly storage = inject(StorageService);
@@ -37,32 +37,16 @@ export default class ProcedimientoForm {
   readonly empresaId = this.obtenerEmpresaId();
   readonly guardando = signal(false);
   readonly procedimientoModel = signal<IProcedimiento>({
-    _id: this.data()?._id,
-    nombre: this.data()?.nombre ?? '',
-    descripcion: this.data()?.descripcion ?? '',
-    precio: this.data()?.precio ?? 0,
-    empresa_Id: this.data()?.empresa_Id ?? this.empresaId,
-    usuarioCrea_id: this.data()?.usuarioCrea_id ?? this.obtenerUsuarioId(),
-    estado: this.data()?.estado ?? 'Activo',
+    _id: this.data?._id,
+    nombre: this.data?.nombre ?? '',
+    descripcion: this.data?.descripcion ?? '',
+    precio: this.data?.precio ?? 0,
+    empresa_Id: this.data?.empresa_Id ?? this.empresaId,
+    usuarioCrea_id: this.data?.usuarioCrea_id ?? this.obtenerUsuarioId(),
+    estado: this.data?.estado ?? 'Activo',
   });
 
-  constructor() {
-    effect(
-      () => {
-        const data = this.data();
-        this.procedimientoModel.set({
-          _id: data?._id,
-          nombre: data?.nombre ?? '',
-          descripcion: data?.descripcion ?? '',
-          precio: data?.precio ?? 0,
-          empresa_Id: data?.empresa_Id ?? this.empresaId,
-          usuarioCrea_id: data?.usuarioCrea_id ?? this.obtenerUsuarioId(),
-          estado: data?.estado ?? 'Activo',
-        });
-      },
-      { allowSignalWrites: true },
-    );
-  }
+  readonly isEditing = computed(() => !!this.procedimientoModel()._id);
 
   readonly procedimientoForm = form(this.procedimientoModel, (schema) => {
     required(schema.nombre, { message: 'Nombre es requerido' });

@@ -30,9 +30,17 @@ import { IEspecie } from '@features/mantenedores/especies/especie.interface';
 import { IRaza } from '@features/mantenedores/raza/raza.interface';
 import { FichasService } from './fichas.service';
 import { IFicha } from './ficha.interface';
-import { PropietariosService } from '@features/veterinaria/propietarios/propietarios.service';
-import { IPropietario } from '@features/veterinaria/propietarios/propietariosInterface';
+import { TutoresService } from '@features/veterinaria/tutores/tutores.service';
+import { ITutor } from '@features/veterinaria/tutores/tutoresInterface';
 import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
+
+type IFichaFormModel = Omit<IFicha, 'fechaNacimiento' | 'genero' | 'peso' | 'color' | 'observaciones'> & {
+  fechaNacimiento: string;
+  genero: string;
+  peso: number;
+  color: string;
+  observaciones: string;
+};
 
 @Component({
   selector: 'app-ficha-form',
@@ -59,15 +67,15 @@ export default class FichaForm {
   readonly data = computed(() => this.dialogData || {});
   private readonly dialogRef = inject(MatDialogRef<FichaForm>);
   private readonly fichasService = inject(FichasService);
-  private readonly propietariosService = inject(PropietariosService);
+  private readonly tutoresService = inject(TutoresService);
   private readonly especiesService = inject(EspeciesService);
   private readonly razasService = inject(RazasService);
   private readonly storage = inject(StorageService);
   private readonly dialog = inject(MatDialog);
 
   readonly empresaId = computed(() => this.data()?.empresaId || '');
-  readonly propietarios = toSignal(this.propietariosService.obtenerPropietarios(this.empresaId()), {
-    initialValue: [] as IPropietario[],
+  readonly tutores = toSignal(this.tutoresService.obtenerTutores(this.empresaId()), {
+    initialValue: [] as ITutor[],
   });
   readonly especies = toSignal(this.especiesService.getAll(this.empresaId()), {
     initialValue: [] as IEspecie[],
@@ -78,10 +86,10 @@ export default class FichaForm {
 
   readonly isEditing = computed(() => !!this.data()?.ficha?._id);
   readonly guardando = signal(false);
-  readonly propietarioBusqueda = signal('');
+  readonly tutorBusqueda = signal('');
 
-  readonly fichaModel = signal<IFicha>({
-    propietario_Id: this.data()?.ficha?.propietario_Id || '',
+  readonly fichaModel = signal<IFichaFormModel>({
+    tutor_Id: this.data()?.ficha?.tutor_Id || '',
     empresa_Id: this.empresaId(),
     nombre: this.data()?.ficha?.nombre || '',
     especie_Id: this.data()?.ficha?.especie_Id || '',
@@ -100,7 +108,7 @@ export default class FichaForm {
       const ficha = this.data()?.ficha;
       if (ficha) {
         this.fichaModel.set({
-          propietario_Id: ficha.propietario_Id || '',
+          tutor_Id: ficha.tutor_Id || '',
           empresa_Id: this.empresaId(),
           nombre: ficha.nombre || '',
           especie_Id: ficha.especie_Id || '',
@@ -115,48 +123,49 @@ export default class FichaForm {
         });
       }
     });
+
+    effect(() => {
+      const tutorId = this.fichaModel().tutor_Id;
+      const tutor = this.tutores().find((item) => item._id === tutorId);
+
+      if (tutor) {
+        this.tutorBusqueda.set(this.formatTutorLabel(tutor));
+      }
+    });
   }
 
   readonly fichaForm = form(this.fichaModel, (schema) => {
-    required(schema.propietario_Id, { message: 'Propietario es requerido' });
+    required(schema.tutor_Id, { message: 'Tutor es requerido' });
     required(schema.nombre, { message: 'Nombre es requerido' });
     required(schema.especie_Id, { message: 'Especie es requerida' });
     required(schema.raza_Id, { message: 'Raza es requerida' });
-  }) as any;
+  });
 
   readonly isFormInvalid = computed(() => !this.fichaForm().valid());
-  readonly propietariosFiltrados = computed(() => {
-    const termino = this.normalizeText(this.propietarioBusqueda());
-    const lista = this.propietarios();
+  readonly tutoresFiltrados = computed(() => {
+    const termino = this.normalizeText(this.tutorBusqueda());
+    const terminoRut = this.normalizeRut(this.tutorBusqueda());
+    const lista = this.tutores();
 
     if (!termino) {
-      return lista;
+      return [];
     }
 
-    return lista.filter((propietario) => {
-      const nombreCompleto = [
-        propietario.nombres,
-        propietario.apellidoPaterno,
-        propietario.apellidoMaterno,
-      ]
+    return lista.filter((tutor) => {
+      const nombreCompleto = [tutor.nombres, tutor.apellidoPaterno, tutor.apellidoMaterno]
         .filter(Boolean)
         .join(' ');
 
       return (
         this.normalizeText(nombreCompleto).includes(termino) ||
-        this.normalizeText(propietario.rutUsuario).includes(termino)
+        this.normalizeText(tutor.rutUsuario).includes(termino) ||
+        this.normalizeText(tutor.usuario).includes(termino) ||
+        this.normalizeRut(tutor.rutUsuario).includes(terminoRut)
       );
     });
   });
 
   private normalizeDateForInput(value?: string): string {
-    effect(() => {
-      const propietarioId = this.fichaModel().propietario_Id;
-      const propietario = this.propietarios().find((item) => item._id === propietarioId);
-      if (propietario) {
-        this.propietarioBusqueda.set(this.formatPropietarioLabel(propietario));
-      }
-    });
     if (!value) {
       return '';
     }
@@ -169,38 +178,56 @@ export default class FichaForm {
     return sesion?.user?._id || '';
   }
 
-  onPropietarioInput(event: Event): void {
+  onTutorInput(event: Event): void {
     if (this.isEditing()) {
       return;
     }
 
     const valor = (event.target as HTMLInputElement).value ?? '';
-    this.propietarioBusqueda.set(valor);
+    this.tutorBusqueda.set(valor);
+    const valorNormalizado = this.normalizeText(valor);
+    const valorRut = this.normalizeRut(valor);
+    const tutorExacto = this.tutores().find((item) => {
+      const nombre = [item.nombres, item.apellidoPaterno, item.apellidoMaterno]
+        .filter(Boolean)
+        .join(' ');
 
-    const seleccionado = this.propietarios().find(
-      (item) => item._id === this.fichaModel().propietario_Id,
-    );
+      return (
+        this.normalizeRut(item.rutUsuario) === valorRut ||
+        this.normalizeText(item.usuario) === valorNormalizado ||
+        this.normalizeText(nombre) === valorNormalizado
+      );
+    });
 
-    if (!seleccionado || this.formatPropietarioLabel(seleccionado) !== valor) {
-      this.fichaModel.update((m) => ({ ...m, propietario_Id: '' }));
+    if (tutorExacto?._id) {
+      const tutorId = tutorExacto._id;
+      this.fichaModel.update((m) => ({ ...m, tutor_Id: tutorId }));
+      this.tutorBusqueda.set(this.formatTutorLabel(tutorExacto));
+      return;
+    }
+
+    const seleccionado = this.tutores().find((item) => item._id === this.fichaModel().tutor_Id);
+
+    if (!seleccionado || this.formatTutorLabel(seleccionado) !== valor) {
+      this.fichaModel.update((m) => ({ ...m, tutor_Id: '' }));
     }
   }
 
-  onPropietarioSelected(event: MatAutocompleteSelectedEvent): void {
-    const propietarioId = String(event.option.value ?? '');
-    const propietario = this.propietarios().find((item) => item._id === propietarioId);
+  onTutorSelected(event: MatAutocompleteSelectedEvent): void {
+    const tutorId = String(event.option.value ?? '');
+    const tutor = this.tutores().find((item) => item._id === tutorId);
 
-    this.fichaModel.update((m) => ({ ...m, propietario_Id: propietarioId }));
-    if (propietario) {
-      this.propietarioBusqueda.set(this.formatPropietarioLabel(propietario));
+    this.fichaModel.update((m) => ({ ...m, tutor_Id: tutorId }));
+    if (tutor) {
+      this.tutorBusqueda.set(this.formatTutorLabel(tutor));
     }
   }
 
-  private formatPropietarioLabel(propietario: IPropietario): string {
-    const nombre = [propietario.nombres, propietario.apellidoPaterno, propietario.apellidoMaterno]
+  private formatTutorLabel(tutor: ITutor): string {
+    const nombre = [tutor.nombres, tutor.apellidoPaterno, tutor.apellidoMaterno]
       .filter(Boolean)
       .join(' ');
-    return `${nombre} - ${propietario.rutUsuario}`;
+    return `${nombre} - ${tutor.rutUsuario}`;
   }
 
   private normalizeText(value: string): string {
@@ -211,6 +238,10 @@ export default class FichaForm {
       .trim();
   }
 
+  private normalizeRut(value: string): string {
+    return this.normalizeText(value).replace(/[.\-\s]/g, '');
+  }
+
   guardar() {
     if (this.isFormInvalid() || this.guardando()) return;
 
@@ -219,7 +250,7 @@ export default class FichaForm {
       this.fichaModel();
 
     if (this.isEditing()) {
-      payload.propietario_Id = this.data()?.ficha?.propietario_Id || payload.propietario_Id;
+      payload.tutor_Id = this.data()?.ficha?.tutor_Id || payload.tutor_Id;
       this.fichasService.actualizar(this.data()?.ficha?._id || '', payload).subscribe({
         next: (ficha) => {
           this.guardando.set(false);
@@ -247,36 +278,32 @@ export default class FichaForm {
     this.dialogRef.close();
   }
 
-  agregarPropietario() {
-    import('@features/veterinaria/propietarios/propietarios-form/propietarios-stepper').then(
-      (m) => {
-        const dialogRef = this.dialog.open(m.default, {
-          maxWidth: '98vw',
-          maxHeight: '98vh',
-          height: '95%',
-          width: '80%',
-          position: { top: '2%' },
-          panelClass: 'full-screen-modal',
-          data: {
-            modo: 'agregar',
-            empresaId: this.empresaId(),
-            usuarioLogueado: this.storage.get<loginInterface>('sesion-lavet')?.user,
-            tipoUsuarioForzado: 'Propietario',
-          },
-        });
+  agregarTutor() {
+    import('@features/veterinaria/tutores/tutores-form/tutores-stepper').then((m) => {
+      const dialogRef = this.dialog.open(m.default, {
+        maxWidth: '98vw',
+        maxHeight: '98vh',
+        height: '95%',
+        width: '80%',
+        position: { top: '2%' },
+        panelClass: 'full-screen-modal',
+        data: {
+          modo: 'agregar',
+          empresaId: this.empresaId(),
+          usuarioLogueado: this.storage.get<loginInterface>('sesion-lavet')?.user,
+          tipoUsuarioForzado: 'tutor',
+        },
+      });
 
-        dialogRef.afterClosed().subscribe((result) => {
-          if (result) {
-            this.propietariosService
-              .obtenerPropietarios(this.empresaId())
-              .subscribe((propietarios) => {
-                const newPropId = result._id;
-                this.fichaModel.update((m) => ({ ...m, propietario_Id: newPropId }));
-                setTimeout(() => location.reload(), 500);
-              });
-          }
-        });
-      },
-    );
+      dialogRef.afterClosed().subscribe((result) => {
+        if (result) {
+          this.tutoresService.obtenerTutores(this.empresaId()).subscribe((tutores) => {
+            const newTutorId = result._id;
+            this.fichaModel.update((m) => ({ ...m, tutor_Id: newTutorId }));
+            setTimeout(() => location.reload(), 500);
+          });
+        }
+      });
+    });
   }
 }

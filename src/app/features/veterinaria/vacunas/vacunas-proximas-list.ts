@@ -56,9 +56,9 @@ import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
           <td mat-cell *matCellDef="let item">
             {{ item.fichaNombre || item.ficha_Id }}
           </td></ng-container
-        ><ng-container matColumnDef="propietario"
-          ><th mat-header-cell *matHeaderCellDef>PROPIETARIO</th>
-          <td mat-cell *matCellDef="let item">{{ item.propietarioNombre || '-' }}</td></ng-container
+        ><ng-container matColumnDef="tutor"
+          ><th mat-header-cell *matHeaderCellDef>TUTOR</th>
+          <td mat-cell *matCellDef="let item">{{ item.tutorNombre || '-' }}</td></ng-container
         ><ng-container matColumnDef="fecha"
           ><th mat-header-cell *matHeaderCellDef>PRÓXIMA DOSIS</th>
           <td mat-cell *matCellDef="let item">
@@ -67,13 +67,13 @@ import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
         ><ng-container matColumnDef="estado"
           ><th mat-header-cell *matHeaderCellDef>AVISO</th>
           <td mat-cell *matCellDef="let item">
-            {{ item.notificoPropietario ? 'Notificado' : 'Pendiente' }}
+            {{ item.notificoTutor ? 'Notificado' : 'Pendiente' }}
           </td></ng-container
         ><ng-container matColumnDef="accion"
           ><th mat-header-cell *matHeaderCellDef>ACCIÓN</th>
           <td mat-cell *matCellDef="let item">
             @if (
-              !item.notificoPropietario &&
+              !item.notificoTutor &&
               item.atencion_Id !== undefined &&
               item.vacunaIndex !== undefined
             ) {
@@ -128,7 +128,7 @@ export default class VacunasProximasList {
   readonly empresaId =
     this.storage.get<loginInterface>('sesion-lavet')?.user?.empresa?.empresaId || '';
   readonly vacunas = signal<IVacunaProxima[]>([]);
-  readonly columnas = ['vacuna', 'mascota', 'propietario', 'fecha', 'estado', 'accion'];
+  readonly columnas = ['vacuna', 'mascota', 'tutor', 'fecha', 'estado', 'accion'];
   dias = 30;
 
   constructor() {

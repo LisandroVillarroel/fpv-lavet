@@ -1,4 +1,5 @@
 import { MenuItem } from '@shared/interfaces/usuario.interface';
+import { TablaClonableEmpresa } from './empresasInterface';
 
 export interface IEmpresaFormulario {
   _id?: string;
@@ -17,6 +18,7 @@ export interface IEmpresaFormulario {
   };
   tipoEmpresa: 'Laboratorio' | 'Veterinaria' | 'Administración';
   copiarDatosOrigen?: boolean;
+  tablasACopiar?: TablaClonableEmpresa[];
   MenuItem: MenuItem[];
   estadoEmpresa: 'Activo' | 'Bloqueado';
 }

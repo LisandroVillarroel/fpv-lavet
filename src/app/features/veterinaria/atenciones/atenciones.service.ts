@@ -17,7 +17,7 @@ export type IVacunaProxima = IVacunaAplicada & {
   atencion_Id?: string;
   ficha_Id?: string;
   fichaNombre?: string;
-  propietarioNombre?: string;
+  tutorNombre?: string;
   vacunaIndex?: number;
 };
 
@@ -28,11 +28,11 @@ type ReferenciaAtencion =
       id?: string;
       nombre?: string;
       especieNombre?: string;
-      propietarioNombre?: string;
+      tutorNombre?: string;
       especie_Id?: {
         nombre?: string;
       };
-      propietario_Id?: {
+      tutor_Id?: {
         nombres?: string;
         apellidoPaterno?: string;
         apellidoMaterno?: string;
@@ -114,12 +114,12 @@ export class AtencionesService {
       return '';
     }
 
-    const propietario = value.propietario_Id;
-    if (!propietario) {
-      return value.propietarioNombre?.trim() ?? '';
+    const tutor = value.tutor_Id;
+    if (!tutor) {
+      return value.tutorNombre?.trim() ?? '';
     }
 
-    return [propietario.nombres, propietario.apellidoPaterno, propietario.apellidoMaterno]
+    return [tutor.nombres, tutor.apellidoPaterno, tutor.apellidoMaterno]
       .filter(Boolean)
       .join(' ')
       .trim();
@@ -184,8 +184,8 @@ export class AtencionesService {
         atencion.tipoAtencion?.trim() ||
         (typeof tipoAtencionRef === 'object' ? (tipoAtencionRef?.nombre?.trim() ?? '') : ''),
       fichaNombre: atencion.fichaNombre?.trim() || this.getNombre(ficha),
-      fichaPropietarioNombre:
-        atencion.fichaPropietarioNombre?.trim() || this.getNombreCompletoDesdeFicha(ficha),
+      fichaTutorNombre:
+        atencion.fichaTutorNombre?.trim() || this.getNombreCompletoDesdeFicha(ficha),
       fichaEspecieNombre:
         atencion.fichaEspecieNombre?.trim() || this.getEspecieNombreDesdeFicha(ficha),
       procedimientos,

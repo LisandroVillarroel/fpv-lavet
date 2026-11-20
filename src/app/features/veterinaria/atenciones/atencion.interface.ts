@@ -7,7 +7,7 @@ export interface IVacunaAplicada {
   fechaAplicacion?: string;
   mesesSiguiente?: number;
   proximaFechaDosis?: string;
-  notificoPropietario?: boolean;
+  notificoTutor?: boolean;
 }
 
 export interface IInsumoUtilizado {
@@ -65,7 +65,7 @@ export interface IResumenCobro {
 
 export interface ISnapshotClinico {
   mascota?: { id?: string; nombre?: string; especie?: string; raza?: string };
-  propietario?: { id?: string; nombre?: string; rut?: string };
+  tutor?: { id?: string; nombre?: string; rut?: string };
   profesional?: { id?: string; nombre?: string };
 }
 
@@ -74,7 +74,7 @@ export interface IAtencion {
   ficha_Id: string;
   tipoAtencion_Id?: string;
   fichaNombre?: string;
-  fichaPropietarioNombre?: string;
+  fichaTutorNombre?: string;
   fichaEspecieNombre?: string;
   empresa_Id: string;
   fechaAtencion?: string;

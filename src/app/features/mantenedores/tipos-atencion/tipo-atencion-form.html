@@ -1,4 +1,4 @@
-<app-TituloComponentePopup [titulo]="(data()?._id ? 'Editar' : 'Nuevo') + ' tipo de atención'" />
+<app-TituloComponentePopup [titulo]="(isEditing() ? 'Editar' : 'Nuevo') + ' tipo de atención'" />
 
 <mat-dialog-content class="form-content">
   <mat-form-field appearance="outline">

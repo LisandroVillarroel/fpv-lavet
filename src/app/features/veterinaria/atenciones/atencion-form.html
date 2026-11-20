@@ -49,13 +49,13 @@
 
           @if (fichaNombreSeleccionada()) {
             <mat-form-field class="readonly-field">
-              <mat-label class="labelI">Propietario</mat-label>
+              <mat-label class="labelI">Tutor</mat-label>
               <input
                 matInput
-                [value]="propietarioFichaSeleccionada()"
-                placeholder="Propietario"
-                title="Propietario"
-                aria-label="Propietario de la ficha"
+                [value]="tutorFichaSeleccionada()"
+                placeholder="Tutor"
+                title="Tutor"
+                aria-label="Tutor de la ficha"
                 readonly
               />
             </mat-form-field>

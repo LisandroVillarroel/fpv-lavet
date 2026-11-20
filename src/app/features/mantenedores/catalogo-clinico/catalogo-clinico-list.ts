@@ -38,75 +38,7 @@ import { CatalogoClinicoConsultarPopupComponent } from './catalogo-clinico-consu
 @Component({
   selector: 'app-catalogo-clinico-list',
   standalone: true,
-  template: `
-    <app-TituloComponente [titulo]="'CATÁLOGO CLÍNICO'" />
-    <section>
-      <div class="ml-2 mr-2">
-        <mat-form-field class="inputBuscar">
-          <mat-icon matPrefix>search</mat-icon>
-          <input matInput (keyup)="applyFilter($event)" placeholder="Buscar" />
-        </mat-form-field>
-      </div>
-      <div class="tabla-mantenedor">
-        <table mat-table [dataSource]="dataSource()" matSort class="tabla-cabecera">
-          <ng-container matColumnDef="index">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>N°</th>
-            <td mat-cell *matCellDef="let row; let i = dataIndex">
-              {{ i + 1 + myPaginator.pageIndex * myPaginator.pageSize }}
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="tipo">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>TIPO</th>
-            <td mat-cell *matCellDef="let row">{{ nombreTipo(row) }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="codigo">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>CÓDIGO</th>
-            <td mat-cell *matCellDef="let row">{{ row.codigo }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="nombre">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>NOMBRE</th>
-            <td mat-cell *matCellDef="let row">{{ row.nombre }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="precio">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>PRECIO</th>
-            <td mat-cell *matCellDef="let row">{{ row.precio ?? 0 }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="estado">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>ESTADO</th>
-            <td mat-cell *matCellDef="let row">{{ row.estado }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="opciones">
-            <th mat-header-cell *matHeaderCellDef class="opciones-header">
-              <button matTooltip="Agregar" mat-icon-button class="nuevo" (click)="agregar()">
-                <mat-icon>add</mat-icon>
-              </button>
-            </th>
-            <td mat-cell *matCellDef="let row" class="acciones-cell">
-              <button matTooltip="Consultar" mat-icon-button class="tabla" (click)="consultar(row)">
-                <mat-icon>visibility</mat-icon>
-              </button>
-              <button matTooltip="Modificar" mat-icon-button class="tabla" (click)="editar(row)">
-                <mat-icon>edit</mat-icon>
-              </button>
-              <button matTooltip="Eliminar" mat-icon-button class="tabla" (click)="eliminar(row)">
-                <mat-icon>delete</mat-icon>
-              </button>
-            </td>
-          </ng-container>
-
-          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-        </table>
-        <mat-paginator #myPaginator [pageSizeOptions]="[10, 20, 30, 100]"></mat-paginator>
-      </div>
-    </section>
-  `,
+  templateUrl: './catalogo-clinico-list.html',
   imports: [
     CommonModule,
     MatDialogModule,
@@ -230,5 +162,15 @@ export default class CatalogoClinicoList implements OnInit, AfterViewInit {
       next: () => this.trigger.update((value) => value + 1),
       error: () => undefined,
     });
+  }
+
+  formatearPrecio(precio?: number): string {
+    if (!precio) return '$0';
+    return new Intl.NumberFormat('es-CL', {
+      style: 'currency',
+      currency: 'CLP',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(precio);
   }
 }

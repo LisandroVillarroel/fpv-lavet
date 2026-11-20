@@ -1,5 +1,5 @@
 <app-TituloComponentePopup
-  [titulo]="data()?._id ? 'Editar procedimiento' : 'Nuevo procedimiento'"
+  [titulo]="isEditing() ? 'Editar procedimiento' : 'Nuevo procedimiento'"
 />
 
 <form (ngSubmit)="guardar()" class="formulario-procedimiento">

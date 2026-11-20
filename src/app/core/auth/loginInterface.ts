@@ -20,7 +20,7 @@ export interface loginInterface {
     region?: string;
     comuna?: string;
     MenuItem?: MenuItem[];
-    tipoUsuario?: 'Laboratorio' | 'Veterinaria' | 'Administración' | 'Propietario';
+    tipoUsuario?: 'Laboratorio' | 'Veterinaria' | 'Administración' | 'Tutor';
     veterinaria?: IVeterinaria;
     empresa?: IUsuarioEmpresa;
     estadoUsuario?: 'Activo' | 'Bloqueado' | 'Suspendido';

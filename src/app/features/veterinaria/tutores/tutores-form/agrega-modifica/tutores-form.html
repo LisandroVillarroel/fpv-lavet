@@ -1,4 +1,4 @@
-<form (submit)="grabaPropietario($event)">
+<form (submit)="grabaTutor($event)">
   <mat-dialog-content class="formulario-form-dialog scrollable-content">
     @if (modo === 'agregar') {
       <h6 class="form-section-title">Credenciales de acceso</h6>
@@ -8,7 +8,7 @@
         <input
           cdkFocusInitial
           matInput
-          [formField]="propietarioForm.usuario"
+          [formField]="tutorForm.usuario"
           placeholder="Usuario"
           title="Usuario"
         />
@@ -20,14 +20,14 @@
       <mat-label class="labelI">RUT</mat-label>
       <input
         matInput
-        [formField]="propietarioForm.rutUsuario"
+        [formField]="tutorForm.rutUsuario"
         placeholder="RUT"
         title="RUT"
         (input)="syncRutCredentialsOnInput()"
         (blur)="formatRutField()"
       />
-      @if (propietarioForm.rutUsuario().touched() && !propietarioForm.rutUsuario().valid()) {
-        @for (error of propietarioForm.rutUsuario().errors(); track error) {
+      @if (tutorForm.rutUsuario().touched() && !tutorForm.rutUsuario().valid()) {
+        @for (error of tutorForm.rutUsuario().errors(); track error) {
           <mat-error>{{ error.message }}</mat-error>
         }
       }
@@ -35,9 +35,9 @@
 
     <mat-form-field>
       <mat-label class="labelI">Nombres</mat-label>
-      <input matInput [formField]="propietarioForm.nombres" placeholder="Nombres" title="Nombres" />
-      @if (propietarioForm.nombres().touched() && !propietarioForm.nombres().valid()) {
-        @for (error of propietarioForm.nombres().errors(); track error) {
+      <input matInput [formField]="tutorForm.nombres" placeholder="Nombres" title="Nombres" />
+      @if (tutorForm.nombres().touched() && !tutorForm.nombres().valid()) {
+        @for (error of tutorForm.nombres().errors(); track error) {
           <mat-error>{{ error.message }}</mat-error>
         }
       }
@@ -47,14 +47,12 @@
       <mat-label class="labelI">Apellido Paterno</mat-label>
       <input
         matInput
-        [formField]="propietarioForm.apellidoPaterno"
+        [formField]="tutorForm.apellidoPaterno"
         placeholder="Apellido Paterno"
         title="Apellido Paterno"
       />
-      @if (
-        propietarioForm.apellidoPaterno().touched() && !propietarioForm.apellidoPaterno().valid()
-      ) {
-        @for (error of propietarioForm.apellidoPaterno().errors(); track error) {
+      @if (tutorForm.apellidoPaterno().touched() && !tutorForm.apellidoPaterno().valid()) {
+        @for (error of tutorForm.apellidoPaterno().errors(); track error) {
           <mat-error>{{ error.message }}</mat-error>
         }
       }
@@ -64,14 +62,12 @@
       <mat-label class="labelI">Apellido Materno</mat-label>
       <input
         matInput
-        [formField]="propietarioForm.apellidoMaterno"
+        [formField]="tutorForm.apellidoMaterno"
         placeholder="Apellido Materno"
         title="Apellido Materno"
       />
-      @if (
-        propietarioForm.apellidoMaterno().touched() && !propietarioForm.apellidoMaterno().valid()
-      ) {
-        @for (error of propietarioForm.apellidoMaterno().errors(); track error) {
+      @if (tutorForm.apellidoMaterno().touched() && !tutorForm.apellidoMaterno().valid()) {
+        @for (error of tutorForm.apellidoMaterno().errors(); track error) {
           <mat-error>{{ error.message }}</mat-error>
         }
       }
@@ -82,12 +78,12 @@
       <input
         matInput
         type="email"
-        [formField]="propietarioForm.email"
+        [formField]="tutorForm.email"
         placeholder="Email"
         title="Email"
       />
-      @if (propietarioForm.email().touched() && !propietarioForm.email().valid()) {
-        @for (error of propietarioForm.email().errors(); track error) {
+      @if (tutorForm.email().touched() && !tutorForm.email().valid()) {
+        @for (error of tutorForm.email().errors(); track error) {
           <mat-error>{{ error.message }}</mat-error>
         }
       }
@@ -95,14 +91,9 @@
 
     <mat-form-field>
       <mat-label class="labelI">Teléfono</mat-label>
-      <input
-        matInput
-        [formField]="propietarioForm.telefono"
-        placeholder="Teléfono"
-        title="Teléfono"
-      />
-      @if (propietarioForm.telefono().touched() && !propietarioForm.telefono().valid()) {
-        @for (error of propietarioForm.telefono().errors(); track error) {
+      <input matInput [formField]="tutorForm.telefono" placeholder="Teléfono" title="Teléfono" />
+      @if (tutorForm.telefono().touched() && !tutorForm.telefono().valid()) {
+        @for (error of tutorForm.telefono().errors(); track error) {
           <mat-error>{{ error.message }}</mat-error>
         }
       }
@@ -110,14 +101,9 @@
 
     <mat-form-field>
       <mat-label class="labelI">Dirección</mat-label>
-      <input
-        matInput
-        [formField]="propietarioForm.direccion"
-        placeholder="Dirección"
-        title="Dirección"
-      />
-      @if (propietarioForm.direccion().touched() && !propietarioForm.direccion().valid()) {
-        @for (error of propietarioForm.direccion().errors(); track error) {
+      <input matInput [formField]="tutorForm.direccion" placeholder="Dirección" title="Dirección" />
+      @if (tutorForm.direccion().touched() && !tutorForm.direccion().valid()) {
+        @for (error of tutorForm.direccion().errors(); track error) {
           <mat-error>{{ error.message }}</mat-error>
         }
       }
@@ -125,13 +111,13 @@
 
     <mat-form-field class="inputSelect">
       <mat-label class="labelI">Región</mat-label>
-      <mat-select [formField]="propietarioForm.region" placeholder="Región" title="Región">
+      <mat-select [formField]="tutorForm.region" placeholder="Región" title="Región">
         @for (region of regiones(); track region) {
           <mat-option [value]="region">{{ region }}</mat-option>
         }
       </mat-select>
-      @if (propietarioForm.region().touched() && !propietarioForm.region().valid()) {
-        @for (error of propietarioForm.region().errors(); track error) {
+      @if (tutorForm.region().touched() && !tutorForm.region().valid()) {
+        @for (error of tutorForm.region().errors(); track error) {
           <mat-error>{{ error.message }}</mat-error>
         }
       }
@@ -139,7 +125,7 @@
 
     <mat-form-field>
       <mat-label class="labelI">Comuna</mat-label>
-      <mat-select [formField]="propietarioForm.comuna" placeholder="Comuna" title="Comuna">
+      <mat-select [formField]="tutorForm.comuna" placeholder="Comuna" title="Comuna">
         @if (comunas().length === 0) {
           <mat-option value="" disabled>Selecciona una región primero</mat-option>
         }
@@ -147,8 +133,8 @@
           <mat-option [value]="comuna.descripcion">{{ comuna.descripcion }}</mat-option>
         }
       </mat-select>
-      @if (propietarioForm.comuna().touched() && !propietarioForm.comuna().valid()) {
-        @for (error of propietarioForm.comuna().errors(); track error) {
+      @if (tutorForm.comuna().touched() && !tutorForm.comuna().valid()) {
+        @for (error of tutorForm.comuna().errors(); track error) {
           <mat-error>{{ error.message }}</mat-error>
         }
       }
@@ -156,13 +142,13 @@
 
     <mat-form-field>
       <mat-label class="labelI">Estado</mat-label>
-      <mat-select [formField]="propietarioForm.estadoUsuario" placeholder="Estado" title="Estado">
+      <mat-select [formField]="tutorForm.estadoUsuario" placeholder="Estado" title="Estado">
         <mat-option value="Activo">Activo</mat-option>
         <mat-option value="Bloqueado">Bloqueado</mat-option>
         <mat-option value="Suspendido">Suspendido</mat-option>
       </mat-select>
-      @if (propietarioForm.estadoUsuario().touched() && !propietarioForm.estadoUsuario().valid()) {
-        @for (error of propietarioForm.estadoUsuario().errors(); track error) {
+      @if (tutorForm.estadoUsuario().touched() && !tutorForm.estadoUsuario().valid()) {
+        @for (error of tutorForm.estadoUsuario().errors(); track error) {
           <mat-error>{{ error.message }}</mat-error>
         }
       }

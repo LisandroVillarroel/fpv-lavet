@@ -344,8 +344,8 @@ export class ModificaDatosPersonales {
     };
   }
 
-  private normalizeTipoUsuario(usuario?: IUsuario): 'Laboratorio' | 'Veterinaria' | 'Propietario' {
-    if (usuario?.tipoUsuario === 'Laboratorio' || usuario?.tipoUsuario === 'Propietario') {
+  private normalizeTipoUsuario(usuario?: IUsuario): 'Laboratorio' | 'Veterinaria' | 'Tutor' {
+    if (usuario?.tipoUsuario === 'Laboratorio' || usuario?.tipoUsuario === 'Tutor') {
       return usuario.tipoUsuario;
     }
 

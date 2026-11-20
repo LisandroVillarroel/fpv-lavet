@@ -8,34 +8,34 @@
 
     <div class="owner-field-group">
       <mat-form-field>
-        <mat-label class="labelI">Propietario</mat-label>
+        <mat-label class="labelI">Tutor</mat-label>
         <input
           matInput
-          [value]="propietarioBusqueda()"
-          (input)="onPropietarioInput($event)"
-          [matAutocomplete]="propietarioAutocomplete"
+          [value]="tutorBusqueda()"
+          (input)="onTutorInput($event)"
+          [matAutocomplete]="tutorAutocomplete"
           [readonly]="isEditing()"
           [class.owner-readonly]="isEditing()"
-          placeholder="Buscar propietario por nombre o RUT"
-          title="Buscar propietario"
-          aria-label="Buscar propietario"
+          placeholder="Buscar tutor por nombre o RUT"
+          title="Buscar tutor"
+          aria-label="Buscar tutor"
         />
         <mat-autocomplete
-          #propietarioAutocomplete="matAutocomplete"
-          (optionSelected)="onPropietarioSelected($event)"
+          #tutorAutocomplete="matAutocomplete"
+          (optionSelected)="onTutorSelected($event)"
         >
-          @for (propietario of propietariosFiltrados(); track propietario._id) {
-            <mat-option [value]="propietario._id">
-              {{ propietario.nombres }} {{ propietario.apellidoPaterno }}
-              @if (propietario.apellidoMaterno) {
-                {{ propietario.apellidoMaterno }}
+          @for (tutor of tutoresFiltrados(); track tutor._id) {
+            <mat-option [value]="tutor._id">
+              {{ tutor.nombres }} {{ tutor.apellidoPaterno }}
+              @if (tutor.apellidoMaterno) {
+                {{ tutor.apellidoMaterno }}
               }
-              - {{ propietario.rutUsuario }}
+              - {{ tutor.rutUsuario }}
             </mat-option>
           }
         </mat-autocomplete>
-        @if (!fichaForm.propietario_Id().valid()) {
-          @for (error of fichaForm.propietario_Id().errors(); track error) {
+        @if (!fichaForm.tutor_Id().valid()) {
+          @for (error of fichaForm.tutor_Id().errors(); track error) {
             <mat-error>{{ error.message }}</mat-error>
           }
         }
@@ -46,9 +46,9 @@
           mat-icon-button
           color="primary"
           type="button"
-          (click)="agregarPropietario()"
-          matTooltip="Agregar nuevo propietario"
-          title="Agregar nuevo propietario"
+          (click)="agregarTutor()"
+          matTooltip="Agregar nuevo tutor"
+          title="Agregar nuevo tutor"
         >
           <mat-icon>add_circle</mat-icon>
         </button>
@@ -162,14 +162,15 @@
     </mat-form-field>
 
     <h6 class="form-section-title">Detalle adicional</h6>
-    <mat-form-field class="full-width-field">
+    <mat-form-field class="observaciones-textarea">
       <mat-label class="labelI">Observaciones</mat-label>
       <textarea
         matInput
+        class="observaciones-textarea"
         [formField]="fichaForm.observaciones"
         placeholder="Observaciones"
         title="Observaciones"
-        rows="3"
+        rows="6"
         aria-label="Observaciones adicionales sobre la ficha"
       ></textarea>
     </mat-form-field>

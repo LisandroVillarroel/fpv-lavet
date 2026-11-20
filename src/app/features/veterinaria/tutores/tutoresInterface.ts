@@ -1,7 +1,7 @@
 import { IUsuarioEmpresa } from '@features/mantenedores/usuarios/usuariosInterface';
 import { MenuItem } from '@shared/interfaces/usuario.interface';
 
-export interface IPropietario {
+export interface ITutor {
   _id?: string;
   usuario: string;
   contrasena?: string;
@@ -15,7 +15,7 @@ export interface IPropietario {
   region: string;
   comuna: string;
   MenuItem?: MenuItem[];
-  tipoUsuario: 'Propietario';
+  tipoUsuario: 'Tutor';
   fotoUrl?: string;
   empresa?: IUsuarioEmpresa;
   estadoUsuario: 'Activo' | 'Bloqueado' | 'Suspendido';
@@ -26,7 +26,7 @@ export interface IPropietario {
   fechaHora_Modifica?: string;
 }
 
-export interface RespuestaPropietarios {
+export interface RespuestaTutores {
   error: string;
   data: [];
   codigo: number;

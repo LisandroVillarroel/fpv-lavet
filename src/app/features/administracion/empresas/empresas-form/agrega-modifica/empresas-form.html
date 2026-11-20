@@ -219,12 +219,40 @@
           (ngModelChange)="empresaModel.update((prev) => ({ ...prev, copiarDatosOrigen: $event }))"
           [ngModelOptions]="{ standalone: true }"
         >
-          Copiar categorías, exámenes, especies, razas, roles y tipos veterinarios desde la empresa
-          actual
+          Copiar categorías, exámenes, especies, razas, roles, tipos veterinarios, medicamentos,
+          procedimientos, tipo atención, tipo catálogo clínico, catálogo clínico, tipo cobro y
+          vacunas desde la empresa actual
           @if (empresaOrigenNombre()) {
             ({{ empresaOrigenNombre() }})
           }
         </mat-checkbox>
+      </div>
+    }
+
+    @if (modo === 'editar') {
+      <div class="tablas-copia-section">
+        <h6 class="form-section-title">
+          Copiar datos desde la empresa actual
+          @if (empresaOrigenNombre()) {
+            ({{ empresaOrigenNombre() }})
+          }
+        </h6>
+        <p class="tablas-copia-hint">
+          Las tablas ya marcadas y deshabilitadas cuentan con información en esta empresa.
+          Selecciona las tablas que desees copiar.
+        </p>
+        <div class="tablas-copia-grid">
+          @for (tabla of opcionesTablasClonables; track tabla.key) {
+            <mat-checkbox
+              [ngModel]="esTablaMarcada(tabla.key)"
+              (ngModelChange)="onToggleTablaClonable(tabla.key, $event)"
+              [disabled]="cargandoEstadoTablas() || tieneDatosTabla(tabla.key)"
+              [ngModelOptions]="{ standalone: true }"
+            >
+              {{ tabla.label }}
+            </mat-checkbox>
+          }
+        </div>
       </div>
     }
   </mat-dialog-content>

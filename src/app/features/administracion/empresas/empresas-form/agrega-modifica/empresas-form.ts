@@ -17,7 +17,11 @@ import { StorageService } from '@core/guards/storage.service';
 import { cleanRut, formatRut, RutFormat, validateRut } from '@app/shared/utiles/rut';
 import { emailCompletoValidator } from '@app/shared/utiles/validacionesGlobales';
 import { IEmpresaFormulario } from '@features/administracion/empresas/empresaInterfaceForms';
-import { Empresa } from '@features/administracion/empresas/empresasInterface';
+import {
+  Empresa,
+  EstadoTablasEmpresa,
+  TablaClonableEmpresa,
+} from '@features/administracion/empresas/empresasInterface';
 import { EmpresasService } from '@features/administracion/empresas/empresas.service';
 
 @Component({
@@ -80,6 +84,30 @@ export class EmpresasForm {
 
   readonly error = signal<string | null>(null);
   modo: 'agregar' | 'editar' = 'agregar';
+  private empresaEstadoCargadoId: string | null = null;
+
+  readonly opcionesTablasClonables: ReadonlyArray<{
+    key: TablaClonableEmpresa;
+    label: string;
+  }> = [
+    { key: 'categorias', label: 'Categorías' },
+    { key: 'examenes', label: 'Exámenes' },
+    { key: 'especies', label: 'Especies' },
+    { key: 'razas', label: 'Razas' },
+    { key: 'rolesVeterinario', label: 'Roles veterinarios' },
+    { key: 'tiposVeterinario', label: 'Tipos veterinarios' },
+    { key: 'medicamentos', label: 'Medicamentos' },
+    { key: 'procedimientos', label: 'Procedimientos' },
+    { key: 'tiposAtencion', label: 'Tipo atención' },
+    { key: 'tiposCatalogoClinico', label: 'Tipo catálogo clínico' },
+    { key: 'catalogosClinicos', label: 'Catálogo clínico' },
+    { key: 'tiposCobro', label: 'Tipo cobro' },
+    { key: 'vacunas', label: 'Vacunas' },
+  ];
+
+  readonly estadoTablasEmpresa = signal<Partial<EstadoTablasEmpresa>>({});
+  readonly tablasSeleccionadas = signal<Partial<Record<TablaClonableEmpresa, boolean>>>({});
+  readonly cargandoEstadoTablas = signal(false);
 
   readonly empresaModel = signal<IEmpresaFormulario>({
     rutEmpresa: '',
@@ -141,6 +169,14 @@ export class EmpresasForm {
       this.modo = data.modo ?? 'agregar';
       if (this.modo === 'editar' && data.empresa) {
         this.empresaModel.set(this.normalizeEmpresaFormulario(data.empresa));
+        if (data.empresa._id && this.empresaEstadoCargadoId !== data.empresa._id) {
+          this.empresaEstadoCargadoId = data.empresa._id;
+          this.cargarEstadoTablasEmpresa(data.empresa._id);
+        }
+      } else {
+        this.empresaEstadoCargadoId = null;
+        this.estadoTablasEmpresa.set({});
+        this.tablasSeleccionadas.set({});
       }
     });
 
@@ -225,6 +261,59 @@ export class EmpresasForm {
     }
   }
 
+  tieneDatosTabla(tabla: TablaClonableEmpresa): boolean {
+    return !!this.estadoTablasEmpresa()[tabla];
+  }
+
+  esTablaMarcada(tabla: TablaClonableEmpresa): boolean {
+    return this.tieneDatosTabla(tabla) || !!this.tablasSeleccionadas()[tabla];
+  }
+
+  onToggleTablaClonable(tabla: TablaClonableEmpresa, checked: boolean): void {
+    if (this.tieneDatosTabla(tabla)) {
+      return;
+    }
+
+    this.tablasSeleccionadas.update((prev) => {
+      const next = { ...prev, [tabla]: checked };
+
+      if (tabla === 'examenes' && checked && !this.tieneDatosTabla('categorias')) {
+        next.categorias = true;
+      }
+      if (tabla === 'categorias' && !checked) {
+        next.examenes = false;
+      }
+      if (
+        tabla === 'catalogosClinicos' &&
+        checked &&
+        !this.tieneDatosTabla('tiposCatalogoClinico')
+      ) {
+        next.tiposCatalogoClinico = true;
+      }
+      if (tabla === 'tiposCatalogoClinico' && !checked) {
+        next.catalogosClinicos = false;
+      }
+
+      return next;
+    });
+  }
+
+  private cargarEstadoTablasEmpresa(empresaId: string): void {
+    this.cargandoEstadoTablas.set(true);
+    this.tablasSeleccionadas.set({});
+
+    this.empresasService.obtenerEstadoTablasEmpresa(empresaId).subscribe({
+      next: (estado) => {
+        this.estadoTablasEmpresa.set(estado ?? {});
+        this.cargandoEstadoTablas.set(false);
+      },
+      error: () => {
+        this.estadoTablasEmpresa.set({});
+        this.cargandoEstadoTablas.set(false);
+      },
+    });
+  }
+
   async grabaEmpresa(event?: Event): Promise<void> {
     event?.preventDefault();
 
@@ -234,9 +323,16 @@ export class EmpresasForm {
 
     const empresa = this.empresaModel();
     const tipoEmpresaOriginal = this.data()?.empresa?.tipoEmpresa;
+    const tablasACopiar =
+      this.modo === 'editar'
+        ? this.opcionesTablasClonables
+            .map((item) => item.key)
+            .filter((key) => !this.tieneDatosTabla(key) && !!this.tablasSeleccionadas()[key])
+        : undefined;
     const payload: Empresa = {
       ...empresa,
       copiarDatosOrigen: this.modo === 'agregar' ? !!empresa.copiarDatosOrigen : undefined,
+      tablasACopiar: tablasACopiar?.length ? tablasACopiar : undefined,
       MenuItem:
         this.modo === 'editar' && tipoEmpresaOriginal && tipoEmpresaOriginal !== empresa.tipoEmpresa
           ? []
@@ -247,6 +343,9 @@ export class EmpresasForm {
 
     this.empresasService.agregarModificarEmpresa(payload).subscribe({
       next: async (res) => {
+        if (this.modo === 'editar' && payload._id && tablasACopiar?.length) {
+          this.cargarEstadoTablasEmpresa(payload._id);
+        }
         this.formCompleted.emit(res || payload);
         await this.notificacion.confirmacion('Empresa', 'Guardada exitosamente');
         this.avanzarPermisos.emit();

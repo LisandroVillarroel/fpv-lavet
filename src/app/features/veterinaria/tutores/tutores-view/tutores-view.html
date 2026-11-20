@@ -1,36 +1,32 @@
-<app-TituloComponentePopup class="popup-detalle-titulo" [titulo]="'Consulta Propietario'" />
+<app-TituloComponentePopup class="popup-detalle-titulo" [titulo]="'Consulta Tutor'" />
 
 <div mat-dialog-content class="usuario-view-dialog detalle-popup-dialog">
   @if (isLoading()) {
-    <div class="propietarios-view-loading">
+    <div class="tutores-view-loading">
       <mat-progress-spinner diameter="44" mode="indeterminate"></mat-progress-spinner>
-      <p>Cargando propietario...</p>
+      <p>Cargando tutor...</p>
     </div>
   }
 
   <section class="usuario-view-hero detalle-popup-hero">
     <div class="usuario-view-photo detalle-popup-photo">
-      @if (propietario()?.fotoUrl) {
-        <img
-          [src]="propietario()?.fotoUrl"
-          [alt]="nombreCompleto() || 'Propietario'"
-          title="Foto de propietario"
-        />
+      @if (tutor()?.fotoUrl) {
+        <img [src]="tutor()?.fotoUrl" [alt]="nombreCompleto() || 'Tutor'" title="Foto de tutor" />
       } @else {
         <div class="usuario-view-photo-fallback detalle-popup-photo-fallback">
-          {{ (propietario()?.nombres?.[0] ?? propietario()?.usuario?.[0] ?? '?').toUpperCase() }}
+          {{ (tutor()?.nombres?.[0] ?? tutor()?.usuario?.[0] ?? '?').toUpperCase() }}
         </div>
       }
     </div>
 
     <div class="usuario-view-summary detalle-popup-summary">
-      <p class="summary-eyebrow">Ficha de propietario</p>
-      <h2>{{ nombreCompleto() || displayValue(propietario()?.usuario) }}</h2>
+      <p class="summary-eyebrow">Ficha de tutor</p>
+      <h2>{{ nombreCompleto() || displayValue(tutor()?.usuario) }}</h2>
       <div class="summary-chips">
-        <span class="chip">{{ displayValue(propietario()?.estadoUsuario) }}</span>
-        <span class="chip">{{ displayValue(propietario()?.tipoUsuario) }}</span>
+        <span class="chip">{{ displayValue(tutor()?.estadoUsuario) }}</span>
+        <span class="chip">{{ displayValue(tutor()?.tipoUsuario) }}</span>
       </div>
-      <p class="summary-subtitle">{{ displayValue(propietario()?.email) }}</p>
+      <p class="summary-subtitle">{{ displayValue(tutor()?.email) }}</p>
     </div>
   </section>
 
@@ -42,37 +38,37 @@
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Usuario</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(propietario()?.usuario)
+              displayValue(tutor()?.usuario)
             }}</span>
           </div>
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">RUT</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(propietario()?.rutUsuario)
+              displayValue(tutor()?.rutUsuario)
             }}</span>
           </div>
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Nombres</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(propietario()?.nombres)
+              displayValue(tutor()?.nombres)
             }}</span>
           </div>
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Apellido paterno</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(propietario()?.apellidoPaterno)
+              displayValue(tutor()?.apellidoPaterno)
             }}</span>
           </div>
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Apellido materno</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(propietario()?.apellidoMaterno)
+              displayValue(tutor()?.apellidoMaterno)
             }}</span>
           </div>
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Estado usuario</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(propietario()?.estadoUsuario)
+              displayValue(tutor()?.estadoUsuario)
             }}</span>
           </div>
         </div>
@@ -86,13 +82,13 @@
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Email</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(propietario()?.email)
+              displayValue(tutor()?.email)
             }}</span>
           </div>
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Teléfono</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(propietario()?.telefono)
+              displayValue(tutor()?.telefono)
             }}</span>
           </div>
           <div
@@ -100,19 +96,19 @@
           >
             <span class="detail-label detalle-popup-detail-label">Dirección</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(propietario()?.direccion)
+              displayValue(tutor()?.direccion)
             }}</span>
           </div>
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Región</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(propietario()?.region)
+              displayValue(tutor()?.region)
             }}</span>
           </div>
           <div class="detail-item detalle-popup-detail-item">
             <span class="detail-label detalle-popup-detail-label">Comuna</span>
             <span class="detail-value detalle-popup-detail-value">{{
-              displayValue(propietario()?.comuna)
+              displayValue(tutor()?.comuna)
             }}</span>
           </div>
         </div>

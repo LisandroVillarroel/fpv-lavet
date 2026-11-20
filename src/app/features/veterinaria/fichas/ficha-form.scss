@@ -32,18 +32,12 @@
 	width: 100% !important;
 }
 
-.full-width-field .mat-mdc-text-field-wrapper {
-	height: auto !important;
+.observaciones-textarea {
+	width: 100% !important;
+
 }
 
-.full-width-field .mat-mdc-form-field-flex {
-	align-items: flex-start;
-}
 
-.full-width-field textarea {
-	min-height: 68px;
-	resize: vertical;
-}
 
 @media (max-width: 768px) {
 	.owner-field-group {

@@ -1,9 +1,9 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { form, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -20,7 +20,9 @@ import { ITipoCatalogoClinico } from '@features/mantenedores/tipos-catalogo-clin
   selector: 'app-catalogo-clinico-popup',
   standalone: true,
   template: `
-    <app-TituloComponentePopup [titulo]="data()?._id ? 'Editar registro' : 'Nuevo registro'" />
+    <app-TituloComponentePopup
+      [titulo]="isEditing() ? 'Editar registro' : 'Nuevo registro'"
+    />
 
     <mat-dialog-content>
       <form class="grid-form" (submit)="guardar()">
@@ -118,7 +120,7 @@ import { ITipoCatalogoClinico } from '@features/mantenedores/tipos-catalogo-clin
   ],
 })
 export class CatalogoClinicoPopupComponent {
-  data = input<Partial<ICatalogoClinico>>();
+  readonly data = inject<Partial<ICatalogoClinico>>(MAT_DIALOG_DATA);
   readonly dialogRef = inject(MatDialogRef<CatalogoClinicoPopupComponent>);
   readonly catalogoService = inject(CatalogoClinicoService);
   readonly storage = inject(StorageService);
@@ -128,14 +130,15 @@ export class CatalogoClinicoPopupComponent {
   });
 
   readonly catalogoModel = signal<ICatalogoClinico>({
-    tipoCatalogoClinico_Id: this.extractTipoId(this.data()?.tipoCatalogoClinico_Id),
-    codigo: this.data()?.codigo ?? '',
-    nombre: this.data()?.nombre ?? '',
-    precio: this.data()?.precio ?? 0,
-    descripcion: this.data()?.descripcion ?? '',
-    empresa_Id: this.data()?.empresa_Id ?? this.getEmpresaId(),
-    estado: this.data()?.estado ?? 'Activo',
-    usuarioCrea_id: this.data()?.usuarioCrea_id ?? this.getUsuarioId(),
+    _id: this.data?._id,
+    tipoCatalogoClinico_Id: this.extractTipoId(this.data?.tipoCatalogoClinico_Id),
+    codigo: this.data?.codigo ?? '',
+    nombre: this.data?.nombre ?? '',
+    precio: this.data?.precio ?? 0,
+    descripcion: this.data?.descripcion ?? '',
+    empresa_Id: this.data?.empresa_Id ?? this.getEmpresaId(),
+    estado: this.data?.estado ?? 'Activo',
+    usuarioCrea_id: this.data?.usuarioCrea_id ?? this.getUsuarioId(),
   });
 
   readonly catalogoForm = form(this.catalogoModel, (schema) => {
@@ -145,6 +148,7 @@ export class CatalogoClinicoPopupComponent {
   });
 
   readonly isFormInvalid = computed(() => !this.catalogoForm().valid());
+  readonly isEditing = computed(() => !!this.catalogoModel()._id);
   readonly guardando = signal(false);
 
   getEmpresaId(): string {

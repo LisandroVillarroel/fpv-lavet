@@ -14,7 +14,7 @@ export interface IUsuario {
   region: string;
   comuna: string;
   MenuItem?: MenuItem[];
-  tipoUsuario: 'Laboratorio' | 'Veterinaria' | 'Administración' | 'Propietario';
+  tipoUsuario: 'Laboratorio' | 'Veterinaria' | 'Administración' | 'Tutor';
   fotoUrl?: string;
   veterinaria?: IVeterinaria;
   empresa?: IUsuarioEmpresa;

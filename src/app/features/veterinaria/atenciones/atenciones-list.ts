@@ -207,7 +207,7 @@ export default class AtencionesList implements AfterViewInit {
         empresaId: this.empresaId,
         usuarioLogueado: this.session?.user,
         fichaNombre: atencion.fichaNombre,
-        propietarioNombre: atencion.fichaPropietarioNombre,
+        tutorNombre: atencion.fichaTutorNombre,
         especieNombre: atencion.fichaEspecieNombre,
       },
     });

@@ -1,4 +1,4 @@
-export interface IPropietarioFormulario {
+export interface ITutorFormulario {
   _id?: string;
   usuario: string;
   contrasena: string;
@@ -12,6 +12,6 @@ export interface IPropietarioFormulario {
   direccion: string;
   region: string;
   comuna: string;
-  tipoUsuario: 'Propietario';
+  tipoUsuario: 'Tutor';
   estadoUsuario: 'Activo' | 'Bloqueado' | 'Suspendido';
 }

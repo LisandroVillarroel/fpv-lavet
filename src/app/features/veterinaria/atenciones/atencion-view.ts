@@ -19,7 +19,7 @@ import { IAtencion } from './atencion.interface';
           <p class="summary-label">Ficha</p>
           <h2>{{ displayText(atencion()?.fichaNombre) }}</h2>
           <p>
-            {{ displayText(atencion()?.fichaPropietarioNombre) }} ·
+            {{ displayText(atencion()?.fichaTutorNombre) }} ·
             {{ displayText(atencion()?.fichaEspecieNombre) }}
           </p>
         </div>

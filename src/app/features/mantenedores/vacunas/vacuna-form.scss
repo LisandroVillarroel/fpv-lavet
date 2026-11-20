@@ -1,0 +1,25 @@
+.formulario-vacuna {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.5rem 0.5rem 0.5rem;
+}
+
+.formulario-vacuna mat-dialog-actions {
+  margin: 0;
+  padding-top: 0.5rem;
+}
+
+.formulario-vacuna .dialog-actions-fixed {
+  position: static;
+  z-index: auto;
+  background: transparent;
+}
+
+.w-100 {
+  width: 100%;
+}
+
+.full-span {
+  grid-column: 1 / -1;
+}

@@ -32,7 +32,7 @@ export interface IUsuario {
   email?: string;
   direccion?: string;
   empresa?: IUsuarioEmpresa;
-  tipoUsuario?: 'Laboratorio' | 'Veterinaria' | 'Administración' | 'Propietario';
+  tipoUsuario?: 'Laboratorio' | 'Veterinaria' | 'Administración' | 'Tutor';
   veterinaria?: IVeterinaria;
   MenuItem?: MenuItem[];
   usuarioCrea_id?: string;

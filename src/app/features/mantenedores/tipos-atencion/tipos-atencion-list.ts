@@ -32,68 +32,7 @@ import { TipoAtencionConsultarPopupComponent } from './tipo-atencion-consultar-p
 @Component({
   selector: 'app-tipos-atencion-list',
   standalone: true,
-  template: `
-    <app-TituloComponente [titulo]="'TIPOS DE ATENCIÓN'" />
-    <section>
-      <div class="ml-2 mr-2">
-        <mat-form-field class="inputBuscar">
-          <mat-icon matPrefix>search</mat-icon>
-          <input matInput (keyup)="aplicarFiltro($event)" placeholder="Buscar" />
-        </mat-form-field>
-      </div>
-      <div class="tabla-mantenedor">
-        <table mat-table [dataSource]="dataSource()" matSort class="tabla-cabecera">
-          <ng-container matColumnDef="index"
-            ><th mat-header-cell *matHeaderCellDef>N°</th>
-            <td mat-cell *matCellDef="let row; let i = dataIndex">
-              {{ i + 1 + myPaginator.pageIndex * myPaginator.pageSize }}
-            </td></ng-container
-          >
-          <ng-container matColumnDef="nombre">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>NOMBRE</th>
-            <td mat-cell *matCellDef="let item">{{ item.nombre }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="descripcion">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>DESCRIPCIÓN</th>
-            <td mat-cell *matCellDef="let item">{{ item.descripcion || '-' }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="estado"
-            ><th mat-header-cell *matHeaderCellDef mat-sort-header>ESTADO</th>
-            <td mat-cell *matCellDef="let item">{{ item.estado }}</td></ng-container
-          >
-          <ng-container matColumnDef="acciones">
-            <th mat-header-cell *matHeaderCellDef class="opciones-header">
-              <button matTooltip="Agregar" mat-icon-button class="nuevo" (click)="nuevo()">
-                <mat-icon>add</mat-icon>
-              </button>
-            </th>
-            <td mat-cell *matCellDef="let item" class="acciones-cell">
-              <button
-                matTooltip="Consultar"
-                mat-icon-button
-                class="tabla"
-                (click)="consultar(item)"
-              >
-                <mat-icon>visibility</mat-icon>
-              </button>
-              <button matTooltip="Modificar" mat-icon-button class="tabla" (click)="editar(item)">
-                <mat-icon>edit</mat-icon>
-              </button>
-              <button matTooltip="Eliminar" mat-icon-button class="tabla" (click)="eliminar(item)">
-                <mat-icon>delete</mat-icon>
-              </button>
-            </td>
-          </ng-container>
-
-          <tr mat-header-row *matHeaderRowDef="columnas"></tr>
-          <tr mat-row *matRowDef="let row; columns: columnas"></tr>
-        </table>
-        <mat-paginator #myPaginator [pageSizeOptions]="[10, 20, 30, 100]"></mat-paginator>
-      </div>
-    </section>
-  `,
+  templateUrl: './tipos-atencion-list.html',
   styleUrls: ['./tipos-atencion-list.scss'],
   imports: [
     CommonModule,
@@ -114,41 +53,32 @@ export default class TiposAtencionList implements OnInit, AfterViewInit {
   private readonly storage = inject(StorageService);
   private readonly dialog = inject(MatDialog);
 
-  readonly tiposAtencion = signal<ITipoAtencion[]>([]);
+  readonly _storage = signal(this.storage.get<loginInterface>('sesion-lavet'));
+  readonly empresaId = this._storage()?.user?.empresa?.empresaId || '';
   readonly columnas = ['index', 'nombre', 'descripcion', 'estado', 'acciones'];
   readonly trigger = signal(0);
-  readonly dataSource = computed(() => new MatTableDataSource<ITipoAtencion>(this.tiposAtencion()));
+  readonly tiposAtencionSignal = toSignal(
+    combineLatest([toObservable(this.trigger)]).pipe(
+      map(() => this.service.getAll(this.empresaId)),
+      switchAll(),
+    ),
+    { initialValue: [] as ITipoAtencion[] },
+  );
+  readonly dataSource = computed(
+    () => new MatTableDataSource<ITipoAtencion>(this.tiposAtencionSignal()),
+  );
+
   private readonly matPaginatorIntl = inject(MatPaginatorIntl);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
   ngOnInit(): void {
     this.matPaginatorIntl.itemsPerPageLabel = 'Registros por Página';
-    this.cargar();
   }
 
   ngAfterViewInit(): void {
     this.dataSource().paginator = this.paginator;
     this.dataSource().sort = this.sort;
-  }
-
-  private obtenerEmpresaId(): string {
-    const sesion = this.storage.get<loginInterface>('sesion-lavet');
-    return sesion?.user?.empresa?.empresaId || '';
-  }
-
-  cargar(): void {
-    const empresaId = this.obtenerEmpresaId();
-    if (!empresaId) {
-      this.tiposAtencion.set([]);
-      return;
-    }
-
-    this.service.getAll(empresaId).subscribe((items) => {
-      this.tiposAtencion.set(items);
-      this.dataSource().paginator = this.paginator;
-      this.dataSource().sort = this.sort;
-    });
   }
 
   aplicarFiltro(event: Event): void {
@@ -160,14 +90,14 @@ export default class TiposAtencionList implements OnInit, AfterViewInit {
     this.dialog
       .open(TipoAtencionForm, { width: '540px' })
       .afterClosed()
-      .subscribe((ok) => ok && this.cargar());
+      .subscribe((ok) => ok && this.trigger.update((value) => value + 1));
   }
 
   editar(item: ITipoAtencion): void {
     this.dialog
       .open(TipoAtencionForm, { width: '540px', data: item })
       .afterClosed()
-      .subscribe((ok) => ok && this.cargar());
+      .subscribe((ok) => ok && this.trigger.update((value) => value + 1));
   }
 
   consultar(item: ITipoAtencion): void {
@@ -195,7 +125,7 @@ export default class TiposAtencionList implements OnInit, AfterViewInit {
         return;
       }
 
-      this.service.remove(item._id as string).subscribe(() => this.cargar());
+      this.service.remove(item._id as string).subscribe(() => this.trigger.update((value) => value + 1));
     });
   }
 }

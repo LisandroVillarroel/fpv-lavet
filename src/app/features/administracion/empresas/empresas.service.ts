@@ -5,7 +5,7 @@ import { map } from 'rxjs/operators';
 
 import { environment } from '@envs/environment';
 import { UsuarioService } from '@features/mantenedores/usuarios/usuarios.service';
-import { Empresa } from '@features/administracion/empresas/empresasInterface';
+import { Empresa, EstadoTablasEmpresa } from '@features/administracion/empresas/empresasInterface';
 import { MenuItem } from '@shared/interfaces/usuario.interface';
 
 type ApiResponse<T> = {
@@ -70,7 +70,17 @@ export class EmpresasService {
     return {
       ...empresa,
       copiarDatosOrigen: empresa._id ? undefined : !!empresa.copiarDatosOrigen,
+      tablasACopiar:
+        empresa._id && empresa.tablasACopiar?.length ? empresa.tablasACopiar : undefined,
     };
+  }
+
+  obtenerEstadoTablasEmpresa(id: string): Observable<EstadoTablasEmpresa | null> {
+    return this.http
+      .get<ApiResponse<EstadoTablasEmpresa | null>>(
+        `${environment.apiBaseUrl}/empresa/estado-tablas/${id}`,
+      )
+      .pipe(map((response) => (response.error ? null : (response.data ?? null))));
   }
 
   obtenerEmpresas(): Observable<Empresa[]> {

@@ -2,32 +2,6 @@
 
 <mat-dialog-content class="formulario-form-dialog menu-form-dialog scrollable-content">
   <section class="menu-form-section">
-    <div class="menu-form-grid">
-      <mat-form-field appearance="outline">
-        <mat-label>Nombre del menú</mat-label>
-        <mat-select
-          [ngModel]="menuModel().nombreMenu"
-          (ngModelChange)="menuModel.update((menu) => ({ ...menu, nombreMenu: $event }))"
-        >
-          @for (nombre of nombresMenu; track nombre) {
-            <mat-option [value]="nombre">{{ nombre }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline">
-        <mat-label>Estado</mat-label>
-        <mat-select
-          [ngModel]="menuModel().estado"
-          (ngModelChange)="menuModel.update((menu) => ({ ...menu, estado: $event }))"
-        >
-          @for (estado of estadosMenu; track estado) {
-            <mat-option [value]="estado">{{ estado }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-    </div>
-
     <div class="menu-form-toolbar">
       <h3>Items del menú</h3>
       <button

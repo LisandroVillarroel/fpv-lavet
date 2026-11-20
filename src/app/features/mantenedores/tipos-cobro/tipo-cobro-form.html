@@ -1,5 +1,5 @@
 <app-TituloComponentePopup
-  [titulo]="data()?._id ? 'Editar tipo de cobro' : 'Nuevo tipo de cobro'"
+  [titulo]="isEditing() ? 'Editar tipo de cobro' : 'Nuevo tipo de cobro'"
 />
 
 <form (ngSubmit)="guardar()" class="formulario-tipo-cobro">

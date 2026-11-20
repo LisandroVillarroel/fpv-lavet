@@ -3,35 +3,35 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 
 import TituloComponentePopup from '@app/shared/ui/tituloComponentePopup';
-import { IPropietario } from '@features/veterinaria/propietarios/propietariosInterface';
-import { PropietariosForm } from '@features/veterinaria/propietarios/propietarios-form/agrega-modifica/propietarios-form';
+import { ITutor } from '@features/veterinaria/tutores/tutoresInterface';
+import { TutoresForm } from '@features/veterinaria/tutores/tutores-form/agrega-modifica/tutores-form';
 
 @Component({
-  selector: 'app-propietarios-stepper',
+  selector: 'app-tutores-stepper',
   standalone: true,
-  imports: [MatStepperModule, PropietariosForm, TituloComponentePopup],
+  imports: [MatStepperModule, TutoresForm, TituloComponentePopup],
   template: `<app-TituloComponentePopup
-      [titulo]="modo === 'agregar' ? 'Agregar Propietario' : 'Editar Propietario'"
+      [titulo]="modo === 'agregar' ? 'Agregar Tutor' : 'Editar Tutor'"
     />
     <mat-stepper linear orientation="horizontal" #stepper>
-      <mat-step label="Datos del propietario">
-        <app-propietarios-form
+      <mat-step label="Datos del tutor">
+        <app-tutores-form
           [data]="data"
-          (formCompleted)="onPropietarioFormCompleted($event)"
+          (formCompleted)="onTutorFormCompleted($event)"
           (cancelarForm)="onCancelarForm()"
         />
       </mat-step>
     </mat-stepper>`,
 })
-export default class PropietariosStepper {
-  propietarioGuardado = new EventEmitter<IPropietario>();
+export default class TutorezStepper {
+  tutorGuardado = new EventEmitter<ITutor>();
 
   @ViewChild('stepper') stepper!: MatStepper;
 
-  private readonly dialogRef = inject(MatDialogRef<PropietariosStepper>);
+  private readonly dialogRef = inject(MatDialogRef<TutorezStepper>);
   readonly data = inject(MAT_DIALOG_DATA) as {
     modo: 'agregar' | 'editar';
-    propietario?: IPropietario;
+    tutor?: ITutor;
     empresaId?: string;
     usuarioLogueado?: { _id?: string };
     empresa?: {
@@ -49,8 +49,8 @@ export default class PropietariosStepper {
     this.dialogRef.close('cancel');
   }
 
-  onPropietarioFormCompleted(propietario: IPropietario) {
-    this.propietarioGuardado.emit(propietario);
-    this.dialogRef.close(propietario);
+  onTutorFormCompleted(tutor: ITutor) {
+    this.tutorGuardado.emit(tutor);
+    this.dialogRef.close(tutor);
   }
 }

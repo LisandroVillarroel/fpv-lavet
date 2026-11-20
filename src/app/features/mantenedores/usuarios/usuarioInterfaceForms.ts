@@ -12,7 +12,7 @@ export interface IUsuarioFormulario {
   direccion: string;
   region: string;
   comuna: string;
-  tipoUsuario: 'Laboratorio' | 'Veterinaria' | 'Administración' | 'Propietario';
+  tipoUsuario: 'Laboratorio' | 'Veterinaria' | 'Administración' | 'Tutor';
   veterinaria?: IVeterinariaFormulario;
   estadoUsuario: 'Activo' | 'Bloqueado' | 'Suspendido';
 }

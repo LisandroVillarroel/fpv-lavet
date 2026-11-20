@@ -1,0 +1,102 @@
+<app-TituloComponentePopup [titulo]="(isEditing() ? 'Editar' : 'Nuevo') + ' Esquema de Vacuna'" />
+
+<form class="form-container" (ngSubmit)="guardar()">
+  <mat-dialog-content class="mat-dialog-content">
+    <div class="form-grid">
+      <mat-form-field appearance="outline" class="col-span-2">
+        <mat-label>Nombre del esquema *</mat-label>
+        <input
+          matInput
+          type="text"
+          [ngModel]="esquemaModel().nombre"
+          (ngModelChange)="onNombreChange($event)"
+          [ngModelOptions]="{ standalone: true }"
+          placeholder="Ej: DHPP - 3 dosis"
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="col-span-2">
+        <mat-label>Descripción</mat-label>
+        <textarea
+          matInput
+          [ngModel]="esquemaModel().descripcion"
+          (ngModelChange)="onDescripcionChange($event)"
+          [ngModelOptions]="{ standalone: true }"
+          placeholder="Descripción del esquema de vacunación"
+          rows="3"
+        ></textarea>
+      </mat-form-field>
+
+      <div class="col-span-2">
+        <h3>Esquema de Dosis</h3>
+        <p class="dosis-hint">Define el número de dosis y los meses entre cada una</p>
+
+        <div class="dosis-list">
+          @for (dosis of esquemaModel().dosis; track $index) {
+            <div class="dosis-item">
+              <mat-form-field appearance="outline" class="dosis-field">
+                <mat-label>Número de dosis</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  min="1"
+                  [ngModel]="dosis.numeroDosis"
+                  (ngModelChange)="actualizarDosis($index, 'numeroDosis', +$event)"
+                  [ngModelOptions]="{ standalone: true }"
+                />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="dosis-field">
+                <mat-label>Meses desde primera dosis</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  min="0"
+                  [ngModel]="dosis.mesesDesdePrimera"
+                  (ngModelChange)="actualizarDosis($index, 'mesesDesdePrimera', +$event)"
+                  [ngModelOptions]="{ standalone: true }"
+                />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="dosis-field">
+                <mat-label>Descripción</mat-label>
+                <input
+                  matInput
+                  type="text"
+                  [ngModel]="dosis.descripcion"
+                  (ngModelChange)="actualizarDosis($index, 'descripcion', $event)"
+                  [ngModelOptions]="{ standalone: true }"
+                  placeholder="Ej: Primera dosis"
+                />
+              </mat-form-field>
+
+              @if (esquemaModel().dosis.length > 1) {
+                <button
+                  type="button"
+                  mat-icon-button
+                  color="warn"
+                  (click)="eliminarDosis($index)"
+                  title="Eliminar dosis"
+                >
+                  <mat-icon>delete</mat-icon>
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        <button type="button" mat-stroked-button (click)="agregarDosis()" class="add-dosis-btn">
+          <mat-icon>add</mat-icon>
+          Agregar Dosis
+        </button>
+      </div>
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="dialog-actions">
+    <button mat-button type="button" (click)="cancelar()">Cancelar</button>
+    <button mat-raised-button color="primary" type="submit" [disabled]="isFormInvalid() || guardando()">
+      {{ guardando() ? 'Guardando...' : 'Guardar' }}
+    </button>
+  </mat-dialog-actions>
+</form>

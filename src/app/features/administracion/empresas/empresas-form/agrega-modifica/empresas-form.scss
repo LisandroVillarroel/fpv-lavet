@@ -3,6 +3,43 @@
   overflow-y: auto;
 }
 
+.col-span-2,
+.tablas-copia-section {
+  flex: 0 0 100%;
+  width: 100%;
+}
+
+.tablas-copia-section {
+  margin-top: 0.25rem;
+}
+
+.tablas-copia-section .form-section-title {
+  margin: 0 0 0.25rem;
+}
+
+.tablas-copia-hint {
+  margin: 0 0 0.5rem;
+  font-size: 0.78rem;
+  opacity: 0.75;
+}
+
+.tablas-copia-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem 1rem;
+}
+
+@media (max-width: 900px) {
+  .tablas-copia-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .tablas-copia-grid {
+    grid-template-columns: 1fr;
+  }
+}
 
 .dialog-actions-fixed {
   position: sticky;

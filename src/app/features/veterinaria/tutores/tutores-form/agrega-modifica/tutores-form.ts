@@ -13,15 +13,15 @@ import { MatSelectModule } from '@angular/material/select';
 import { NotificacioAlertnService } from '@app/shared/servicios/notificacionAlert';
 import { cleanRut, formatRut, RutFormat, validateRut } from '@app/shared/utiles/rut';
 import { emailCompletoValidator } from '@app/shared/utiles/validacionesGlobales';
-import { IPropietarioFormulario } from '@features/veterinaria/propietarios/propietarioInterfaceForms';
-import { IPropietario } from '@features/veterinaria/propietarios/propietariosInterface';
-import { PropietariosService } from '@features/veterinaria/propietarios/propietarios.service';
+import { ITutorFormulario } from '@features/veterinaria/tutores/tutoresInterfaceForms';
+import { ITutor } from '@features/veterinaria/tutores/tutoresInterface';
+import { TutoresService } from '@features/veterinaria/tutores/tutores.service';
 
 @Component({
-  selector: 'app-propietarios-form',
+  selector: 'app-tutores-form',
   standalone: true,
-  templateUrl: './propietarios-form.html',
-  styleUrls: ['./propietarios-form.scss'],
+  templateUrl: './tutores-form.html',
+  styleUrls: ['./tutores-form.scss'],
   imports: [
     A11yModule,
     MatDialogModule,
@@ -35,13 +35,13 @@ import { PropietariosService } from '@features/veterinaria/propietarios/propieta
   ],
   outputs: ['formCompleted', 'cancelarForm'],
 })
-export class PropietariosForm {
-  formCompleted = new EventEmitter<IPropietario>();
+export class TutoresForm {
+  formCompleted = new EventEmitter<ITutor>();
   cancelarForm = new EventEmitter<void>();
 
   readonly data = input<{
     modo: 'agregar' | 'editar';
-    propietario?: IPropietario;
+    tutor?: ITutor;
     empresaId?: string;
     usuarioLogueado?: { _id?: string };
     empresa?: {
@@ -54,9 +54,9 @@ export class PropietariosForm {
   }>();
 
   readonly notificacion = inject(NotificacioAlertnService);
-  private readonly propietariosService = inject(PropietariosService);
+  private readonly tutoresService = inject(TutoresService);
 
-  readonly regionesComunas = toSignal(this.propietariosService.obtenerRegionesComunas(), {
+  readonly regionesComunas = toSignal(this.tutoresService.obtenerRegionesComunas(), {
     initialValue: [],
   });
 
@@ -67,7 +67,7 @@ export class PropietariosForm {
   );
 
   readonly comunas = computed(() => {
-    const regionSeleccionada = this.propietarioForm.region().value();
+    const regionSeleccionada = this.tutorForm.region().value();
     return (
       this.regionesComunas()
         .find((item) => this.normalizeText(item.region) === this.normalizeText(regionSeleccionada))
@@ -82,7 +82,7 @@ export class PropietariosForm {
   readonly success = signal<string | null>(null);
   modo: 'agregar' | 'editar' = 'agregar';
 
-  readonly propietarioModel = signal<IPropietarioFormulario>({
+  readonly tutorModel = signal<ITutorFormulario>({
     usuario: '',
     contrasena: '',
     confirmarContrasena: '',
@@ -95,11 +95,11 @@ export class PropietariosForm {
     direccion: '',
     region: '',
     comuna: '',
-    tipoUsuario: 'Propietario',
+    tipoUsuario: 'Tutor',
     estadoUsuario: 'Activo',
   });
 
-  readonly propietarioForm = form(this.propietarioModel, (schema) => {
+  readonly tutorForm = form(this.tutorModel, (schema) => {
     validate(schema.usuario, (field) => {
       // El usuario se asume que es el RUT. Por lo que si está vacío, mostrar error.
       // Si la UI deshabilita este campo o no lo muestra, no importa porque lo heredaremos del rutUsuario al enviar
@@ -112,7 +112,7 @@ export class PropietariosForm {
         return [];
       }
 
-      const rutLimpio = cleanRut(this.propietarioForm.rutUsuario().value() ?? '');
+      const rutLimpio = cleanRut(this.tutorForm.rutUsuario().value() ?? '');
       if (!rutLimpio) {
         return [];
       }
@@ -139,14 +139,14 @@ export class PropietariosForm {
 
     validate(schema.confirmarContrasena, (field) => {
       const confirmationValue = (field.value() ?? '').trim();
-      const passwordValue = (this.propietarioForm.contrasena().value() ?? '').trim();
+      const passwordValue = (this.tutorForm.contrasena().value() ?? '').trim();
 
       if (this.modo === 'editar' && !passwordValue) {
         return [];
       }
 
       if (this.modo === 'agregar') {
-        const rutLimpio = cleanRut(this.propietarioForm.rutUsuario().value() ?? '');
+        const rutLimpio = cleanRut(this.tutorForm.rutUsuario().value() ?? '');
         if (!rutLimpio) {
           return [];
         }
@@ -187,7 +187,7 @@ export class PropietariosForm {
     required(schema.estadoUsuario, { message: 'Estado es requerido' });
   });
 
-  readonly isFormInvalid = computed(() => !this.propietarioForm().valid());
+  readonly isFormInvalid = computed(() => !this.tutorForm().valid());
 
   constructor() {
     effect(() => {
@@ -197,11 +197,11 @@ export class PropietariosForm {
       }
 
       this.modo = data.modo ?? 'agregar';
-      if (this.modo === 'editar' && data.propietario) {
-        this.propietarioModel.set(this.normalizePropietarioFormulario(data.propietario));
+      if (this.modo === 'editar' && data.tutor) {
+        this.tutorModel.set(this.normalizeTutorFormulario(data.tutor));
       } else {
-        const rutUsuarioActual = this.propietarioForm.rutUsuario().value();
-        this.propietarioModel.update((model) => ({
+        const rutUsuarioActual = this.tutorForm.rutUsuario().value();
+        this.tutorModel.update((model) => ({
           ...model,
           usuario: rutUsuarioActual ? cleanRut(rutUsuarioActual) : '',
         }));
@@ -210,8 +210,8 @@ export class PropietariosForm {
     });
 
     effect(() => {
-      const region = this.propietarioForm.region().value();
-      const comunaActual = this.propietarioForm.comuna().value();
+      const region = this.tutorForm.region().value();
+      const comunaActual = this.tutorForm.comuna().value();
       const regionesComunasDisponibles = this.regionesComunas();
       const comunasDisponibles = this.comunas();
 
@@ -232,35 +232,33 @@ export class PropietariosForm {
         : undefined;
 
       if (comunaActual && comunaCoincidente && comunaCoincidente.descripcion !== comunaActual) {
-        this.propietarioForm.comuna().value.set(comunaCoincidente.descripcion);
+        this.tutorForm.comuna().value.set(comunaCoincidente.descripcion);
         return;
       }
 
       if (region && comunaActual && !comunaCoincidente) {
-        this.propietarioForm.comuna().value.set('');
+        this.tutorForm.comuna().value.set('');
       }
     });
   }
 
-  private normalizePropietarioFormulario(propietario?: IPropietario): IPropietarioFormulario {
+  private normalizeTutorFormulario(tutor?: ITutor): ITutorFormulario {
     return {
-      _id: propietario?._id,
-      usuario: propietario?.rutUsuario
-        ? cleanRut(propietario.rutUsuario)
-        : (propietario?.usuario ?? ''),
+      _id: tutor?._id,
+      usuario: tutor?.rutUsuario ? cleanRut(tutor.rutUsuario) : (tutor?.usuario ?? ''),
       contrasena: '',
       confirmarContrasena: '',
-      rutUsuario: propietario?.rutUsuario ?? '',
-      nombres: propietario?.nombres ?? '',
-      apellidoPaterno: propietario?.apellidoPaterno ?? '',
-      apellidoMaterno: propietario?.apellidoMaterno ?? '',
-      email: propietario?.email ?? '',
-      telefono: propietario?.telefono ?? '',
-      direccion: propietario?.direccion ?? '',
-      region: propietario?.region ?? '',
-      comuna: propietario?.comuna ?? '',
-      tipoUsuario: 'Propietario',
-      estadoUsuario: propietario?.estadoUsuario ?? 'Activo',
+      rutUsuario: tutor?.rutUsuario ?? '',
+      nombres: tutor?.nombres ?? '',
+      apellidoPaterno: tutor?.apellidoPaterno ?? '',
+      apellidoMaterno: tutor?.apellidoMaterno ?? '',
+      email: tutor?.email ?? '',
+      telefono: tutor?.telefono ?? '',
+      direccion: tutor?.direccion ?? '',
+      region: tutor?.region ?? '',
+      comuna: tutor?.comuna ?? '',
+      tipoUsuario: 'Tutor',
+      estadoUsuario: tutor?.estadoUsuario ?? 'Activo',
     };
   }
 
@@ -281,7 +279,7 @@ export class PropietariosForm {
   }
 
   formatRutField(): void {
-    const rutField = this.propietarioForm.rutUsuario();
+    const rutField = this.tutorForm.rutUsuario();
     const currentRut = rutField.value()?.trim() ?? '';
     const formattedRut = currentRut ? formatRut(currentRut, RutFormat.DOTS_DASH) : '';
     if (formattedRut !== currentRut) {
@@ -292,13 +290,13 @@ export class PropietariosForm {
   }
 
   syncRutCredentialsOnInput(): void {
-    const rutActual = this.propietarioForm.rutUsuario().value() ?? '';
+    const rutActual = this.tutorForm.rutUsuario().value() ?? '';
     this.syncCredentialsWithRut(rutActual);
   }
 
   private syncCredentialsWithRut(rut: string): void {
     const rutLimpio = cleanRut(rut ?? '');
-    this.propietarioModel.update((model) => ({
+    this.tutorModel.update((model) => ({
       ...model,
       usuario: rutLimpio,
       contrasena: this.modo === 'agregar' ? rutLimpio : model.contrasena,
@@ -306,31 +304,30 @@ export class PropietariosForm {
     }));
   }
 
-  async grabaPropietario(event?: Event): Promise<void> {
+  async grabaTutor(event?: Event): Promise<void> {
     event?.preventDefault();
 
-    if (!this.propietarioForm().valid()) {
+    if (!this.tutorForm().valid()) {
       return;
     }
 
-    const propietario = this.propietarioModel();
-    let contrasenaEnvio = propietario.contrasena ? propietario.contrasena.trim() : '';
+    const tutor = this.tutorModel();
+    let contrasenaEnvio = tutor.contrasena ? tutor.contrasena.trim() : '';
 
     if (this.modo === 'agregar') {
-      contrasenaEnvio = cleanRut(propietario.rutUsuario || '');
+      contrasenaEnvio = cleanRut(tutor.rutUsuario || '');
     }
 
     const usuarioLogueadoId = this.data()?.usuarioLogueado?._id ?? '';
-    const payload: IPropietario = {
-      ...propietario,
+    const payload: ITutor = {
+      ...tutor,
       contrasena: contrasenaEnvio || undefined,
       empresa: this.data()?.empresa,
       estado: 'Activo',
-      tipoUsuario: 'Propietario',
+      tipoUsuario: 'Tutor',
     };
 
-    delete (payload as Partial<IPropietario> & { confirmarContrasena?: string })
-      .confirmarContrasena;
+    delete (payload as Partial<ITutor> & { confirmarContrasena?: string }).confirmarContrasena;
 
     if (this.modo === 'agregar') {
       payload.usuarioCrea_id = usuarioLogueadoId;
@@ -346,10 +343,10 @@ export class PropietariosForm {
     this.error.set(null);
     this.success.set(null);
 
-    this.propietariosService.agregarModificarPropietario(payload).subscribe({
+    this.tutoresService.agregarModificarTutor(payload).subscribe({
       next: async (res) => {
         this.formCompleted.emit(res || payload);
-        await this.notificacion.confirmacion('Propietario', 'Guardado exitosamente');
+        await this.notificacion.confirmacion('Tutor', 'Guardado exitosamente');
       },
       error: (err: unknown) => {
         const message = err instanceof Error ? err.message : 'Error desconocido';

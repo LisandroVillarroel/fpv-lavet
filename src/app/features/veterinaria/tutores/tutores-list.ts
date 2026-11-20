@@ -22,17 +22,17 @@ import { combineLatest, map, switchAll } from 'rxjs';
 
 import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
-import { IPropietario } from '@features/veterinaria/propietarios/propietariosInterface';
-import { PropietariosService } from '@features/veterinaria/propietarios/propietarios.service';
-import PropietariosStepper from '@features/veterinaria/propietarios/propietarios-form/propietarios-stepper';
-import { PropietariosView } from '@features/veterinaria/propietarios/propietarios-view/propietarios-view';
+import { ITutor } from '@features/veterinaria/tutores/tutoresInterface';
+import { TutoresService } from '@features/veterinaria/tutores/tutores.service';
+import TutoresStepper from '@features/veterinaria/tutores/tutores-form/tutores-stepper';
+import { TutoresView } from '@features/veterinaria/tutores/tutores-view/tutores-view';
 import { TituloComponente } from '@shared/ui/tituloComponente';
 
 @Component({
-  selector: 'app-propietarios-list',
+  selector: 'app-tutores-list',
   standalone: true,
-  templateUrl: './propietarios-list.html',
-  styleUrls: ['./propietarios-list.scss'],
+  templateUrl: './tutores-list.html',
+  styleUrls: ['./tutores-list.scss'],
   imports: [
     MatDialogModule,
     MatTableModule,
@@ -48,9 +48,9 @@ import { TituloComponente } from '@shared/ui/tituloComponente';
     TituloComponente,
   ],
 })
-export default class PropietariosList implements OnInit, AfterViewInit {
+export default class TutoresList implements OnInit, AfterViewInit {
   private readonly storage = inject(StorageService);
-  private readonly propietariosService = inject(PropietariosService);
+  private readonly tutoresService = inject(TutoresService);
   readonly dialog = inject(MatDialog);
 
   readonly session = signal(this.storage.get<loginInterface>('sesion-lavet'));
@@ -64,16 +64,14 @@ export default class PropietariosList implements OnInit, AfterViewInit {
     'opciones',
   ];
   readonly trigger = signal(0);
-  readonly propietariosSignal = toSignal(
+  readonly tutoresSignal = toSignal(
     combineLatest([toObservable(this.trigger)]).pipe(
-      map(() => this.propietariosService.obtenerPropietarios(this.empresaId)),
+      map(() => this.tutoresService.obtenerTutores(this.empresaId)),
       switchAll(),
     ),
     { initialValue: [] },
   );
-  readonly dataSource = computed(
-    () => new MatTableDataSource<IPropietario>(this.propietariosSignal()),
-  );
+  readonly dataSource = computed(() => new MatTableDataSource<ITutor>(this.tutoresSignal()));
 
   private readonly matPaginatorIntl = inject(MatPaginatorIntl);
 
@@ -101,7 +99,7 @@ export default class PropietariosList implements OnInit, AfterViewInit {
   }
 
   agregar(enterAnimationDuration: string, exitAnimationDuration: string): void {
-    const dialogRef = this.dialog.open(PropietariosStepper, {
+    const dialogRef = this.dialog.open(TutoresStepper, {
       maxWidth: '98vw',
       maxHeight: '98vh',
       height: '95%',
@@ -125,12 +123,8 @@ export default class PropietariosList implements OnInit, AfterViewInit {
     });
   }
 
-  editar(
-    propietario: IPropietario,
-    enterAnimationDuration: string,
-    exitAnimationDuration: string,
-  ): void {
-    const dialogRef = this.dialog.open(PropietariosStepper, {
+  editar(tutor: ITutor, enterAnimationDuration: string, exitAnimationDuration: string): void {
+    const dialogRef = this.dialog.open(TutoresStepper, {
       maxWidth: '98vw',
       maxHeight: '98vh',
       height: '95%',
@@ -141,7 +135,7 @@ export default class PropietariosList implements OnInit, AfterViewInit {
       panelClass: 'full-screen-modal',
       data: {
         modo: 'editar',
-        propietario,
+        tutor,
         empresaId: this.empresaId,
         usuarioLogueado: this.session()?.user,
         empresa: this.session()?.user?.empresa,
@@ -157,19 +151,19 @@ export default class PropietariosList implements OnInit, AfterViewInit {
     });
   }
 
-  consultar(propietario: IPropietario): void {
-    this.dialog.open(PropietariosView, {
+  consultar(tutor: ITutor): void {
+    this.dialog.open(TutoresView, {
       width: '920px',
       maxWidth: '95vw',
-      data: { propietario, propietarioId: propietario._id },
+      data: { tutor, tutorId: tutor._id },
       disableClose: false,
       autoFocus: false,
     });
   }
 
-  eliminar(propietario: IPropietario): void {
-    if (confirm('¿Está seguro de eliminar este propietario?')) {
-      this.propietariosService.eliminarPropietario(propietario._id ?? '').subscribe({
+  eliminar(tutor: ITutor): void {
+    if (confirm('¿Está seguro de eliminar este tutor?')) {
+      this.tutoresService.eliminarTutor(tutor._id ?? '').subscribe({
         next: () => {
           this.trigger.update((value) => value + 1);
         },

@@ -5,14 +5,14 @@ import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 import TituloComponentePopup from '@app/shared/ui/tituloComponentePopup';
-import { IPropietario } from '@features/veterinaria/propietarios/propietariosInterface';
-import { PropietariosService } from '@features/veterinaria/propietarios/propietarios.service';
+import { ITutor } from '@features/veterinaria/tutores/tutoresInterface';
+import { TutoresService } from '@features/veterinaria/tutores/tutores.service';
 
 @Component({
-  selector: 'app-propietarios-view',
+  selector: 'app-tutores-view',
   standalone: true,
-  templateUrl: './propietarios-view.html',
-  styleUrls: ['./propietarios-view.scss'],
+  templateUrl: './tutores-view.html',
+  styleUrls: ['./tutores-view.scss'],
   imports: [
     MatDialogModule,
     MatCardModule,
@@ -21,34 +21,34 @@ import { PropietariosService } from '@features/veterinaria/propietarios/propieta
     TituloComponentePopup,
   ],
 })
-export class PropietariosView implements OnInit {
-  readonly propietario = signal<IPropietario | null>(null);
+export class TutoresView implements OnInit {
+  readonly tutor = signal<ITutor | null>(null);
   readonly isLoading = signal(false);
-  private readonly propietariosService = inject(PropietariosService);
+  private readonly tutoresService = inject(TutoresService);
   readonly nombreCompleto = computed(() => {
-    const currentOwner = this.propietario();
-    return [currentOwner?.nombres, currentOwner?.apellidoPaterno, currentOwner?.apellidoMaterno]
+    const currentTutor = this.tutor();
+    return [currentTutor?.nombres, currentTutor?.apellidoPaterno, currentTutor?.apellidoMaterno]
       .filter((value) => !!value)
       .join(' ');
   });
 
   constructor(
     @Inject(MAT_DIALOG_DATA)
-    public data: { propietario?: IPropietario; propietarioId?: string },
+    public data: { tutor?: ITutor; tutorId?: string },
   ) {
-    this.propietario.set(this.data.propietario ?? null);
+    this.tutor.set(this.data.tutor ?? null);
   }
 
   ngOnInit(): void {
-    if (!this.data.propietarioId) {
+    if (!this.data.tutorId) {
       return;
     }
 
     this.isLoading.set(true);
-    this.propietariosService.obtenerPropietarioPorId(this.data.propietarioId).subscribe({
-      next: (propietario) => {
-        if (propietario) {
-          this.propietario.set(propietario);
+    this.tutoresService.obtenerTutorPorId(this.data.tutorId).subscribe({
+      next: (tutor) => {
+        if (tutor) {
+          this.tutor.set(tutor);
         }
         this.isLoading.set(false);
       },

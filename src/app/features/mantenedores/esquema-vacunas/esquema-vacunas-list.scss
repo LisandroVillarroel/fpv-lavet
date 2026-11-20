@@ -1,0 +1,45 @@
+.tabla-cabecera {
+  margin-top: 10px;
+
+  .col-index {
+    width: 50px;
+  }
+
+  .col-nombre {
+    width: 250px;
+  }
+
+  .col-dosis {
+    width: 100px;
+  }
+
+  .col-estado {
+    width: 100px;
+  }
+
+  .col-acciones {
+    width: 120px;
+    text-align: center;
+  }
+}
+
+.tabla-mantenedor {
+  margin-left: 8px;
+  margin-right: 8px;
+  overflow: auto;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  border-radius: 4px;
+}
+
+.inputBuscar {
+  width: 300px;
+  margin-top: 10px;
+  margin-bottom: 10px;
+}
+
+.btn-agregar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 16px;
+  gap: 8px;
+}

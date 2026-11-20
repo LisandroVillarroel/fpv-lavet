@@ -24,6 +24,8 @@ import { IProcedimiento } from '@features/mantenedores/procedimientos/procedimie
 import { ProcedimientosService } from '@features/mantenedores/procedimientos/procedimientos.service';
 import { ITipoCobro } from '@features/mantenedores/tipos-cobro/tipo-cobro.interface';
 import { TiposCobroService } from '@features/mantenedores/tipos-cobro/tipos-cobro.service';
+import { IVacuna } from '@features/mantenedores/vacunas/vacuna.interface';
+import { VacunasService } from '@features/mantenedores/vacunas/vacunas.service';
 import { ITipoAtencion } from '@features/mantenedores/tipos-atencion/tipo-atencion.interface';
 import { TiposAtencionService } from '@features/mantenedores/tipos-atencion/tipos-atencion.service';
 import { FichasService } from '@features/veterinaria/fichas/fichas.service';
@@ -73,6 +75,7 @@ export default class AtencionForm {
   private readonly medicamentosService = inject(MedicamentosService);
   private readonly procedimientosService = inject(ProcedimientosService);
   private readonly tiposCobroService = inject(TiposCobroService);
+  private readonly vacunasService = inject(VacunasService);
   private readonly tiposAtencionService = inject(TiposAtencionService);
   private readonly storage = inject(StorageService);
 
@@ -88,6 +91,9 @@ export default class AtencionForm {
   });
   readonly tiposCobroCatalogo = toSignal(this.tiposCobroService.getAll(this.empresaId()), {
     initialValue: [] as ITipoCobro[],
+  });
+  readonly vacunasCatalogo = toSignal(this.vacunasService.getAll(this.empresaId()), {
+    initialValue: [] as IVacuna[],
   });
   readonly tiposAtencionCatalogo = toSignal(this.tiposAtencionService.getAll(this.empresaId()), {
     initialValue: [] as ITipoAtencion[],
@@ -110,9 +116,6 @@ export default class AtencionForm {
     this.catalogoClinico().filter(
       (item) => item.tipoCatalogoClinico_Id === this.tipoId('DIAGNOSTICO'),
     ),
-  );
-  readonly vacunasCatalogo = computed(() =>
-    this.catalogoClinico().filter((item) => item.tipoCatalogoClinico_Id === this.tipoId('VACUNA')),
   );
   readonly insumosCatalogo = computed(() =>
     this.catalogoClinico().filter((item) => item.tipoCatalogoClinico_Id === this.tipoId('INSUMO')),
@@ -144,11 +147,11 @@ export default class AtencionForm {
       ''
     );
   });
-  readonly propietarioFichaSeleccionada = computed(
+  readonly tutorFichaSeleccionada = computed(
     () =>
-      this.fichaActual()?.propietarioNombre?.trim() ||
-      this.data()?.atencion?.fichaPropietarioNombre?.trim() ||
-      this.data()?.propietarioNombre?.trim() ||
+      this.fichaActual()?.tutorNombre?.trim() ||
+      this.data()?.atencion?.fichaTutorNombre?.trim() ||
+      this.data()?.tutorNombre?.trim() ||
       '',
   );
   readonly especieFichaSeleccionada = computed(
@@ -542,7 +545,7 @@ export default class AtencionForm {
       fechaAplicacion: hoy,
       mesesSiguiente: 0,
       proximaFechaDosis: '',
-      notificoPropietario: false,
+      notificoTutor: false,
     };
 
     this.atencionModel.update((model) => ({

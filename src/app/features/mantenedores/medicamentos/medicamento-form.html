@@ -1,4 +1,4 @@
-<app-TituloComponentePopup [titulo]="data()?._id ? 'Editar medicamento' : 'Nuevo medicamento'" />
+<app-TituloComponentePopup [titulo]="isEditing() ? 'Editar medicamento' : 'Nuevo medicamento'" />
 
 <form (ngSubmit)="guardar()" class="formulario-medicamento">
   <mat-form-field appearance="outline" class="w-100">

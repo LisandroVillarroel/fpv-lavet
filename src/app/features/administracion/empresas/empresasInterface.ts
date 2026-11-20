@@ -6,6 +6,23 @@ export interface EmpresaContacto {
   telefonoContacto: string;
 }
 
+export type TablaClonableEmpresa =
+  | 'categorias'
+  | 'examenes'
+  | 'especies'
+  | 'razas'
+  | 'rolesVeterinario'
+  | 'tiposVeterinario'
+  | 'medicamentos'
+  | 'procedimientos'
+  | 'tiposAtencion'
+  | 'tiposCatalogoClinico'
+  | 'catalogosClinicos'
+  | 'tiposCobro'
+  | 'vacunas';
+
+export type EstadoTablasEmpresa = Record<TablaClonableEmpresa, boolean>;
+
 export interface Empresa {
   _id?: string;
   rutEmpresa: string;
@@ -19,6 +36,7 @@ export interface Empresa {
   contacto: EmpresaContacto;
   tipoEmpresa: 'Laboratorio' | 'Veterinaria' | 'Administración';
   copiarDatosOrigen?: boolean;
+  tablasACopiar?: TablaClonableEmpresa[];
   MenuItem: MenuItem[];
   estadoEmpresa: 'Activo' | 'Bloqueado';
   usuarioCrea?: string;

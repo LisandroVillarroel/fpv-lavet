@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { form, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
@@ -29,7 +29,7 @@ import { MedicamentosService } from './medicamentos.service';
   ],
 })
 export default class MedicamentoForm {
-  readonly data = input<Partial<IMedicamento>>();
+  readonly data = inject<Partial<IMedicamento>>(MAT_DIALOG_DATA);
   private readonly dialogRef = inject(MatDialogRef<MedicamentoForm>);
   private readonly medicamentosService = inject(MedicamentosService);
   private readonly storage = inject(StorageService);
@@ -37,32 +37,16 @@ export default class MedicamentoForm {
   readonly empresaId = this.obtenerEmpresaId();
   readonly guardando = signal(false);
   readonly medicamentoModel = signal<IMedicamento>({
-    _id: this.data()?._id,
-    nombre: this.data()?.nombre ?? '',
-    descripcion: this.data()?.descripcion ?? '',
-    precio: this.data()?.precio ?? 0,
-    empresa_Id: this.data()?.empresa_Id ?? this.empresaId,
-    usuarioCrea_id: this.data()?.usuarioCrea_id ?? this.obtenerUsuarioId(),
-    estado: this.data()?.estado ?? 'Activo',
+    _id: this.data?._id,
+    nombre: this.data?.nombre ?? '',
+    descripcion: this.data?.descripcion ?? '',
+    precio: this.data?.precio ?? 0,
+    empresa_Id: this.data?.empresa_Id ?? this.empresaId,
+    usuarioCrea_id: this.data?.usuarioCrea_id ?? this.obtenerUsuarioId(),
+    estado: this.data?.estado ?? 'Activo',
   });
 
-  constructor() {
-    effect(
-      () => {
-        const data = this.data();
-        this.medicamentoModel.set({
-          _id: data?._id,
-          nombre: data?.nombre ?? '',
-          descripcion: data?.descripcion ?? '',
-          precio: data?.precio ?? 0,
-          empresa_Id: data?.empresa_Id ?? this.empresaId,
-          usuarioCrea_id: data?.usuarioCrea_id ?? this.obtenerUsuarioId(),
-          estado: data?.estado ?? 'Activo',
-        });
-      },
-      { allowSignalWrites: true },
-    );
-  }
+  readonly isEditing = computed(() => !!this.medicamentoModel()._id);
 
   readonly medicamentoForm = form(this.medicamentoModel, (schema) => {
     required(schema.nombre, { message: 'Nombre es requerido' });

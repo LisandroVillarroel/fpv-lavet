@@ -9,14 +9,12 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatOptionModule } from '@angular/material/core';
-import { MatSelectModule } from '@angular/material/select';
 
 import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
 import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
 import { MenuItem } from '@shared/interfaces/usuario.interface';
-import { IMenu, MenuEstado, MenuNombre } from './menu.interface';
+import { IMenu, MenuNombre } from './menu.interface';
 import { MenuService } from './menu.service';
 import { EditableMenuItemField, MenuNodeActions, MenuNodeComponent } from './menu-node';
 
@@ -33,8 +31,6 @@ import { EditableMenuItemField, MenuNodeActions, MenuNodeComponent } from './men
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
-    MatSelectModule,
-    MatOptionModule,
     MatIconModule,
     MatCardModule,
     TituloComponentePopup,
@@ -50,13 +46,7 @@ export class MenuFormComponent {
   private readonly menuService = inject(MenuService);
   private readonly storage = inject(StorageService);
 
-  readonly nombresMenu: MenuNombre[] = [
-    'Laboratorio',
-    'Veterinaria',
-    'Propietario',
-    'Administración',
-  ];
-  readonly estadosMenu: MenuEstado[] = ['Activo', 'Inactivo'];
+  readonly nombresMenu: MenuNombre[] = ['Laboratorio', 'Veterinaria', 'Tutor', 'Administración'];
   readonly guardando = signal(false);
   readonly menuModel = signal<IMenu>(this.buildMenuModel());
   readonly expandedNodes = signal<Record<string, boolean>>({});
@@ -64,12 +54,14 @@ export class MenuFormComponent {
 
   readonly menuForm = form(this.menuModel, (schema) => {
     required(schema.nombreMenu, { message: 'Nombre del menú es requerido' });
-    required(schema.estado, { message: 'Estado es requerido' });
   });
 
   readonly hasInvalidItems = computed(() => this.hasInvalidMenuItems(this.menuModel().menuItem));
   readonly isFormInvalid = computed(() => !this.menuForm().valid() || this.hasInvalidItems());
-  readonly titulo = computed(() => (this.menuModel()._id ? 'Editar Menú' : 'Agregar Menú'));
+  readonly titulo = computed(() => {
+    const nombreMenu = this.menuModel().nombreMenu;
+    return this.menuModel()._id ? `Editar Menú: ${nombreMenu}` : `Agregar Menú: ${nombreMenu}`;
+  });
 
   // Acciones reenviadas a cada app-menu-node (misma referencia para no romper el change detection)
   readonly nodeActions: MenuNodeActions = {
@@ -193,7 +185,7 @@ export class MenuFormComponent {
     const usuarioId = this.getUsuarioId();
     const payload: Partial<IMenu> = {
       nombreMenu: currentMenu.nombreMenu,
-      estado: currentMenu.estado,
+      estado: 'Activo',
       menuItem: this.sanitizeMenuItems(currentMenu.menuItem),
       ...(currentMenu._id
         ? { usuarioModifica_id: usuarioId }

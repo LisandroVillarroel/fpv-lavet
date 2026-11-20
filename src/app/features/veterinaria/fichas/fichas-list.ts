@@ -54,7 +54,7 @@ export default class FichasList implements AfterViewInit {
   readonly displayedColumns: string[] = [
     'index',
     'nombre',
-    'propietario',
+    'tutor',
     'especie',
     'raza',
     'genero',
@@ -157,7 +157,7 @@ export default class FichasList implements AfterViewInit {
           ficha_Id: ficha._id ?? '',
         },
         fichaNombre: ficha.nombre,
-        propietarioNombre: ficha.propietarioNombre,
+        tutorNombre: ficha.tutorNombre,
         especieNombre: ficha.especieNombre,
       },
     });

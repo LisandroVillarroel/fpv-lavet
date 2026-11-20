@@ -1,7 +1,7 @@
 export interface IFicha {
   _id?: string;
-  propietario_Id: string;
-  propietarioNombre?: string;
+  tutor_Id: string;
+  tutorNombre?: string;
   empresa_Id: string;
   nombre: string;
   especie_Id: string;

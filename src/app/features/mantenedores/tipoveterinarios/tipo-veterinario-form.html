@@ -1,0 +1,41 @@
+<app-TituloComponentePopup
+  [titulo]="isEditing() ? 'Editar tipo de veterinario' : 'Nuevo tipo de veterinario'"
+/>
+
+<form (ngSubmit)="guardar()" class="formulario-tipo-veterinario">
+  <mat-form-field appearance="outline" class="w-100">
+    <mat-label>Descripción</mat-label>
+    <input
+      matInput
+      [ngModel]="tipoVeterinarioModel().descripcion"
+      (ngModelChange)="onDescriptionChange($event)"
+      name="descripcion"
+      required
+      placeholder="Descripción del tipo de veterinario"
+    />
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="w-100">
+    <mat-label>Sigla</mat-label>
+    <input
+      matInput
+      [ngModel]="tipoVeterinarioModel().sigla"
+      (ngModelChange)="onSiglaChange($event)"
+      name="sigla"
+      required
+      placeholder="Sigla del tipo de veterinario"
+    />
+  </mat-form-field>
+
+  <mat-dialog-actions align="end" class="dialog-actions-fixed">
+    <button mat-button type="button" (click)="cancelar()">Cancelar</button>
+    <button
+      mat-flat-button
+      color="primary"
+      type="submit"
+      [disabled]="isFormInvalid() || guardando()"
+    >
+      Guardar
+    </button>
+  </mat-dialog-actions>
+</form>
