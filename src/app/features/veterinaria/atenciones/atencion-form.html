@@ -272,16 +272,23 @@
                 [value]="item.mesesSiguiente ?? 0"
                 (input)="actualizarVacunaNumero(i, 'mesesSiguiente', $any($event.target).value)"
             /></mat-form-field>
-            <mat-form-field
-              ><mat-label>Próxima dosis</mat-label
-              ><input
+            <mat-form-field>
+              <mat-label>Próxima dosis</mat-label>
+              <input
                 matInput
+                [matDatepicker]="proximaDosisDatepicker"
                 title="Próxima dosis"
-                placeholder="Próxima dosis"
-                type="date"
-                [value]="item.proximaFechaDosis ?? ''"
-                (input)="actualizarVacunaTexto(i, 'proximaFechaDosis', $any($event.target).value)"
-            /></mat-form-field>
+                placeholder="dd/mm/yyyy"
+                [(ngModel)]="item.proximaFechaDosis"
+                [ngModelOptions]="{ standalone: true }"
+                (dateChange)="onProximaDosisChange(i, $event, proximaDosisDatepicker)"
+              />
+              <mat-datepicker-toggle
+                matIconSuffix
+                [for]="proximaDosisDatepicker"
+              ></mat-datepicker-toggle>
+              <mat-datepicker #proximaDosisDatepicker></mat-datepicker>
+            </mat-form-field>
             <button
               mat-icon-button
               color="warn"

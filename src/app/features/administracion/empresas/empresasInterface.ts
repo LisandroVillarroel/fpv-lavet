@@ -19,7 +19,8 @@ export type TablaClonableEmpresa =
   | 'tiposCatalogoClinico'
   | 'catalogosClinicos'
   | 'tiposCobro'
-  | 'vacunas';
+  | 'vacunas'
+  | 'esquemasVacunas';
 
 export type EstadoTablasEmpresa = Record<TablaClonableEmpresa, boolean>;
 

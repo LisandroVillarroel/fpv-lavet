@@ -103,6 +103,7 @@ export class EmpresasForm {
     { key: 'catalogosClinicos', label: 'Catálogo clínico' },
     { key: 'tiposCobro', label: 'Tipo cobro' },
     { key: 'vacunas', label: 'Vacunas' },
+    { key: 'esquemasVacunas', label: 'Esquema vacunas' },
   ];
 
   readonly estadoTablasEmpresa = signal<Partial<EstadoTablasEmpresa>>({});

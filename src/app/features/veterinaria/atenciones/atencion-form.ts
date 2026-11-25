@@ -1,10 +1,16 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, ChangeDetectorRef } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { form, required, FormField } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatDatepickerModule, MatDatepicker } from '@angular/material/datepicker';
+import {
+  MatNativeDateModule,
+  MAT_DATE_FORMATS,
+  DateAdapter,
+  NativeDateAdapter,
+} from '@angular/material/core';
+import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -26,6 +32,8 @@ import { ITipoCobro } from '@features/mantenedores/tipos-cobro/tipo-cobro.interf
 import { TiposCobroService } from '@features/mantenedores/tipos-cobro/tipos-cobro.service';
 import { IVacuna } from '@features/mantenedores/vacunas/vacuna.interface';
 import { VacunasService } from '@features/mantenedores/vacunas/vacunas.service';
+import { IEsquemaVacuna } from '@features/mantenedores/esquema-vacunas/esquema-vacuna.interface';
+import { EsquemaVacunasService } from '@features/mantenedores/esquema-vacunas/esquema-vacunas.service';
 import { ITipoAtencion } from '@features/mantenedores/tipos-atencion/tipo-atencion.interface';
 import { TiposAtencionService } from '@features/mantenedores/tipos-atencion/tipos-atencion.service';
 import { FichasService } from '@features/veterinaria/fichas/fichas.service';
@@ -57,16 +65,38 @@ import { AtencionesService } from './atenciones.service';
     MatSelectModule,
     MatTooltipModule,
     MatDatepickerModule,
+    MatNativeDateModule,
     MatButtonModule,
     FormsModule,
     FormField,
     TituloComponentePopup,
+  ],
+  providers: [
+    {
+      provide: DateAdapter,
+      useClass: NativeDateAdapter,
+    },
+    {
+      provide: MAT_DATE_FORMATS,
+      useValue: {
+        parse: {
+          dateInput: 'dd/MM/yyyy',
+        },
+        display: {
+          dateInput: 'dd/MM/yyyy',
+          monthYearLabel: 'MMM yyyy',
+          dateA11yLabel: 'LL',
+          monthYearA11yLabel: 'MMMM yyyy',
+        },
+      },
+    },
   ],
 })
 export default class AtencionForm {
   readonly dialogData = inject(MAT_DIALOG_DATA);
   readonly data = computed(() => this.dialogData || {});
   private readonly dialogRef = inject(MatDialogRef<AtencionForm>);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly atencionesService = inject(AtencionesService);
   private readonly fichasService = inject(FichasService);
   private readonly examenesService = inject(ExamenesService);
@@ -76,6 +106,7 @@ export default class AtencionForm {
   private readonly procedimientosService = inject(ProcedimientosService);
   private readonly tiposCobroService = inject(TiposCobroService);
   private readonly vacunasService = inject(VacunasService);
+  private readonly esquemaVacunasService = inject(EsquemaVacunasService);
   private readonly tiposAtencionService = inject(TiposAtencionService);
   private readonly storage = inject(StorageService);
 
@@ -94,6 +125,9 @@ export default class AtencionForm {
   });
   readonly vacunasCatalogo = toSignal(this.vacunasService.getAll(this.empresaId()), {
     initialValue: [] as IVacuna[],
+  });
+  readonly esquemaVacunasCatalogo = toSignal(this.esquemaVacunasService.getAll(this.empresaId()), {
+    initialValue: [] as IEsquemaVacuna[],
   });
   readonly tiposAtencionCatalogo = toSignal(this.tiposAtencionService.getAll(this.empresaId()), {
     initialValue: [] as ITipoAtencion[],
@@ -556,13 +590,76 @@ export default class AtencionForm {
 
   seleccionarVacuna(index: number, vacunaId: string): void {
     const seleccion = this.vacunasCatalogo().find((item) => item._id === vacunaId);
+
+    // Buscar el esquema correspondiente a esta vacuna
+    const esquemas = this.esquemaVacunasCatalogo();
+    let numeroDosis = 1;
+    let mesesSiguiente = 0;
+
+    if (seleccion?.esquemaVacuna_Id) {
+      // Primero intentar encontrar en los esquemas cargados
+      let esquemaCoincidente = esquemas.find((e) => e._id === seleccion.esquemaVacuna_Id);
+
+      // Si no lo encuentra localmente, hacer una consulta al backend
+      if (!esquemaCoincidente && seleccion.esquemaVacuna_Id) {
+        this.esquemaVacunasService.getById(seleccion.esquemaVacuna_Id).subscribe((esquema) => {
+          if (esquema?.dosis && esquema.dosis.length > 0) {
+            const primeraDosis = esquema.dosis[0];
+            const mesesSig =
+              esquema.dosis.length > 1
+                ? (esquema.dosis[1].mesesDesdePrimera || 0) - (primeraDosis.mesesDesdePrimera || 0)
+                : 0;
+
+            this.atencionModel.update((model) => {
+              const vacunas = [...(model.vacunas ?? [])];
+              const fechaAplicacion = vacunas[index]?.fechaAplicacion || '';
+              const proximaFechaDosis =
+                mesesSig > 0 && fechaAplicacion ? this.sumarMeses(fechaAplicacion, mesesSig) : '';
+
+              vacunas[index] = {
+                ...vacunas[index],
+                numeroDosis: primeraDosis.numeroDosis || 1,
+                mesesSiguiente: mesesSig,
+                proximaFechaDosis,
+              };
+              return { ...model, vacunas };
+            });
+          }
+        });
+      } else if (
+        esquemaCoincidente &&
+        esquemaCoincidente.dosis &&
+        esquemaCoincidente.dosis.length > 0
+      ) {
+        // Usar el esquema encontrado localmente
+        const primeraDosis = esquemaCoincidente.dosis[0];
+        numeroDosis = primeraDosis.numeroDosis || 1;
+
+        // Calcular meses hasta la siguiente dosis (si existe)
+        if (esquemaCoincidente.dosis.length > 1) {
+          const segundaDosis = esquemaCoincidente.dosis[1];
+          mesesSiguiente =
+            (segundaDosis.mesesDesdePrimera || 0) - (primeraDosis.mesesDesdePrimera || 0);
+        }
+      }
+    }
+
     this.atencionModel.update((model) => {
       const vacunas = [...(model.vacunas ?? [])];
+      const fechaAplicacion = vacunas[index]?.fechaAplicacion || '';
+      const proximaFechaDosis =
+        mesesSiguiente > 0 && fechaAplicacion
+          ? this.sumarMeses(fechaAplicacion, mesesSiguiente)
+          : '';
+
       vacunas[index] = {
         ...vacunas[index],
         vacuna_Id: vacunaId,
         nombre: seleccion?.nombre || '',
+        numeroDosis,
+        mesesSiguiente,
         costo: this.toPositive(seleccion?.precio, 0),
+        proximaFechaDosis,
       };
       return { ...model, vacunas };
     });
@@ -578,13 +675,43 @@ export default class AtencionForm {
   actualizarVacunaTexto(
     index: number,
     campo: 'nombre' | 'dosis' | 'fechaAplicacion' | 'proximaFechaDosis',
-    valor: string,
+    valor: string | Date,
   ): void {
     this.atencionModel.update((model) => {
       const vacunas = [...(model.vacunas ?? [])];
-      vacunas[index] = { ...vacunas[index], [campo]: valor };
+
+      // Convertir Date a string formato dd-MM-yyyy si es necesario
+      let valorFormato = valor;
+      if (valor instanceof Date) {
+        valorFormato = this.formatearFecha(valor);
+      }
+
+      vacunas[index] = { ...vacunas[index], [campo]: valorFormato };
+
+      // Si se actualiza la fecha de aplicación, recalcular la próxima dosis
+      if (
+        campo === 'fechaAplicacion' &&
+        vacunas[index].mesesSiguiente &&
+        vacunas[index].mesesSiguiente > 0
+      ) {
+        vacunas[index].proximaFechaDosis = this.sumarMeses(
+          String(valorFormato),
+          vacunas[index].mesesSiguiente || 0,
+        );
+      }
+
       return { ...model, vacunas };
     });
+  }
+
+  onProximaDosisChange(index: number, event: any, datepicker: MatDatepicker<Date>): void {
+    const fecha = event.value as Date;
+    if (!fecha) return;
+
+    const fechaFormato = this.formatearFecha(fecha);
+    console.log('Fecha próxima dosis:', fechaFormato);
+    
+    datepicker.close();
   }
 
   actualizarVacunaNumero(
@@ -675,6 +802,13 @@ export default class AtencionForm {
     const resultado = new Date(`${fecha}T00:00:00`);
     resultado.setMonth(resultado.getMonth() + meses);
     return resultado.toISOString().slice(0, 10);
+  }
+
+  private formatearFecha(fecha: Date): string {
+    const dia = String(fecha.getDate()).padStart(2, '0');
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const año = fecha.getFullYear();
+    return `${dia}/${mes}/${año}`;
   }
 
   agregarExamenItem(): void {
