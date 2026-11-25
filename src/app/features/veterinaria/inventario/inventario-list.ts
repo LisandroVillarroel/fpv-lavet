@@ -29,11 +29,13 @@ import { combineLatest, map, switchAll } from 'rxjs';
 
 import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
-import { CatalogoClinicoService } from '@features/mantenedores/catalogo-clinico/catalogo-clinico.service';
-import { ICatalogoClinico } from '@features/mantenedores/catalogo-clinico/catalogo-clinico.interface';
 import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
 import { NotificacioAlertnService } from '@app/shared/servicios/notificacionAlert';
-import { IInventarioInsumo, IMovimientoInventario } from './inventario.interface';
+import {
+  IArticuloInventario,
+  ICategoriaProducto,
+  IMovimientoArticulo,
+} from './inventario.interface';
 import { InventarioService } from './inventario.service';
 
 @Component({
@@ -60,7 +62,6 @@ import { InventarioService } from './inventario.service';
 export default class InventarioList implements OnInit, AfterViewInit {
   readonly #storage = inject(StorageService);
   readonly #inventarioService = inject(InventarioService);
-  readonly #catalogoService = inject(CatalogoClinicoService);
   readonly #notificacion = inject(NotificacioAlertnService);
   readonly #dialog = inject(MatDialog);
 
@@ -68,25 +69,27 @@ export default class InventarioList implements OnInit, AfterViewInit {
   readonly empresaId = this._storage()?.user?.empresa?.empresaId || '';
   readonly displayedColumns: string[] = [
     'index',
-    'insumo',
-    'stock',
+    'categoria',
+    'nombreProducto',
+    'cantidad',
     'minimo',
     'costo',
+    'precioVenta',
     'estado',
     'opciones',
   ];
   readonly trigger = signal(0);
 
-  readonly inventarioSignal = toSignal(
+  readonly articulosSignal = toSignal(
     combineLatest([toObservable(this.trigger)]).pipe(
-      map(() => this.#inventarioService.listar(this.empresaId)),
+      map(() => this.#inventarioService.listarArticulos(this.empresaId)),
       switchAll(),
     ),
     { initialValue: [] },
   );
 
   readonly dataSource = computed(
-    () => new MatTableDataSource<IInventarioInsumo>(this.inventarioSignal()),
+    () => new MatTableDataSource<IArticuloInventario>(this.articulosSignal()),
   );
   private readonly matPaginatorIntl = inject(MatPaginatorIntl);
 
@@ -113,30 +116,47 @@ export default class InventarioList implements OnInit, AfterViewInit {
     }
   }
 
-  nuevoStock(): void {
-    this.#catalogoService.getAll(this.empresaId, 'INSUMO').subscribe((insumos) =>
+  nuevoProducto(): void {
+    this.#inventarioService.listarCategorias(this.empresaId).subscribe((categorias) =>
       this.#dialog
-        .open(StockFormDialog, { width: '560px', data: { empresaId: this.empresaId, insumos } })
+        .open(ArticuloFormDialog, {
+          width: '600px',
+          data: { empresaId: this.empresaId, categorias, editar: false },
+        })
         .afterClosed()
         .subscribe((ok) => ok && this.trigger.update((v) => v + 1)),
     );
   }
 
-  movimiento(item: IInventarioInsumo): void {
+  editarProducto(articulo: IArticuloInventario): void {
+    this.#inventarioService.listarCategorias(this.empresaId).subscribe((categorias) =>
+      this.#dialog
+        .open(ArticuloFormDialog, {
+          width: '600px',
+          data: { empresaId: this.empresaId, categorias, articulo, editar: true },
+        })
+        .afterClosed()
+        .subscribe((ok) => ok && this.trigger.update((v) => v + 1)),
+    );
+  }
+
+  movimiento(articulo: IArticuloInventario): void {
     this.#dialog
-      .open(MovimientoFormDialog, {
+      .open(MovimientoArticuloDialog, {
         width: '560px',
-        data: { empresaId: this.empresaId, item },
+        data: { empresaId: this.empresaId, articulo },
       })
       .afterClosed()
       .subscribe((ok) => ok && this.trigger.update((v) => v + 1));
   }
 
-  verMovimientos(item: IInventarioInsumo): void {
-    if (item.insumo_Id)
+  verMovimientos(articulo: IArticuloInventario): void {
+    if (articulo._id)
       this.#inventarioService
-        .movimientos(this.empresaId, item.insumo_Id)
-        .subscribe((items) => this.#dialog.open(MovimientosDialog, { width: '680px', data: items }));
+        .movimientosArticulo(this.empresaId, articulo._id)
+        .subscribe((items) =>
+          this.#dialog.open(MovimientosArticuloDialog, { width: '680px', data: items })
+        );
   }
 }
 
@@ -148,50 +168,78 @@ export default class InventarioList implements OnInit, AfterViewInit {
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
+    MatSelectModule,
     MatButtonModule,
   ],
-  template: `<h2 mat-dialog-title>Nuevo stock</h2>
+  template: `<h2 mat-dialog-title>{{ data.editar ? 'Editar' : 'Nuevo' }} Artículo</h2>
     <mat-dialog-content>
       <mat-form-field>
-        <mat-label>Insumo</mat-label>
-        <select matNativeControl [(ngModel)]="form.insumo_Id">
-          <option value="">Seleccionar insumo</option>
-          <option *ngFor="let item of data.insumos" [value]="item._id">
-            {{ item.nombre }} - {{ item.precio }}
-          </option>
-        </select>
+        <mat-label>Categoría</mat-label>
+        <mat-select [(ngModel)]="form.categoriaProducto_Id">
+          <mat-option value="">Seleccionar categoría</mat-option>
+          <mat-option *ngFor="let cat of data.categorias" [value]="cat._id">
+            {{ cat.nombre }}
+          </mat-option>
+        </mat-select>
       </mat-form-field>
       <mat-form-field>
-        <mat-label>Stock inicial</mat-label>
-        <input matInput type="number" [(ngModel)]="form.stock" />
+        <mat-label>Nombre del Producto</mat-label>
+        <input matInput [(ngModel)]="form.nombreProducto" />
       </mat-form-field>
       <mat-form-field>
-        <mat-label>Stock mínimo</mat-label>
+        <mat-label>Cantidad</mat-label>
+        <input matInput type="number" [(ngModel)]="form.cantidad" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Stock Mínimo</mat-label>
         <input matInput type="number" [(ngModel)]="form.stockMinimo" />
       </mat-form-field>
       <mat-form-field>
-        <mat-label>Costo unitario</mat-label>
+        <mat-label>Costo Unitario</mat-label>
         <input matInput type="number" [(ngModel)]="form.costoUnitario" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Precio de Venta</mat-label>
+        <input matInput type="number" [(ngModel)]="form.precioVenta" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Observación</mat-label>
+        <input matInput [(ngModel)]="form.observacion" />
       </mat-form-field>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>Cancelar</button>
-      <button mat-flat-button color="primary" (click)="guardar()">Guardar</button>
+      <button mat-flat-button color="primary" (click)="guardar()">
+        {{ data.editar ? 'Actualizar' : 'Guardar' }}
+      </button>
     </mat-dialog-actions>`,
 })
-class StockFormDialog {
+class ArticuloFormDialog {
   private readonly service = inject(InventarioService);
-  private readonly ref = inject(MatDialogRef<StockFormDialog>);
-  readonly data = inject<{ empresaId: string; insumos: ICatalogoClinico[] }>(MAT_DIALOG_DATA);
-  readonly form: Partial<IInventarioInsumo> = {
+  private readonly ref = inject(MatDialogRef<ArticuloFormDialog>);
+  readonly data = inject<{
+    empresaId: string;
+    categorias: ICategoriaProducto[];
+    articulo?: IArticuloInventario;
+    editar: boolean;
+  }>(MAT_DIALOG_DATA);
+  readonly form: Partial<IArticuloInventario> = {
     empresa_Id: this.data.empresaId,
-    stock: 0,
+    cantidad: 0,
     stockMinimo: 0,
     costoUnitario: 0,
+    precioVenta: 0,
+    ...(this.data.articulo || {}),
   };
 
   guardar(): void {
-    this.service.guardar(this.form).subscribe(() => this.ref.close(true));
+    if (this.data.editar && this.data.articulo?._id) {
+      this.service
+        .actualizarArticulo(this.data.articulo._id, this.form)
+        .subscribe(() => this.ref.close(true));
+    } else {
+      this.service.guardarArticulo(this.form).subscribe(() => this.ref.close(true));
+    }
   }
 }
 
@@ -205,9 +253,9 @@ class StockFormDialog {
     MatSelectModule,
     MatButtonModule,
   ],
-  template: `<h2 mat-dialog-title>Movimiento de inventario</h2>
+  template: `<h2 mat-dialog-title>Movimiento de Inventario</h2>
     <mat-dialog-content>
-      <p>Stock actual: {{ data.item.stock }}</p>
+      <p>Cantidad actual: {{ data.articulo.cantidad }}</p>
       <mat-form-field>
         <mat-label>Tipo</mat-label>
         <mat-select [(ngModel)]="form.tipo">
@@ -220,6 +268,10 @@ class StockFormDialog {
         <input matInput type="number" [(ngModel)]="form.cantidad" />
       </mat-form-field>
       <mat-form-field>
+        <mat-label>Motivo</mat-label>
+        <input matInput [(ngModel)]="form.motivo" />
+      </mat-form-field>
+      <mat-form-field>
         <mat-label>Observación</mat-label>
         <input matInput [(ngModel)]="form.observacion" />
       </mat-form-field>
@@ -229,19 +281,19 @@ class StockFormDialog {
       <button mat-flat-button color="primary" (click)="guardar()">Aplicar</button>
     </mat-dialog-actions>`,
 })
-class MovimientoFormDialog {
+class MovimientoArticuloDialog {
   private readonly service = inject(InventarioService);
-  private readonly ref = inject(MatDialogRef<MovimientoFormDialog>);
-  readonly data = inject<{ empresaId: string; item: IInventarioInsumo }>(MAT_DIALOG_DATA);
-  readonly form: Partial<IMovimientoInventario> = {
+  private readonly ref = inject(MatDialogRef<MovimientoArticuloDialog>);
+  readonly data = inject<{ empresaId: string; articulo: IArticuloInventario }>(MAT_DIALOG_DATA);
+  readonly form: Partial<IMovimientoArticulo> = {
     empresa_Id: this.data.empresaId,
-    insumo_Id: this.data.item.insumo_Id,
+    articuloInventario_Id: this.data.articulo._id,
     tipo: 'Entrada',
     cantidad: 1,
   };
 
   guardar(): void {
-    this.service.mover(this.form).subscribe(() => this.ref.close(true));
+    this.service.moverArticulo(this.form).subscribe(() => this.ref.close(true));
   }
 }
 
@@ -253,7 +305,7 @@ class MovimientoFormDialog {
       @for (item of data; track item._id) {
         <p>
           <strong>{{ item.tipo }}</strong
-          >: {{ item.cantidad }} | {{ item.stockAnterior }} -> {{ item.stockPosterior }} |
+          >: {{ item.cantidad }} | {{ item.cantidadAnterior }} -> {{ item.cantidadPosterior }} |
           {{ item.fechaHora_Crea | date: 'dd/MM/yyyy HH:mm' }}
         </p>
       }
@@ -265,6 +317,6 @@ class MovimientoFormDialog {
       <button mat-button mat-dialog-close>Cerrar</button>
     </mat-dialog-actions>`,
 })
-class MovimientosDialog {
-  readonly data = inject<IMovimientoInventario[]>(MAT_DIALOG_DATA);
+class MovimientosArticuloDialog {
+  readonly data = inject<IMovimientoArticulo[]>(MAT_DIALOG_DATA);
 }
