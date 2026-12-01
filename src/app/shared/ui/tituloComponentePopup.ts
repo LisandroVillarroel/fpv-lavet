@@ -89,5 +89,5 @@ import { MatIcon, MatIconModule } from '@angular/material/icon';
   `,
 })
 export default class TituloComponentePopup {
-  titulo = input<string>();
+  titulo = input.required<string>();
 }

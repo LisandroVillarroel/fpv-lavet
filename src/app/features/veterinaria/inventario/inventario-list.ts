@@ -29,7 +29,7 @@ import { combineLatest, map, switchAll } from 'rxjs';
 
 import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
-import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
+import { TituloComponente } from '@shared/ui/tituloComponente';
 import { NotificacioAlertnService } from '@app/shared/servicios/notificacionAlert';
 import {
   IArticuloInventario,
@@ -56,7 +56,7 @@ import { InventarioService } from './inventario.service';
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
-    TituloComponentePopup,
+    TituloComponente,
   ],
 })
 export default class InventarioList implements OnInit, AfterViewInit {
@@ -155,7 +155,7 @@ export default class InventarioList implements OnInit, AfterViewInit {
       this.#inventarioService
         .movimientosArticulo(this.empresaId, articulo._id)
         .subscribe((items) =>
-          this.#dialog.open(MovimientosArticuloDialog, { width: '680px', data: items })
+          this.#dialog.open(MovimientosArticuloDialog, { width: '680px', data: items }),
         );
   }
 }

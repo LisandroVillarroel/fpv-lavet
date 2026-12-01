@@ -17,5 +17,5 @@ import { Component, input } from '@angular/core';
   `,
 })
 export class TituloComponente {
-  titulo = input<string>();
+  titulo = input.required<string>();
 }
