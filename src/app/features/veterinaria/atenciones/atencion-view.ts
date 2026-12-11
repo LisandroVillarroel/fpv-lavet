@@ -26,6 +26,7 @@ import { IAtencion } from './atencion.interface';
         <div class="summary-meta">
           <span>{{ atencion()?.fechaAtencion | date: 'dd/MM/yyyy' }}</span>
           <span>{{ displayText(atencion()?.tipoAtencion) }}</span>
+          <span>Tarifa base: {{ atencion()?.tarifaBase ?? 0 | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</span>
           <span>{{ atencion()?.valorTotal | currency: 'CLP' : 'symbol' : '1.0-0' }}</span>
         </div>
       </section>
@@ -101,11 +102,14 @@ import { IAtencion } from './atencion.interface';
                       {{ displayText(item.dosis) }} · {{ displayText(item.frecuencia) }} ·
                       {{ displayText(item.duracionDias) }} días
                     </span>
-                    <span>
-                      {{ displayText(item.cantidad) }} x
-                      {{ item.precioUnitario | currency: 'CLP' : 'symbol' : '1.0-0' }}
-                    </span>
-                    <strong>{{ item.subtotal | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong>
+                    <span>Cantidad recetada: {{ displayText(item.cantidad) }}</span>
+                    @if (item.cantidadEntregada != null) {
+                      <span>Entrega: {{ item.cantidadEntregada }} ×
+                        {{ item.precioUnitario | currency: 'CLP' : 'symbol' : '1.0-0' }}</span>
+                      <strong>{{ item.subtotal | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong>
+                    } @else {
+                      <span>Sin entrega en la veterinaria</span>
+                    }
                   </div>
                 }
               </div>
@@ -117,7 +121,7 @@ import { IAtencion } from './atencion.interface';
 
         <mat-card appearance="outlined">
           <mat-card-content>
-            <h3>Cobros</h3>
+            <h3>Cargos adicionales</h3>
             @if (atencion()?.cobros?.length) {
               <div class="items-list">
                 @for (item of atencion()?.cobros ?? []; track $index) {

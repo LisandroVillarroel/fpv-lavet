@@ -55,7 +55,7 @@ export default class TiposAtencionList implements OnInit, AfterViewInit {
 
   readonly _storage = signal(this.storage.get<loginInterface>('sesion-lavet'));
   readonly empresaId = this._storage()?.user?.empresa?.empresaId || '';
-  readonly columnas = ['index', 'nombre', 'descripcion', 'estado', 'acciones'];
+  readonly columnas = ['index', 'nombre', 'descripcion', 'tarifaBase', 'estado', 'acciones'];
   readonly trigger = signal(0);
   readonly tiposAtencionSignal = toSignal(
     combineLatest([toObservable(this.trigger)]).pipe(

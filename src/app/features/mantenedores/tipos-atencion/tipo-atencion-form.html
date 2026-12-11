@@ -26,6 +26,13 @@
       aria-label="Descripción del tipo de atención"
     ></textarea>
   </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Tarifa base</mat-label>
+    <span matTextPrefix>$&nbsp;</span>
+    <input matInput type="number" min="0" step="1" required
+      [ngModel]="tipoAtencionModel().tarifaBase" (ngModelChange)="onTarifaChange($event)" />
+    <mat-hint>Usa 0 si se cobra solo por detalle.</mat-hint>
+  </mat-form-field>
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">

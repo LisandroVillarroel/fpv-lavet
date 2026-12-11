@@ -4,6 +4,10 @@ export interface ITipoCatalogoClinicoRef {
   nombre: string;
 }
 
+export function obtenerIdTipoCatalogo(tipo: ICatalogoClinico['tipoCatalogoClinico_Id'] | undefined) {
+  return typeof tipo === 'string' ? tipo : tipo?._id;
+}
+
 export interface ICatalogoClinico {
   _id?: string;
   tipoCatalogoClinico_Id: string | ITipoCatalogoClinicoRef;

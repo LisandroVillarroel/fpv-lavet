@@ -160,6 +160,8 @@ export class AtencionesService {
         ...item,
         medicamento_Id: medicamentoId,
         medicamento: medicamentoNombre,
+        // Antes de separar la entrega se cobraba toda la cantidad recetada.
+        cantidadEntregada: item.cantidadEntregada === undefined ? (item.cantidad ?? 1) : item.cantidadEntregada,
       };
     });
     const cobros = (atencion.cobros ?? []).map((item) => {

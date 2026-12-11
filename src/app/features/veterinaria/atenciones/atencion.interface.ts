@@ -40,6 +40,7 @@ export interface IRecetaAplicada {
   frecuencia?: string;
   duracionDias?: number;
   cantidad?: number;
+  cantidadEntregada?: number | null;
   precioUnitario?: number;
   subtotal?: number;
 }
@@ -73,6 +74,7 @@ export interface IAtencion {
   _id?: string;
   ficha_Id: string;
   tipoAtencion_Id?: string;
+  tarifaBase?: number;
   fichaNombre?: string;
   fichaTutorNombre?: string;
   fichaEspecieNombre?: string;

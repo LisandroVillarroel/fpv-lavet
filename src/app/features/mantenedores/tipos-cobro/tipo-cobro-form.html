@@ -1,5 +1,5 @@
 <app-TituloComponentePopup
-  [titulo]="isEditing() ? 'Editar tipo de cobro' : 'Nuevo tipo de cobro'"
+  [titulo]="isEditing() ? 'Editar tipo de cargo adicional' : 'Nuevo tipo de cargo adicional'"
 />
 
 <form (ngSubmit)="guardar()" class="formulario-tipo-cobro">
@@ -11,7 +11,7 @@
       (ngModelChange)="onNombreChange($event)"
       name="nombre"
       required
-      placeholder="Nombre del tipo de cobro"
+      placeholder="Por ejemplo, traslado"
     />
   </mat-form-field>
 
@@ -23,7 +23,7 @@
       (ngModelChange)="onDescripcionChange($event)"
       name="descripcion"
       rows="3"
-      placeholder="Descripción del tipo de cobro"
+      placeholder="Descripción del cargo adicional"
     ></textarea>
   </mat-form-field>
 

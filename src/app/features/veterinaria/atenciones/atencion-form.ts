@@ -1,6 +1,8 @@
 import { Component, computed, effect, inject, signal, ChangeDetectorRef } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
+import { CurrencyPipe } from '@angular/common';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { startWith } from 'rxjs/operators';
 import { form, required, FormField } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDatepickerModule, MatDatepicker } from '@angular/material/datepicker';
@@ -10,19 +12,25 @@ import {
   DateAdapter,
   NativeDateAdapter,
 } from '@angular/material/core';
-import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef, MatDialog } from '@angular/material/dialog';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { FormControl } from '@angular/forms';
 
 import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
-import { ICatalogoClinico } from '@features/mantenedores/catalogo-clinico/catalogo-clinico.interface';
+import {
+  ICatalogoClinico,
+  obtenerIdTipoCatalogo,
+} from '@features/mantenedores/catalogo-clinico/catalogo-clinico.interface';
 import { CatalogoClinicoService } from '@features/mantenedores/catalogo-clinico/catalogo-clinico.service';
 import { TipoCatalogoClinicoService } from '@features/mantenedores/tipos-catalogo-clinico/tipo-catalogo-clinico.service';
+import { MotivoDiagnosticoPopupComponent } from './motivo-diagnostico-popup';
 import { ITipoCatalogoClinico } from '@features/mantenedores/tipos-catalogo-clinico/tipo-catalogo-clinico.interface';
 import { IMedicamento } from '@features/mantenedores/medicamentos/medicamento.interface';
 import { MedicamentosService } from '@features/mantenedores/medicamentos/medicamentos.service';
@@ -57,6 +65,7 @@ import { AtencionesService } from './atenciones.service';
   templateUrl: './atencion-form.html',
   styleUrls: ['./atencion-form.scss'],
   imports: [
+    CurrencyPipe,
     MatDialogModule,
     MatExpansionModule,
     MatFormFieldModule,
@@ -68,8 +77,10 @@ import { AtencionesService } from './atenciones.service';
     MatNativeDateModule,
     MatButtonModule,
     FormsModule,
+    ReactiveFormsModule,
     FormField,
     TituloComponentePopup,
+    MatAutocompleteModule,
   ],
   providers: [
     {
@@ -97,6 +108,7 @@ export default class AtencionForm {
   readonly data = computed(() => this.dialogData || {});
   private readonly dialogRef = inject(MatDialogRef<AtencionForm>);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly dialog = inject(MatDialog);
   private readonly atencionesService = inject(AtencionesService);
   private readonly fichasService = inject(FichasService);
   private readonly examenesService = inject(ExamenesService);
@@ -123,6 +135,10 @@ export default class AtencionForm {
   readonly tiposCobroCatalogo = toSignal(this.tiposCobroService.getAll(this.empresaId()), {
     initialValue: [] as ITipoCobro[],
   });
+  readonly cargosAdicionales = computed(() => this.tiposCobroCatalogo().filter(
+    (tipo) => !/^(?:pago\s+(?:de\s+)?)?(consulta|insumos?|medicamentos?|procedimientos?)$/i.test(tipo.nombre.trim()),
+  ));
+  readonly cargosAdicionalesIds = computed(() => new Set(this.cargosAdicionales().map(tipo => tipo._id)));
   readonly vacunasCatalogo = toSignal(this.vacunasService.getAll(this.empresaId()), {
     initialValue: [] as IVacuna[],
   });
@@ -138,22 +154,32 @@ export default class AtencionForm {
   readonly catalogoClinico = toSignal(this.catalogoClinicoService.getAll(this.empresaId()), {
     initialValue: [] as ICatalogoClinico[],
   });
-  private tipoId(codigo: string): string {
-    return this.tiposCatalogo().find((tipo) => tipo.codigo === codigo)?._id || '';
+  private catalogoPorTipo(codigo: string): ICatalogoClinico[] {
+    const id = this.tiposCatalogo().find((tipo) => tipo.codigo === codigo)?._id;
+    return id
+      ? this.catalogoClinico().filter((item) => obtenerIdTipoCatalogo(item.tipoCatalogoClinico_Id) === id)
+      : [];
   }
-  readonly motivosCatalogo = computed(() =>
-    this.catalogoClinico().filter(
-      (item) => item.tipoCatalogoClinico_Id === this.tipoId('MOTIVO_CONSULTA'),
-    ),
-  );
-  readonly diagnosticosCatalogo = computed(() =>
-    this.catalogoClinico().filter(
-      (item) => item.tipoCatalogoClinico_Id === this.tipoId('DIAGNOSTICO'),
-    ),
-  );
-  readonly insumosCatalogo = computed(() =>
-    this.catalogoClinico().filter((item) => item.tipoCatalogoClinico_Id === this.tipoId('INSUMO')),
-  );
+  readonly motivosCatalogo = computed(() => this.catalogoPorTipo('MOTIVO_CONSULTA'));
+  readonly diagnosticosCatalogo = computed(() => this.catalogoPorTipo('DIAGNOSTICO'));
+  readonly insumosCatalogo = computed(() => this.catalogoPorTipo('INSUMO'));
+
+  // Filtered motivos based on search
+  readonly motivosFiltrados = computed(() => {
+    const search = (this.motivoSearchValue() || '').toLowerCase();
+    return this.motivosCatalogo().filter((item) =>
+      item.nombre.toLowerCase().includes(search),
+    );
+  });
+
+  // Filtered diagnósticos based on search
+  readonly diagnosticosFiltrados = computed(() => {
+    const search = (this.diagnosticoSearchValue() || '').toLowerCase();
+    return this.diagnosticosCatalogo().filter((item) =>
+      item.nombre.toLowerCase().includes(search),
+    );
+  });
+
   readonly examenesCatalogo = toSignal(this.examenesService.getAll(this.empresaId()), {
     initialValue: [],
   });
@@ -208,6 +234,7 @@ export default class AtencionForm {
   readonly atencionModel = signal<IAtencion>({
     ficha_Id: this.data()?.atencion?.ficha_Id || '',
     tipoAtencion_Id: this.data()?.atencion?.tipoAtencion_Id || '',
+    tarifaBase: this.data()?.atencion?.tarifaBase ?? 0,
     empresa_Id: this.empresaId(),
     fechaAtencion: this.data()?.atencion?.fechaAtencion || new Date().toISOString(),
     tipoAtencion: this.data()?.atencion?.tipoAtencion || '',
@@ -235,30 +262,66 @@ export default class AtencionForm {
     usuarioCrea_id: this.obtenerUsuarioId(),
   });
 
+  // Form controls para autocomplete de motivo y diagnóstico
+  readonly motivoSearchControl = new FormControl('');
+  readonly diagnosticoSearchControl = new FormControl('');
+
+  // Signals para los valores de búsqueda (se actualizan cuando el FormControl cambia)
+  // startWith('') asegura que se emita el valor inicial antes de cualquier cambio del usuario
+  readonly motivoSearchValue = toSignal(this.motivoSearchControl.valueChanges.pipe(startWith('')), {
+    initialValue: '',
+  });
+  readonly diagnosticoSearchValue = toSignal(this.diagnosticoSearchControl.valueChanges.pipe(startWith('')), {
+    initialValue: '',
+  });
+
   readonly atencionForm = form(this.atencionModel, (schema) => {
     required(schema.ficha_Id, { message: 'Ficha es requerida' });
     required(schema.tipoAtencion, { message: 'Tipo de atención es requerido' });
   }) as any;
 
-  readonly isFormInvalid = computed(() => !this.atencionForm().valid());
+  readonly isFormInvalid = computed(() => !this.atencionForm().valid() ||
+    this.atencionModel().recetas?.some((item) => this.entregaInvalida(item)) === true);
+
+  entregaInvalida(item: IRecetaAplicada): boolean {
+    return item.cantidadEntregada != null &&
+      (item.cantidadEntregada <= 0 || item.cantidadEntregada > (item.cantidad ?? 1));
+  }
+  readonly totalInsumos = computed(() =>
+    (this.atencionModel().insumos ?? []).reduce((total, item) => total + this.subtotalInsumo(item), 0),
+  );
+  readonly totalExamenes = computed(() =>
+    (this.atencionModel().examenes ?? []).reduce((total, examen) => total + (examen.precio ?? 0), 0),
+  );
+  readonly precioProcedimientoEnEdicion = signal<number | null>(null);
+  readonly precioRecetaEnEdicion = signal<number | null>(null);
+  readonly precioCargoEnEdicion = signal<number | null>(null);
+
+  subtotalCargo(item: ICobroAplicado): number {
+    return item.subtotal ?? this.recalculateSubtotal(item.cantidad, item.precioUnitario, item.descuento);
+  }
+
+  readonly totalCargosAdicionales = computed(() =>
+    this.roundMoney((this.atencionModel().cobros ?? []).reduce(
+      (total, item) => total + this.subtotalCargo(item), 0,
+    )),
+  );
+
+  subtotalProcedimiento(item: IProcedimientoAplicado): number {
+    const cantidad = this.toPositiveOrDefault(item.cantidad, 1);
+    const precio = this.toPositive(item.precioUnitario, 0);
+    return this.toPositive(item.subtotal, cantidad * precio);
+  }
+  readonly totalProcedimientos = computed(() =>
+    this.roundMoney((this.atencionModel().procedimientos ?? []).reduce(
+      (total, item) => total + this.subtotalProcedimiento(item), 0,
+    )),
+  );
+  readonly totalRecetas = computed(() =>
+    this.roundMoney((this.atencionModel().recetas ?? []).reduce((total, item) => total + (item.subtotal ?? 0), 0)),
+  );
   readonly resumenCobroCalculado = computed(() => {
     const model = this.atencionModel();
-    const procedimientosSubtotal = this.roundMoney(
-      (model.procedimientos ?? []).reduce((total, item) => {
-        const cantidad = this.toPositiveOrDefault(item.cantidad, 1);
-        const precio = this.toPositive(item.precioUnitario, 0);
-        const subtotal = this.toPositive(item.subtotal, cantidad * precio);
-        return total + subtotal;
-      }, 0),
-    );
-    const recetasSubtotal = this.roundMoney(
-      (model.recetas ?? []).reduce((total, item) => {
-        const cantidad = this.toPositiveOrDefault(item.cantidad, 1);
-        const precio = this.toPositive(item.precioUnitario, 0);
-        const subtotal = this.toPositive(item.subtotal, cantidad * precio);
-        return total + subtotal;
-      }, 0),
-    );
     const cobrosBruto = this.roundMoney(
       (model.cobros ?? []).reduce((total, item) => {
         const cantidad = this.toPositiveOrDefault(item.cantidad, 1);
@@ -269,7 +332,9 @@ export default class AtencionForm {
     const descuentoTotal = this.roundMoney(
       (model.cobros ?? []).reduce((total, item) => total + this.toPositive(item.descuento, 0), 0),
     );
-    const subtotal = this.roundMoney(procedimientosSubtotal + recetasSubtotal + cobrosBruto);
+    const vacunas = (model.vacunas ?? []).reduce((total, item) => total + this.toPositive(item.costo), 0);
+    const subtotal = this.roundMoney((model.tarifaBase ?? 0) + this.roundMoney(vacunas) +
+      this.totalInsumos() + this.totalExamenes() + this.totalProcedimientos() + this.totalRecetas() + cobrosBruto);
     const total = this.roundMoney(Math.max(0, subtotal - descuentoTotal));
     const pagado = this.toPositive(model.resumenCobro?.pagado, 0);
     const saldo = this.roundMoney(Math.max(0, total - pagado));
@@ -293,6 +358,7 @@ export default class AtencionForm {
         this.atencionModel.set({
           ficha_Id: atencion.ficha_Id || '',
           tipoAtencion_Id: atencion.tipoAtencion_Id || '',
+          tarifaBase: atencion.tarifaBase ?? 0,
           empresa_Id: this.empresaId(),
           fechaAtencion: atencion.fechaAtencion || new Date().toISOString(),
           tipoAtencion: atencion.tipoAtencion || '',
@@ -476,8 +542,9 @@ export default class AtencionForm {
       frecuencia: '',
       duracionDias: 0,
       cantidad: 1,
+      cantidadEntregada: null,
       precioUnitario: this.toPositive(primero?.precio, 0),
-      subtotal: this.recalculateSubtotal(1, primero?.precio ?? 0),
+      subtotal: 0,
     };
 
     this.atencionModel.update((model) => ({
@@ -513,7 +580,6 @@ export default class AtencionForm {
     this.atencionModel.update((model) => {
       const recetas = [...(model.recetas ?? [])];
       const actual = recetas[index] ?? {};
-      const cantidad = this.toPositiveOrDefault(actual.cantidad, 1);
       const precioUnitario = this.toPositive(seleccion?.precio, 0);
 
       recetas[index] = {
@@ -521,7 +587,7 @@ export default class AtencionForm {
         medicamento_Id: medicamentoId,
         medicamento: seleccion?.nombre || actual.medicamento || '',
         precioUnitario,
-        subtotal: this.recalculateSubtotal(cantidad, precioUnitario),
+        subtotal: this.roundMoney((actual.cantidadEntregada ?? 0) * precioUnitario),
       };
 
       return {
@@ -533,8 +599,8 @@ export default class AtencionForm {
 
   actualizarRecetaNumero(
     index: number,
-    campo: 'duracionDias' | 'cantidad' | 'precioUnitario',
-    valor: string,
+    campo: 'duracionDias' | 'cantidad' | 'precioUnitario' | 'cantidadEntregada',
+    valor: string | null,
   ): void {
     this.atencionModel.update((model) => {
       const recetas = [...(model.recetas ?? [])];
@@ -551,13 +617,17 @@ export default class AtencionForm {
         campo === 'precioUnitario'
           ? this.toPositive(valor, 0)
           : this.toPositive(actual.precioUnitario, 0);
+      const cantidadEntregada = campo === 'cantidadEntregada'
+        ? (valor === null ? null : this.toPositive(valor, 0))
+        : actual.cantidadEntregada;
 
       recetas[index] = {
         ...actual,
         duracionDias,
         cantidad,
+        cantidadEntregada,
         precioUnitario,
-        subtotal: this.recalculateSubtotal(cantidad, precioUnitario),
+        subtotal: this.roundMoney((cantidadEntregada ?? 0) * precioUnitario),
       };
 
       return {
@@ -742,6 +812,10 @@ export default class AtencionForm {
     });
   }
 
+  subtotalInsumo(item: IInsumoUtilizado): number {
+    return this.recalculateSubtotal(item.cantidad, item.costoUnitario);
+  }
+
   agregarInsumoItem(): void {
     const primero = this.insumosCatalogo()[0];
     const nuevo: IInsumoUtilizado = {
@@ -856,7 +930,8 @@ export default class AtencionForm {
   }
 
   agregarCobroItem(): void {
-    const primero = this.tiposCobroCatalogo()[0];
+    const primero = this.cargosAdicionales()[0];
+    if (!primero) return;
     const nuevo: ICobroAplicado = {
       tipoCobro_Id: primero?._id || '',
       tipo: primero?.nombre || 'Servicio',
@@ -905,6 +980,8 @@ export default class AtencionForm {
       ...model,
       tipoAtencion_Id: tipoAtencionId,
       tipoAtencion: seleccion?.nombre?.trim() || '',
+      tarifaBase: this.data()?.atencion?.tipoAtencion_Id === tipoAtencionId
+        ? (this.data()?.atencion?.tarifaBase ?? 0) : (seleccion?.tarifaBase ?? 0),
     }));
   }
 
@@ -919,6 +996,7 @@ export default class AtencionForm {
       motivo_Id: motivo._id,
       motivo: motivo.nombre.trim(),
     }));
+    this.motivoSearchControl.reset();
   }
 
   aplicarDiagnosticoCatalogo(diagnosticoId: string): void {
@@ -932,6 +1010,79 @@ export default class AtencionForm {
       diagnostico_Id: diagnostico._id,
       diagnostico: diagnostico.nombre.trim(),
     }));
+    this.diagnosticoSearchControl.reset();
+  }
+
+  limpiarMotivo(): void {
+    this.atencionModel.update((model) => ({
+      ...model,
+      motivo_Id: '',
+      motivo: '',
+    }));
+    this.motivoSearchControl.reset();
+  }
+
+  limpiarDiagnostico(): void {
+    this.atencionModel.update((model) => ({
+      ...model,
+      diagnostico_Id: '',
+      diagnostico: '',
+    }));
+    this.diagnosticoSearchControl.reset();
+  }
+
+  openMotivosDialog(): void {
+    const empresaId = this.empresaId();
+    const motivoTipoId = this.tiposCatalogo().find((tipo) => tipo.codigo === 'MOTIVO_CONSULTA')?._id;
+    
+    if (!motivoTipoId) {
+      console.error('No se encontró el tipo de catálogo para motivos');
+      return;
+    }
+
+    const dialogRef = this.dialog.open(MotivoDiagnosticoPopupComponent, {
+      data: {
+        tipoCatalogoClinico_Id: motivoTipoId,
+        empresa_Id: empresaId,
+        titulo: 'motivo',
+      },
+      width: '450px',
+      disableClose: false,
+    });
+
+    dialogRef.afterClosed().subscribe((nuevoMotivo: ICatalogoClinico | undefined) => {
+      if (nuevoMotivo) {
+        this.motivoSearchControl.setValue(nuevoMotivo.nombre);
+        this.aplicarMotivoCatalogo(nuevoMotivo._id!);
+      }
+    });
+  }
+
+  openDiagnosticosDialog(): void {
+    const empresaId = this.empresaId();
+    const diagnosticoTipoId = this.tiposCatalogo().find((tipo) => tipo.codigo === 'DIAGNOSTICO')?._id;
+    
+    if (!diagnosticoTipoId) {
+      console.error('No se encontró el tipo de catálogo para diagnósticos');
+      return;
+    }
+
+    const dialogRef = this.dialog.open(MotivoDiagnosticoPopupComponent, {
+      data: {
+        tipoCatalogoClinico_Id: diagnosticoTipoId,
+        empresa_Id: empresaId,
+        titulo: 'diagnóstico',
+      },
+      width: '450px',
+      disableClose: false,
+    });
+
+    dialogRef.afterClosed().subscribe((nuevoDiagnostico: ICatalogoClinico | undefined) => {
+      if (nuevoDiagnostico) {
+        this.diagnosticoSearchControl.setValue(nuevoDiagnostico.nombre);
+        this.aplicarDiagnosticoCatalogo(nuevoDiagnostico._id!);
+      }
+    });
   }
 
   actualizarCobroTexto(index: number, campo: 'tipo' | 'descripcion', valor: string): void {
@@ -951,7 +1102,7 @@ export default class AtencionForm {
 
   actualizarCobroNumero(
     index: number,
-    campo: 'cantidad' | 'precioUnitario' | 'descuento',
+    campo: 'cantidad' | 'precioUnitario',
     valor: string,
   ): void {
     this.atencionModel.update((model) => {
@@ -965,8 +1116,7 @@ export default class AtencionForm {
         campo === 'precioUnitario'
           ? this.toPositive(valor, 0)
           : this.toPositive(actual.precioUnitario, 0);
-      const descuento =
-        campo === 'descuento' ? this.toPositive(valor, 0) : this.toPositive(actual.descuento, 0);
+      const descuento = this.toPositive(actual.descuento, 0);
 
       cobros[index] = {
         ...actual,
@@ -981,17 +1131,6 @@ export default class AtencionForm {
         cobros,
       };
     });
-  }
-
-  actualizarPagado(valor: string): void {
-    const pagado = this.toPositive(valor, 0);
-    this.atencionModel.update((model) => ({
-      ...model,
-      resumenCobro: {
-        ...model.resumenCobro,
-        pagado,
-      },
-    }));
   }
 
   obtenerUsuarioId(): string {

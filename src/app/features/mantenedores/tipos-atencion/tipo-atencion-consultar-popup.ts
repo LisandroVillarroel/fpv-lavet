@@ -1,4 +1,5 @@
 import { Component, Inject } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatListModule } from '@angular/material/list';
@@ -8,12 +9,13 @@ import { ITipoAtencion } from './tipo-atencion.interface';
 @Component({
   selector: 'app-tipo-atencion-consultar-popup',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, MatListModule],
+  imports: [MatDialogModule, MatButtonModule, MatListModule, CurrencyPipe],
   template: `
     <h2 mat-dialog-title>Consultar tipo de atención</h2>
     <mat-dialog-content>
       <mat-list>
         <mat-list-item><strong>Nombre:</strong>&nbsp;{{ data.nombre }}</mat-list-item>
+        <mat-list-item><strong>Tarifa base:</strong>&nbsp;{{ data.tarifaBase ?? 0 | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</mat-list-item>
         <mat-list-item
           ><strong>Descripción:</strong>&nbsp;{{
             data.descripcion || 'No informado'

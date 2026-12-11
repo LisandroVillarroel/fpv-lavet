@@ -30,6 +30,10 @@
         <td mat-cell *matCellDef="let item">{{ item.descripcion || '-' }}</td>
       </ng-container>
 
+      <ng-container matColumnDef="tarifaBase">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Tarifa base</th>
+        <td mat-cell *matCellDef="let item">{{ item.tarifaBase ?? 0 | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</td>
+      </ng-container>
       <ng-container matColumnDef="estado">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>ESTADO</th>
         <td mat-cell *matCellDef="let item">{{ item.estado }}</td>

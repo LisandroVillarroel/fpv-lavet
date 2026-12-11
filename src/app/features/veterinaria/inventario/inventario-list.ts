@@ -30,6 +30,7 @@ import { combineLatest, map, switchAll } from 'rxjs';
 import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
 import { TituloComponente } from '@shared/ui/tituloComponente';
+import TituloComponentePopup from '@app/shared/ui/tituloComponentePopup';
 import { NotificacioAlertnService } from '@app/shared/servicios/notificacionAlert';
 import {
   IArticuloInventario,
@@ -121,6 +122,7 @@ export default class InventarioList implements OnInit, AfterViewInit {
       this.#dialog
         .open(ArticuloFormDialog, {
           width: '600px',
+          panelClass: 'full-screen-modal',
           data: { empresaId: this.empresaId, categorias, editar: false },
         })
         .afterClosed()
@@ -133,6 +135,7 @@ export default class InventarioList implements OnInit, AfterViewInit {
       this.#dialog
         .open(ArticuloFormDialog, {
           width: '600px',
+          panelClass: 'full-screen-modal',
           data: { empresaId: this.empresaId, categorias, articulo, editar: true },
         })
         .afterClosed()
@@ -170,12 +173,36 @@ export default class InventarioList implements OnInit, AfterViewInit {
     MatInputModule,
     MatSelectModule,
     MatButtonModule,
+    TituloComponentePopup,
   ],
-  template: `<h2 mat-dialog-title>{{ data.editar ? 'Editar' : 'Nuevo' }} Artículo</h2>
-    <mat-dialog-content>
+  styles: `
+    mat-dialog-content.campos-articulo {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      padding: 1.5rem 0.5rem 0.5rem;
+    }
+
+    .observacion {
+      grid-column: 1 / -1;
+    }
+
+    @media (max-width: 768px) {
+      mat-dialog-content.campos-articulo {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  `,
+  template: `<app-TituloComponentePopup
+      [titulo]="data.editar ? 'Editar Artículo' : 'Agregar Artículo'"
+    />
+    <mat-dialog-content class="campos-articulo">
       <mat-form-field>
         <mat-label>Categoría</mat-label>
-        <mat-select [(ngModel)]="form.categoriaProducto_Id">
+        <mat-select
+          [ngModel]="articuloModel().categoriaProducto_Id ?? ''"
+          (ngModelChange)="actualizarCampo('categoriaProducto_Id', $event)"
+        >
           <mat-option value="">Seleccionar categoría</mat-option>
           <mat-option *ngFor="let cat of data.categorias" [value]="cat._id">
             {{ cat.nombre }}
@@ -184,27 +211,55 @@ export default class InventarioList implements OnInit, AfterViewInit {
       </mat-form-field>
       <mat-form-field>
         <mat-label>Nombre del Producto</mat-label>
-        <input matInput [(ngModel)]="form.nombreProducto" />
+        <input
+          matInput
+          [ngModel]="articuloModel().nombreProducto ?? ''"
+          (ngModelChange)="actualizarCampo('nombreProducto', $event)"
+        />
       </mat-form-field>
       <mat-form-field>
         <mat-label>Cantidad</mat-label>
-        <input matInput type="number" [(ngModel)]="form.cantidad" />
+        <input
+          matInput
+          type="number"
+          [ngModel]="articuloModel().cantidad ?? 0"
+          (ngModelChange)="actualizarCampo('cantidad', $event)"
+        />
       </mat-form-field>
       <mat-form-field>
         <mat-label>Stock Mínimo</mat-label>
-        <input matInput type="number" [(ngModel)]="form.stockMinimo" />
+        <input
+          matInput
+          type="number"
+          [ngModel]="articuloModel().stockMinimo ?? 0"
+          (ngModelChange)="actualizarCampo('stockMinimo', $event)"
+        />
       </mat-form-field>
       <mat-form-field>
         <mat-label>Costo Unitario</mat-label>
-        <input matInput type="number" [(ngModel)]="form.costoUnitario" />
+        <input
+          matInput
+          type="number"
+          [ngModel]="articuloModel().costoUnitario ?? 0"
+          (ngModelChange)="actualizarCampo('costoUnitario', $event)"
+        />
       </mat-form-field>
       <mat-form-field>
         <mat-label>Precio de Venta</mat-label>
-        <input matInput type="number" [(ngModel)]="form.precioVenta" />
+        <input
+          matInput
+          type="number"
+          [ngModel]="articuloModel().precioVenta ?? 0"
+          (ngModelChange)="actualizarCampo('precioVenta', $event)"
+        />
       </mat-form-field>
-      <mat-form-field>
+      <mat-form-field class="observacion">
         <mat-label>Observación</mat-label>
-        <input matInput [(ngModel)]="form.observacion" />
+        <input
+          matInput
+          [ngModel]="articuloModel().observacion ?? ''"
+          (ngModelChange)="actualizarCampo('observacion', $event)"
+        />
       </mat-form-field>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -223,22 +278,30 @@ class ArticuloFormDialog {
     articulo?: IArticuloInventario;
     editar: boolean;
   }>(MAT_DIALOG_DATA);
-  readonly form: Partial<IArticuloInventario> = {
+  readonly articuloModel = signal<Partial<IArticuloInventario>>({
     empresa_Id: this.data.empresaId,
     cantidad: 0,
     stockMinimo: 0,
     costoUnitario: 0,
     precioVenta: 0,
     ...(this.data.articulo || {}),
-  };
+  });
+
+  actualizarCampo<K extends keyof IArticuloInventario>(
+    campo: K,
+    valor: IArticuloInventario[K],
+  ): void {
+    this.articuloModel.update((prev) => ({ ...prev, [campo]: valor }));
+  }
 
   guardar(): void {
-    if (this.data.editar && this.data.articulo?._id) {
+    const articulo = this.articuloModel();
+    if (this.data.editar && articulo._id) {
       this.service
-        .actualizarArticulo(this.data.articulo._id, this.form)
+        .actualizarArticulo(articulo._id, articulo)
         .subscribe(() => this.ref.close(true));
     } else {
-      this.service.guardarArticulo(this.form).subscribe(() => this.ref.close(true));
+      this.service.guardarArticulo(articulo).subscribe(() => this.ref.close(true));
     }
   }
 }
@@ -258,22 +321,38 @@ class ArticuloFormDialog {
       <p>Cantidad actual: {{ data.articulo.cantidad }}</p>
       <mat-form-field>
         <mat-label>Tipo</mat-label>
-        <mat-select [(ngModel)]="form.tipo">
+        <mat-select
+          [ngModel]="movimientoModel().tipo"
+          (ngModelChange)="actualizarCampo('tipo', $event)"
+        >
           <mat-option value="Entrada">Entrada</mat-option>
           <mat-option value="Salida">Salida</mat-option>
         </mat-select>
       </mat-form-field>
       <mat-form-field>
         <mat-label>Cantidad</mat-label>
-        <input matInput type="number" [(ngModel)]="form.cantidad" />
+        <input
+          matInput
+          type="number"
+          [ngModel]="movimientoModel().cantidad ?? 0"
+          (ngModelChange)="actualizarCampo('cantidad', $event)"
+        />
       </mat-form-field>
       <mat-form-field>
         <mat-label>Motivo</mat-label>
-        <input matInput [(ngModel)]="form.motivo" />
+        <input
+          matInput
+          [ngModel]="movimientoModel().motivo ?? ''"
+          (ngModelChange)="actualizarCampo('motivo', $event)"
+        />
       </mat-form-field>
       <mat-form-field>
         <mat-label>Observación</mat-label>
-        <input matInput [(ngModel)]="form.observacion" />
+        <input
+          matInput
+          [ngModel]="movimientoModel().observacion ?? ''"
+          (ngModelChange)="actualizarCampo('observacion', $event)"
+        />
       </mat-form-field>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -285,15 +364,22 @@ class MovimientoArticuloDialog {
   private readonly service = inject(InventarioService);
   private readonly ref = inject(MatDialogRef<MovimientoArticuloDialog>);
   readonly data = inject<{ empresaId: string; articulo: IArticuloInventario }>(MAT_DIALOG_DATA);
-  readonly form: Partial<IMovimientoArticulo> = {
+  readonly movimientoModel = signal<Partial<IMovimientoArticulo>>({
     empresa_Id: this.data.empresaId,
     articuloInventario_Id: this.data.articulo._id,
     tipo: 'Entrada',
     cantidad: 1,
-  };
+  });
+
+  actualizarCampo<K extends keyof IMovimientoArticulo>(
+    campo: K,
+    valor: IMovimientoArticulo[K],
+  ): void {
+    this.movimientoModel.update((prev) => ({ ...prev, [campo]: valor }));
+  }
 
   guardar(): void {
-    this.service.moverArticulo(this.form).subscribe(() => this.ref.close(true));
+    this.service.moverArticulo(this.movimientoModel()).subscribe(() => this.ref.close(true));
   }
 }
 

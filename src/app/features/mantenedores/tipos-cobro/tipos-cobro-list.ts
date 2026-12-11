@@ -32,7 +32,7 @@ import { TiposCobroService } from './tipos-cobro.service';
   selector: 'app-tipos-cobro-list',
   standalone: true,
   template: `
-    <app-TituloComponente [titulo]="'TIPOS DE COBRO'" />
+    <app-TituloComponente [titulo]="'TIPOS DE CARGO ADICIONAL'" />
 
     <section>
       <div class="ml-2 mr-2">
@@ -194,8 +194,8 @@ export default class TiposCobroList implements OnInit, AfterViewInit {
 
   async eliminar(tipoCobro: ITipoCobro): Promise<void> {
     const respuesta = await this.notificacion.confirmacionSelectiva(
-      'TIPO DE COBRO',
-      `¿Está seguro de eliminar el tipo de cobro ${tipoCobro.nombre}?`,
+      'TIPO DE CARGO ADICIONAL',
+      `¿Está seguro de eliminar el tipo de cargo adicional ${tipoCobro.nombre}?`,
       'Eliminar',
       'Cancelar',
     );

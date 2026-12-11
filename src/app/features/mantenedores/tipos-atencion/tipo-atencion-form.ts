@@ -39,6 +39,7 @@ export default class TipoAtencionForm {
   readonly tipoAtencionModel = signal<ITipoAtencion>({
     _id: this.data?._id,
     nombre: this.data?.nombre ?? '',
+    tarifaBase: this.data?.tarifaBase ?? 0,
     descripcion: this.data?.descripcion ?? '',
     empresa_Id: this.data?.empresa_Id ?? this.empresaId,
     usuarioCrea_id: this.data?.usuarioCrea_id ?? this.obtenerUsuarioId(),
@@ -50,7 +51,14 @@ export default class TipoAtencionForm {
     required(schema.nombre, { message: 'Nombre es requerido' });
   });
 
-  readonly isFormInvalid = computed(() => !this.tipoAtencionForm().valid());
+  readonly isFormInvalid = computed(() => {
+    const tarifa = this.tipoAtencionModel().tarifaBase;
+    return !this.tipoAtencionForm().valid() || tarifa == null || !Number.isSafeInteger(tarifa) || tarifa < 0;
+  });
+
+  onTarifaChange(tarifa: number | null): void {
+    this.tipoAtencionModel.update((prev) => ({ ...prev, tarifaBase: tarifa ?? undefined }));
+  }
 
   obtenerEmpresaId(): string {
     const sesion = this.storage.get<loginInterface>('sesion-lavet');

@@ -12,7 +12,7 @@ import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
 import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
 import { CatalogoClinicoService } from './catalogo-clinico.service';
-import { ICatalogoClinico } from './catalogo-clinico.interface';
+import { ICatalogoClinico, obtenerIdTipoCatalogo } from './catalogo-clinico.interface';
 import { TipoCatalogoClinicoService } from '@features/mantenedores/tipos-catalogo-clinico/tipo-catalogo-clinico.service';
 import { ITipoCatalogoClinico } from '@features/mantenedores/tipos-catalogo-clinico/tipo-catalogo-clinico.interface';
 
@@ -131,7 +131,7 @@ export class CatalogoClinicoPopupComponent {
 
   readonly catalogoModel = signal<ICatalogoClinico>({
     _id: this.data?._id,
-    tipoCatalogoClinico_Id: this.extractTipoId(this.data?.tipoCatalogoClinico_Id),
+    tipoCatalogoClinico_Id: obtenerIdTipoCatalogo(this.data?.tipoCatalogoClinico_Id) ?? '',
     codigo: this.data?.codigo ?? '',
     nombre: this.data?.nombre ?? '',
     precio: this.data?.precio ?? 0,
@@ -159,11 +159,6 @@ export class CatalogoClinicoPopupComponent {
   getUsuarioId(): string {
     const sesion = this.storage.get<loginInterface>('sesion-lavet');
     return sesion?.user?._id || '';
-  }
-
-  private extractTipoId(tipo: ICatalogoClinico['tipoCatalogoClinico_Id'] | undefined): string {
-    if (!tipo) return '';
-    return typeof tipo === 'string' ? tipo : tipo._id;
   }
 
   onTipoCatalogoChange(tipoId: string) {

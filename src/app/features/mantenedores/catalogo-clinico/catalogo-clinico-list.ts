@@ -27,11 +27,8 @@ import { NotificacioAlertnService } from '@app/shared/servicios/notificacionAler
 import { TituloComponente } from '@shared/ui/tituloComponente';
 import { CatalogoClinicoService } from './catalogo-clinico.service';
 import { ICatalogoClinico } from './catalogo-clinico.interface';
-
-function nombreTipoCatalogo(row: ICatalogoClinico): string {
-  const tipo = row.tipoCatalogoClinico_Id;
-  return typeof tipo === 'string' ? tipo : (tipo?.nombre ?? '');
-}
+import { TipoCatalogoClinicoService } from '../tipos-catalogo-clinico/tipo-catalogo-clinico.service';
+import { ITipoCatalogoClinico } from '../tipos-catalogo-clinico/tipo-catalogo-clinico.interface';
 import { CatalogoClinicoPopupComponent } from './catalogo-clinico-popup';
 import { CatalogoClinicoConsultarPopupComponent } from './catalogo-clinico-consultar-popup';
 
@@ -58,6 +55,7 @@ import { CatalogoClinicoConsultarPopupComponent } from './catalogo-clinico-consu
 export default class CatalogoClinicoList implements OnInit, AfterViewInit {
   readonly #storage = inject(StorageService);
   readonly #catalogoClinicoService = inject(CatalogoClinicoService);
+  readonly #tipoCatalogoService = inject(TipoCatalogoClinicoService);
   readonly notificacion = inject(NotificacioAlertnService);
 
   readonly _storage = signal(this.#storage.get<loginInterface>('sesion-lavet'));
@@ -72,6 +70,13 @@ export default class CatalogoClinicoList implements OnInit, AfterViewInit {
     'opciones',
   ];
   readonly trigger = signal(0);
+  
+  // Cargar tipos de catálogo
+  readonly tiposCatalogo = toSignal(
+    this.#tipoCatalogoService.getAll(this.empresaId),
+    { initialValue: [] as ITipoCatalogoClinico[] }
+  );
+  
   readonly catalogosSignal = toSignal(
     combineLatest([toObservable(this.trigger)]).pipe(
       map(() => this.#catalogoClinicoService.getAll(this.empresaId)),
@@ -80,8 +85,21 @@ export default class CatalogoClinicoList implements OnInit, AfterViewInit {
     { initialValue: [] },
   );
 
+  // Enriquecer datos con nombres de tipos
+  readonly catalogosEnriquecidos = computed(() => {
+    const tipos = this.tiposCatalogo();
+    const catalogos = this.catalogosSignal();
+    
+    return catalogos.map(cat => ({
+      ...cat,
+      _tipoNombre: typeof cat.tipoCatalogoClinico_Id === 'string'
+        ? (tipos.find(t => t._id === cat.tipoCatalogoClinico_Id)?.nombre ?? cat.tipoCatalogoClinico_Id)
+        : (cat.tipoCatalogoClinico_Id as any)?.nombre ?? ''
+    }));
+  });
+
   readonly dataSource = computed(
-    () => new MatTableDataSource<ICatalogoClinico>(this.catalogosSignal()),
+    () => new MatTableDataSource<ICatalogoClinico>(this.catalogosEnriquecidos()),
   );
 
   private readonly matPaginatorIntl = inject(MatPaginatorIntl);
@@ -98,6 +116,36 @@ export default class CatalogoClinicoList implements OnInit, AfterViewInit {
   ngAfterViewInit(): void {
     this.dataSource().paginator = this.paginator;
     this.dataSource().sort = this.sort;
+    
+    // Personalizar la función de filtrado
+    this.dataSource().filterPredicate = (data: ICatalogoClinico, filter: string) => {
+      const filterLower = filter.toLowerCase();
+      return (
+        (data.nombre && data.nombre.toLowerCase().includes(filterLower)) ||
+        (data.codigo && data.codigo.toLowerCase().includes(filterLower)) ||
+        (data.descripcion && data.descripcion.toLowerCase().includes(filterLower)) ||
+        (data.estado && data.estado.toLowerCase().includes(filterLower)) ||
+        ((data as any)._tipoNombre && (data as any)._tipoNombre.toLowerCase().includes(filterLower))
+      );
+    };
+
+    // Personalizar la comparación de números para ordenamiento
+    this.dataSource().sortingDataAccessor = (item: ICatalogoClinico, sortHeaderId: string) => {
+      switch (sortHeaderId) {
+        case 'precio':
+          return item.precio ?? 0;
+        case 'nombre':
+          return item.nombre ?? '';
+        case 'codigo':
+          return item.codigo ?? '';
+        case 'tipo':
+          return (item as any)._tipoNombre ?? '';
+        case 'estado':
+          return item.estado ?? '';
+        default:
+          return '';
+      }
+    };
   }
 
   applyFilter(event: Event) {
@@ -107,7 +155,7 @@ export default class CatalogoClinicoList implements OnInit, AfterViewInit {
   }
 
   nombreTipo(row: ICatalogoClinico): string {
-    return nombreTipoCatalogo(row);
+    return (row as any)._tipoNombre || '';
   }
 
   agregar(): void {

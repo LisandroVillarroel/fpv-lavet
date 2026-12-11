@@ -94,12 +94,15 @@
             }
           </mat-form-field>
 
+          <mat-form-field>
+            <mat-label>Tarifa base</mat-label>
+            <input matInput readonly [value]="atencionModel().tarifaBase ?? 0 | currency: 'CLP' : 'symbol-narrow' : '1.0-0'" />
+          </mat-form-field>
           <mat-form-field class="total-field">
             <mat-label class="labelI">Valor Total</mat-label>
             <input
               matInput
-              type="number"
-              [value]="resumenCobroCalculado().total"
+              [value]="resumenCobroCalculado().total | currency: 'CLP' : 'symbol-narrow' : '1.0-0'"
               placeholder="Valor Total"
               title="Valor Total"
               aria-label="Valor total de la atención"
@@ -117,58 +120,126 @@
 
         <section class="clinical-notes" aria-labelledby="registro-clinico-title">
           <h6 id="registro-clinico-title" class="form-section-title">Registro clínico</h6>
-          <mat-form-field class="full-width-field">
-            <mat-label class="labelI">Motivo</mat-label>
-            <input
-              matInput
-              [formField]="atencionForm.motivo"
-              placeholder="Motivo"
-              title="Motivo"
-              aria-label="Motivo de la atención"
-            />
-          </mat-form-field>
+          
+          <!-- MOTIVO CON AUTOCOMPLETE -->
+          <div class="catalogo-selector-wrapper">
+            <div class="catalogo-selector-group">
+              <mat-form-field class="full-width-field">
+                <mat-label class="labelI">Motivo</mat-label>
+                <input
+                  matInput
+                  [formControl]="motivoSearchControl"
+                  [matAutocomplete]="motivoAuto"
+                  placeholder="Buscar o seleccionar motivo"
+                  aria-label="Seleccionar motivo de consulta"
+                />
+                @if (atencionModel().motivo_Id) {
+                  <button
+                    mat-icon-button
+                    matSuffix
+                    (click)="limpiarMotivo()"
+                    type="button"
+                    matTooltip="Limpiar selección"
+                  >
+                    <mat-icon>close</mat-icon>
+                  </button>
+                }
+                <mat-autocomplete #motivoAuto="matAutocomplete">
+                  @if (motivosFiltrados().length > 0) {
+                    @for (motivo of motivosFiltrados(); track motivo._id) {
+                      <mat-option [value]="motivo.nombre" (onSelectionChange)="aplicarMotivoCatalogo(motivo._id!)">
+                        {{ motivo.nombre }}
+                      </mat-option>
+                    }
+                  } @else if (motivoSearchControl.value && motivoSearchControl.value.length > 0) {
+                    <mat-option disabled class="no-results-option">
+                      <div class="no-results-content">
+                        <span>No hay coincidencias para "{{ motivoSearchControl.value }}"</span>
+                      </div>
+                    </mat-option>
+                    <button
+                      mat-menu-item
+                      type="button"
+                      (click)="openMotivosDialog()"
+                      class="create-button-item"
+                    >
+                      <mat-icon>add</mat-icon>
+                      Crear nuevo
+                    </button>
+                  } @else {
+                    <mat-option disabled>Escribe para buscar</mat-option>
+                  }
+                </mat-autocomplete>
+              </mat-form-field>
+            </div>
 
-          <mat-form-field class="full-width-field">
-            <mat-label class="labelI">Motivo predefinido</mat-label>
-            <mat-select
-              [value]="''"
-              (selectionChange)="aplicarMotivoCatalogo($event.value)"
-              placeholder="Seleccionar motivo predefinido"
-              aria-label="Seleccionar motivo predefinido"
-            >
-              <mat-option value="">Sin seleccionar</mat-option>
-              @for (motivo of motivosCatalogo(); track motivo._id) {
-                <mat-option [value]="motivo._id">{{ motivo.nombre }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+            @if (atencionModel().motivo) {
+              <p class="selected-item-info">
+                <mat-icon>check_circle</mat-icon>
+                <span>{{ atencionModel().motivo }}</span>
+              </p>
+            }
+          </div>
 
-          <mat-form-field class="full-width-field">
-            <mat-label class="labelI">Diagnóstico</mat-label>
-            <textarea
-              matInput
-              [formField]="atencionForm.diagnostico"
-              placeholder="Diagnóstico"
-              title="Diagnóstico"
-              rows="3"
-              aria-label="Diagnóstico de la atención"
-            ></textarea>
-          </mat-form-field>
+          <!-- DIAGNÓSTICO CON AUTOCOMPLETE -->
+          <div class="catalogo-selector-wrapper">
+            <div class="catalogo-selector-group">
+              <mat-form-field class="full-width-field">
+                <mat-label class="labelI">Diagnóstico</mat-label>
+                <input
+                  matInput
+                  [formControl]="diagnosticoSearchControl"
+                  [matAutocomplete]="diagnosticoAuto"
+                  placeholder="Buscar o seleccionar diagnóstico"
+                  aria-label="Seleccionar diagnóstico"
+                />
+                @if (atencionModel().diagnostico_Id) {
+                  <button
+                    mat-icon-button
+                    matSuffix
+                    (click)="limpiarDiagnostico()"
+                    type="button"
+                    matTooltip="Limpiar selección"
+                  >
+                    <mat-icon>close</mat-icon>
+                  </button>
+                }
+                <mat-autocomplete #diagnosticoAuto="matAutocomplete">
+                  @if (diagnosticosFiltrados().length > 0) {
+                    @for (diagnostico of diagnosticosFiltrados(); track diagnostico._id) {
+                      <mat-option [value]="diagnostico.nombre" (onSelectionChange)="aplicarDiagnosticoCatalogo(diagnostico._id!)">
+                        {{ diagnostico.nombre }}
+                      </mat-option>
+                    }
+                  } @else if (diagnosticoSearchControl.value && diagnosticoSearchControl.value.length > 0) {
+                    <mat-option disabled class="no-results-option">
+                      <div class="no-results-content">
+                        <span>No hay coincidencias para "{{ diagnosticoSearchControl.value }}"</span>
+                      </div>
+                    </mat-option>
+                    <button
+                      mat-menu-item
+                      type="button"
+                      (click)="openDiagnosticosDialog()"
+                      class="create-button-item"
+                    >
+                      <mat-icon>add</mat-icon>
+                      Crear nuevo
+                    </button>
+                  } @else {
+                    <mat-option disabled>Escribe para buscar</mat-option>
+                  }
+                </mat-autocomplete>
+              </mat-form-field>
+            </div>
 
-          <mat-form-field class="full-width-field">
-            <mat-label class="labelI">Diagnóstico predefinido</mat-label>
-            <mat-select
-              [value]="''"
-              (selectionChange)="aplicarDiagnosticoCatalogo($event.value)"
-              placeholder="Seleccionar diagnóstico predefinido"
-              aria-label="Seleccionar diagnóstico predefinido"
-            >
-              <mat-option value="">Sin seleccionar</mat-option>
-              @for (diagnostico of diagnosticosCatalogo(); track diagnostico._id) {
-                <mat-option [value]="diagnostico._id">{{ diagnostico.nombre }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+            @if (atencionModel().diagnostico) {
+              <p class="selected-item-info">
+                <mat-icon>check_circle</mat-icon>
+                <span>{{ atencionModel().diagnostico }}</span>
+              </p>
+            }
+          </div>
 
           <mat-form-field class="full-width-field">
             <mat-label class="labelI">Tratamiento</mat-label>
@@ -307,6 +378,7 @@
         <mat-expansion-panel-header>
           <mat-panel-title>
             Insumos
+            · Total: {{ totalInsumos() | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}
             @if (insumosPanel.expanded) {
               <button
                 mat-icon-button
@@ -337,7 +409,7 @@
                 ><mat-option value="">Seleccionar insumo</mat-option>
                 @for (insumo of insumosCatalogo(); track insumo._id) {
                   <mat-option [value]="insumo._id"
-                    >{{ insumo.nombre }} - {{ insumo.precio }}</mat-option
+                    >{{ insumo.nombre }} - {{ insumo.precio ?? 0 | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</mat-option
                   >
                 }
               </mat-select></mat-form-field
@@ -362,6 +434,7 @@
                 [value]="item.costoUnitario ?? 0"
                 (input)="actualizarInsumoNumero(i, 'costoUnitario', $any($event.target).value)"
             /></mat-form-field>
+            <strong>Costo total: {{ subtotalInsumo(item) | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</strong>
             <button
               mat-icon-button
               color="warn"
@@ -378,8 +451,8 @@
 
       <mat-expansion-panel class="atencion-panel" #examenesPanel>
         <mat-expansion-panel-header>
-          <mat-panel-title
-            >Exámenes
+          <mat-panel-title>
+            Exámenes · Total: {{ totalExamenes() | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}
             @if (examenesPanel.expanded) {
               <button
                 mat-icon-button
@@ -450,7 +523,7 @@
       <mat-expansion-panel class="atencion-panel" #procedimientosPanel>
         <mat-expansion-panel-header>
           <mat-panel-title>
-            Procedimientos
+            Procedimientos · Total: {{ totalProcedimientos() | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}
             @if (procedimientosPanel.expanded) {
               <button
                 mat-icon-button
@@ -483,7 +556,7 @@
               >
                 @for (procedimiento of procedimientosCatalogo(); track procedimiento._id) {
                   <mat-option [value]="procedimiento._id">
-                    {{ procedimiento.nombre }} - {{ procedimiento.precio }}
+                    {{ procedimiento.nombre }} - {{ procedimiento.precio | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}
                   </mat-option>
                 }
               </mat-select>
@@ -504,10 +577,15 @@
             <mat-form-field>
               <mat-label>Precio Unitario</mat-label>
               <input
+                #precioProcedimiento
                 matInput
-                type="number"
-                [value]="item.precioUnitario ?? 0"
-                (input)="actualizarProcedimientoPrecio(i, $any($event.target).value)"
+                [type]="precioProcedimientoEnEdicion() === i ? 'number' : 'text'"
+                [value]="precioProcedimientoEnEdicion() === i
+                  ? (item.precioUnitario ?? 0)
+                  : ((item.precioUnitario ?? 0) | currency: 'CLP' : 'symbol-narrow' : '1.0-0')"
+                (focus)="precioProcedimientoEnEdicion.set(i)"
+                (blur)="precioProcedimientoEnEdicion.set(null)"
+                (input)="actualizarProcedimientoPrecio(i, precioProcedimiento.value)"
                 placeholder="Precio Unitario"
                 title="Precio Unitario"
               />
@@ -517,8 +595,8 @@
               <mat-label>Subtotal</mat-label>
               <input
                 matInput
-                type="number"
-                [value]="item.subtotal ?? 0"
+                type="text"
+                [value]="subtotalProcedimiento(item) | currency: 'CLP' : 'symbol-narrow' : '1.0-0'"
                 placeholder="Subtotal"
                 title="Subtotal"
                 readonly
@@ -540,7 +618,7 @@
       <mat-expansion-panel class="atencion-panel" #recetasPanel>
         <mat-expansion-panel-header>
           <mat-panel-title>
-            Recetas
+            Recetas · Total: {{ totalRecetas() | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}
             @if (recetasPanel.expanded) {
               <button
                 mat-icon-button
@@ -573,7 +651,7 @@
               >
                 @for (medicamento of medicamentosCatalogo(); track medicamento._id) {
                   <mat-option [value]="medicamento._id">
-                    {{ medicamento.nombre }} - {{ medicamento.precio }}
+                    {{ medicamento.nombre }}
                   </mat-option>
                 }
               </mat-select>
@@ -614,7 +692,7 @@
             </mat-form-field>
 
             <mat-form-field>
-              <mat-label>Cantidad</mat-label>
+              <mat-label>Cantidad recetada</mat-label>
               <input
                 matInput
                 type="number"
@@ -625,13 +703,33 @@
               />
             </mat-form-field>
 
+            <label class="entrega-receta">
+              <input #entrega type="checkbox" [checked]="item.cantidadEntregada != null"
+                (change)="actualizarRecetaNumero(i, 'cantidadEntregada', entrega.checked ? (item.cantidad ?? 1).toString() : null)" />
+              Se entrega en la veterinaria
+            </label>
+            @if (item.cantidadEntregada != null) {
+            <mat-form-field>
+              <mat-label>Cantidad entregada</mat-label>
+              <input matInput #cantidadEntregada type="number" step="any" [max]="item.cantidad ?? 1"
+                [value]="item.cantidadEntregada"
+                (input)="actualizarRecetaNumero(i, 'cantidadEntregada', cantidadEntregada.value)" />
+              @if (entregaInvalida(item)) {
+                <mat-hint>Debe ser mayor que cero y no superar la cantidad recetada.</mat-hint>
+              }
+            </mat-form-field>
             <mat-form-field>
               <mat-label>Precio Unitario</mat-label>
               <input
                 matInput
-                type="number"
-                [value]="item.precioUnitario ?? 0"
-                (input)="actualizarRecetaNumero(i, 'precioUnitario', $any($event.target).value)"
+                #precioReceta
+                [type]="precioRecetaEnEdicion() === i ? 'number' : 'text'"
+                [value]="precioRecetaEnEdicion() === i
+                  ? (item.precioUnitario ?? 0)
+                  : ((item.precioUnitario ?? 0) | currency: 'CLP' : 'symbol-narrow' : '1.0-0')"
+                (focus)="precioRecetaEnEdicion.set(i)"
+                (blur)="precioRecetaEnEdicion.set(null)"
+                (input)="actualizarRecetaNumero(i, 'precioUnitario', precioReceta.value)"
                 placeholder="Precio Unitario"
                 title="Precio Unitario"
               />
@@ -641,14 +739,14 @@
               <mat-label>Subtotal</mat-label>
               <input
                 matInput
-                type="number"
-                [value]="item.subtotal ?? 0"
+                type="text"
+                [value]="item.subtotal ?? 0 | currency: 'CLP' : 'symbol-narrow' : '1.0-0'"
                 placeholder="Subtotal"
                 title="Subtotal"
                 readonly
               />
             </mat-form-field>
-
+            }
             <button mat-icon-button color="warn" type="button" (click)="eliminarRecetaItem(i)">
               <mat-icon>delete</mat-icon>
             </button>
@@ -659,16 +757,16 @@
       <mat-expansion-panel class="atencion-panel" #cobrosPanel>
         <mat-expansion-panel-header>
           <mat-panel-title>
-            Cobros
+            Cargos adicionales · Total: {{ totalCargosAdicionales() | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}
             @if (cobrosPanel.expanded) {
               <button
                 mat-icon-button
                 class="panel-add-button"
                 type="button"
                 (click)="$event.stopPropagation(); agregarCobroItem()"
-                matTooltip="Agregar cobro"
-                aria-label="Agregar cobro"
-                title="Agregar cobro"
+                [disabled]="!cargosAdicionales().length"
+                matTooltip="Agregar cargo adicional"
+                aria-label="Agregar cargo adicional"
               >
                 <mat-icon>add</mat-icon>
               </button>
@@ -678,7 +776,7 @@
         </mat-expansion-panel-header>
 
         @if (!atencionModel().cobros?.length) {
-          <p class="items-empty">Sin cobros agregados.</p>
+          <p class="items-empty">{{ cargosAdicionales().length ? 'Sin cargos adicionales.' : 'Para agregar extras, registra un tipo de cargo adicional en Mantenedores.' }}</p>
         }
 
         @for (item of atencionModel().cobros ?? []; track $index; let i = $index) {
@@ -690,7 +788,10 @@
                 (selectionChange)="seleccionarTipoCobro(i, $event.value)"
                 aria-label="Seleccionar tipo de cobro"
               >
-                @for (tipoCobro of tiposCobroCatalogo(); track tipoCobro._id) {
+                @if (item.tipo && !cargosAdicionalesIds().has(item.tipoCobro_Id ?? '')) {
+                  <mat-option [value]="item.tipoCobro_Id" disabled>{{ item.tipo }} (histórico)</mat-option>
+                }
+                @for (tipoCobro of cargosAdicionales(); track tipoCobro._id) {
                   <mat-option [value]="tipoCobro._id">
                     {{ tipoCobro.nombre }}
                   </mat-option>
@@ -725,23 +826,16 @@
               <mat-label>Precio Unitario</mat-label>
               <input
                 matInput
-                type="number"
-                [value]="item.precioUnitario ?? 0"
-                (input)="actualizarCobroNumero(i, 'precioUnitario', $any($event.target).value)"
+                #precioCargo
+                [type]="precioCargoEnEdicion() === i ? 'number' : 'text'"
+                [value]="precioCargoEnEdicion() === i
+                  ? (item.precioUnitario ?? 0)
+                  : ((item.precioUnitario ?? 0) | currency: 'CLP' : 'symbol-narrow' : '1.0-0')"
+                (focus)="precioCargoEnEdicion.set(i)"
+                (blur)="precioCargoEnEdicion.set(null)"
+                (input)="actualizarCobroNumero(i, 'precioUnitario', precioCargo.value)"
                 placeholder="Precio Unitario"
                 title="Precio Unitario"
-              />
-            </mat-form-field>
-
-            <mat-form-field>
-              <mat-label>Descuento</mat-label>
-              <input
-                matInput
-                type="number"
-                [value]="item.descuento ?? 0"
-                (input)="actualizarCobroNumero(i, 'descuento', $any($event.target).value)"
-                placeholder="Descuento"
-                title="Descuento"
               />
             </mat-form-field>
 
@@ -749,8 +843,8 @@
               <mat-label>Subtotal</mat-label>
               <input
                 matInput
-                type="number"
-                [value]="item.subtotal ?? 0"
+                type="text"
+                [value]="subtotalCargo(item) | currency: 'CLP' : 'symbol-narrow' : '1.0-0'"
                 placeholder="Subtotal"
                 title="Subtotal"
                 readonly
@@ -764,86 +858,11 @@
         }
       </mat-expansion-panel>
 
-      <mat-expansion-panel class="atencion-panel" expanded>
-        <mat-expansion-panel-header>
-          <mat-panel-title>Resumen de cobro</mat-panel-title>
-          <mat-panel-description>Total, pago y saldo</mat-panel-description>
-        </mat-expansion-panel-header>
-
-        <div class="items-grid resumen-grid">
-          <mat-form-field>
-            <mat-label>Subtotal</mat-label>
-            <input
-              matInput
-              type="number"
-              [value]="resumenCobroCalculado().subtotal"
-              placeholder="Subtotal"
-              title="Subtotal"
-              readonly
-            />
-          </mat-form-field>
-
-          <mat-form-field>
-            <mat-label>Descuento Total</mat-label>
-            <input
-              matInput
-              type="number"
-              [value]="resumenCobroCalculado().descuentoTotal"
-              placeholder="Descuento Total"
-              title="Descuento Total"
-              readonly
-            />
-          </mat-form-field>
-
-          <mat-form-field>
-            <mat-label>Total</mat-label>
-            <input
-              matInput
-              type="number"
-              [value]="resumenCobroCalculado().total"
-              placeholder="Total"
-              title="Total"
-              readonly
-            />
-          </mat-form-field>
-
-          <mat-form-field>
-            <mat-label>Pagado</mat-label>
-            <input
-              matInput
-              type="number"
-              [value]="atencionModel().resumenCobro?.pagado ?? 0"
-              (input)="actualizarPagado($any($event.target).value)"
-              placeholder="Pagado"
-              title="Pagado"
-            />
-          </mat-form-field>
-
-          <mat-form-field>
-            <mat-label>Saldo</mat-label>
-            <input
-              matInput
-              type="number"
-              [value]="resumenCobroCalculado().saldo"
-              placeholder="Saldo"
-              title="Saldo"
-              readonly
-            />
-          </mat-form-field>
-
-          <mat-form-field>
-            <mat-label>Estado Cobro</mat-label>
-            <input
-              matInput
-              [value]="resumenCobroCalculado().estadoCobro"
-              placeholder="Estado Cobro"
-              title="Estado Cobro"
-              readonly
-            />
-          </mat-form-field>
-        </div>
-      </mat-expansion-panel>
     </mat-accordion>
+    <p class="resumen-atencion">
+      Total de la atención
+      <strong>{{ resumenCobroCalculado().total | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</strong>
+    </p>
   </mat-dialog-content>
 
   <mat-dialog-actions align="end" class="dialog-actions-fixed">
