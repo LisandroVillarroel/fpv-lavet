@@ -2,10 +2,10 @@ import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
   Component,
-  DestroyRef,
   OnInit,
   ViewChild,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -21,7 +21,6 @@ import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { combineLatest, map, switchAll } from 'rxjs';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
@@ -58,7 +57,6 @@ export default class CatalogoClinicoList implements OnInit, AfterViewInit {
   readonly #storage = inject(StorageService);
   readonly #catalogoClinicoService = inject(CatalogoClinicoService);
   readonly #tipoCatalogoService = inject(TipoCatalogoClinicoService);
-  readonly #destroyRef = inject(DestroyRef);
   readonly notificacion = inject(NotificacioAlertnService);
 
   readonly _storage = signal(this.#storage.get<loginInterface>('sesion-lavet'));
@@ -105,6 +103,11 @@ export default class CatalogoClinicoList implements OnInit, AfterViewInit {
   // Crear dataSource una sola vez
   dataSource = new MatTableDataSource<ICatalogoClinico>([]);
 
+  // Crear effect para actualizar dataSource cuando cambien los datos
+  readonly #updateDataSourceEffect = effect(() => {
+    this.dataSource.data = this.catalogosEnriquecidos();
+  });
+
   private readonly matPaginatorIntl = inject(MatPaginatorIntl);
   readonly dialog = inject(MatDialog);
 
@@ -114,13 +117,6 @@ export default class CatalogoClinicoList implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     this.matPaginatorIntl.itemsPerPageLabel = 'Registros por Página';
-    
-    // Actualizar datos cuando cambien los catálogos enriquecidos
-    toObservable(this.catalogosEnriquecidos)
-      .pipe(takeUntilDestroyed(this.#destroyRef))
-      .subscribe(data => {
-        this.dataSource.data = data;
-      });
   }
 
   ngAfterViewInit(): void {
