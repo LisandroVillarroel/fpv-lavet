@@ -64,7 +64,6 @@ export default class CatalogoClinicoList implements OnInit, AfterViewInit {
   readonly displayedColumns: string[] = [
     'index',
     'tipo',
-    'codigo',
     'nombre',
     'precio',
     'estado',
