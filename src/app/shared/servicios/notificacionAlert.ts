@@ -137,6 +137,26 @@ export class NotificacioAlertnService {
     });
   }
 
+  async confirmarVaciadoEmpresa(nombre: string, rut: string): Promise<string | null> {
+    const result = await this.notificationMixinSeleccion.fire({
+      ...this.getThemeColors(),
+      icon: 'warning',
+      title: 'Vaciar datos de la empresa',
+      text: `Se eliminarán definitivamente los datos de ${nombre} (${rut}), incluidos fichas, atenciones, hospitalizaciones, inventario y mantenedores. Se conservarán la empresa, el menú y sus usuarios. Esta acción no se puede deshacer.`,
+      input: 'text',
+      inputLabel: 'Escribe el RUT tal como aparece para confirmar',
+      inputAttributes: { autocomplete: 'off' },
+      inputValidator: (valor: string) =>
+        valor.trim().toUpperCase() === rut.trim().toUpperCase() ? null : 'El RUT no coincide.',
+      confirmButtonText: 'Vaciar definitivamente',
+      cancelButtonText: 'Cancelar',
+      allowOutsideClick: false,
+      allowEnterKey: false,
+      focusCancel: true,
+    });
+    return result.isConfirmed && typeof result.value === 'string' ? result.value.trim() : null;
+  }
+
   async confirmacionSelectiva(
     titulo: string,
     mensaje: string,

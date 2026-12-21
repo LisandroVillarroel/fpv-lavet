@@ -1,7 +1,6 @@
 import {
   AfterViewInit,
   Component,
-  OnInit,
   ViewChild,
   computed,
   effect,
@@ -18,11 +17,12 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatPaginator, MatPaginatorIntl, MatPaginatorModule } from '@angular/material/paginator';
+import { crearTablaPaginada } from '@shared/ui/tabla-paginada';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { combineLatest, map, of, switchAll } from 'rxjs';
 
@@ -62,7 +62,7 @@ import UsuariosStepper from './usuarios-form/usuarios-stepper';
     TituloComponente,
   ],
 })
-export default class UsuariosAdministracionList implements OnInit, AfterViewInit {
+export default class UsuariosAdministracionList implements AfterViewInit {
   readonly #storage = inject(StorageService);
   readonly #usuarioService = inject(UsuarioService);
   readonly #empresasService = inject(EmpresasService);
@@ -95,9 +95,8 @@ export default class UsuariosAdministracionList implements OnInit, AfterViewInit
     { initialValue: [] },
   );
 
-  dataSource = computed(() => new MatTableDataSource<IUsuario>(this.usuariosSignal()));
+  readonly dataSource = crearTablaPaginada<IUsuario>(this.usuariosSignal);
 
-  private readonly matPaginatorIntl = inject(MatPaginatorIntl);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
@@ -114,20 +113,16 @@ export default class UsuariosAdministracionList implements OnInit, AfterViewInit
     });
   }
 
-  ngOnInit(): void {
-    this.matPaginatorIntl.itemsPerPageLabel = 'Registros por Página';
-  }
-
   ngAfterViewInit(): void {
-    this.dataSource().paginator = this.paginator;
-    this.dataSource().sort = this.sort;
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
   }
 
   applyFilter(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource().filter = filterValue.trim().toLowerCase();
+    this.dataSource.filter = filterValue.trim().toLowerCase();
 
-    const paginator = this.dataSource().paginator;
+    const paginator = this.dataSource.paginator;
     if (paginator) {
       paginator.firstPage();
     }

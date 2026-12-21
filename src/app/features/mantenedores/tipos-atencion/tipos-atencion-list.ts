@@ -2,9 +2,7 @@ import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
   Component,
-  OnInit,
   ViewChild,
-  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -12,10 +10,11 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { MatTableModule } from '@angular/material/table';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatPaginator, MatPaginatorIntl, MatPaginatorModule } from '@angular/material/paginator';
+import { crearTablaPaginada } from '@shared/ui/tabla-paginada';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TituloComponente } from '@shared/ui/tituloComponente';
@@ -48,7 +47,7 @@ import { TipoAtencionConsultarPopupComponent } from './tipo-atencion-consultar-p
     TituloComponente,
   ],
 })
-export default class TiposAtencionList implements OnInit, AfterViewInit {
+export default class TiposAtencionList implements AfterViewInit {
   private readonly service = inject(TiposAtencionService);
   private readonly storage = inject(StorageService);
   private readonly dialog = inject(MatDialog);
@@ -64,26 +63,19 @@ export default class TiposAtencionList implements OnInit, AfterViewInit {
     ),
     { initialValue: [] as ITipoAtencion[] },
   );
-  readonly dataSource = computed(
-    () => new MatTableDataSource<ITipoAtencion>(this.tiposAtencionSignal()),
-  );
+  readonly dataSource = crearTablaPaginada<ITipoAtencion>(this.tiposAtencionSignal);
 
-  private readonly matPaginatorIntl = inject(MatPaginatorIntl);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
-  ngOnInit(): void {
-    this.matPaginatorIntl.itemsPerPageLabel = 'Registros por Página';
-  }
-
   ngAfterViewInit(): void {
-    this.dataSource().paginator = this.paginator;
-    this.dataSource().sort = this.sort;
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
   }
 
   aplicarFiltro(event: Event): void {
-    this.dataSource().filter = (event.target as HTMLInputElement).value.trim().toLowerCase();
-    this.dataSource().paginator?.firstPage();
+    this.dataSource.filter = (event.target as HTMLInputElement).value.trim().toLowerCase();
+    this.dataSource.paginator?.firstPage();
   }
 
   nuevo(): void {

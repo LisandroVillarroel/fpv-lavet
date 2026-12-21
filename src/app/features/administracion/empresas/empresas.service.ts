@@ -123,6 +123,20 @@ export class EmpresasService {
       .pipe(map((response) => response.data));
   }
 
+  vaciarDatosEmpresa(id: string, rutEmpresa: string): Observable<number> {
+    return this.http
+      .post<ApiResponse<{ eliminados: number }>>(
+        `${environment.apiBaseUrl}/empresa/vaciar-datos/${id}`,
+        { rutEmpresa },
+      )
+      .pipe(map((response) => {
+        if (response.error || !Number.isInteger(response.data?.eliminados)) {
+          throw new Error(response.mensaje || 'No se pudo confirmar el vaciado.');
+        }
+        return response.data.eliminados;
+      }));
+  }
+
   eliminarEmpresa(id: string): Observable<Empresa> {
     return this.http
       .put<ApiResponse<Empresa>>(`${environment.apiBaseUrl}/empresa/eliminar/${id}`, {})

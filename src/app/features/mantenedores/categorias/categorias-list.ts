@@ -1,9 +1,7 @@
 import {
   AfterViewInit,
   Component,
-  OnInit,
   ViewChild,
-  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -14,9 +12,10 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatPaginator, MatPaginatorIntl, MatPaginatorModule } from '@angular/material/paginator';
+import { crearTablaPaginada } from '@shared/ui/tabla-paginada';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { combineLatest, map, switchAll } from 'rxjs';
 
@@ -47,7 +46,7 @@ import { CategoriasService } from './categorias.service';
     TituloComponente,
   ],
 })
-export default class CategoriasList implements OnInit, AfterViewInit {
+export default class CategoriasList implements AfterViewInit {
   readonly #storage = inject(StorageService);
   readonly #categoriasService = inject(CategoriasService);
   readonly notificacion = inject(NotificacioAlertnService);
@@ -64,28 +63,23 @@ export default class CategoriasList implements OnInit, AfterViewInit {
     { initialValue: [] },
   );
 
-  readonly dataSource = computed(() => new MatTableDataSource<ICategoria>(this.categoriasSignal()));
+  readonly dataSource = crearTablaPaginada<ICategoria>(this.categoriasSignal);
 
-  private readonly matPaginatorIntl = inject(MatPaginatorIntl);
   readonly dialog = inject(MatDialog);
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
-  ngOnInit(): void {
-    this.matPaginatorIntl.itemsPerPageLabel = 'Registros por Página';
-  }
-
   ngAfterViewInit(): void {
-    this.dataSource().paginator = this.paginator;
-    this.dataSource().sort = this.sort;
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
   }
 
   applyFilter(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource().filter = filterValue.trim().toLowerCase();
-    if (this.dataSource().paginator) {
-      this.dataSource().paginator!.firstPage();
+    this.dataSource.filter = filterValue.trim().toLowerCase();
+    if (this.dataSource.paginator) {
+      this.dataSource.paginator.firstPage();
     }
   }
 

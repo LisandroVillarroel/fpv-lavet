@@ -1,9 +1,7 @@
 import {
   AfterViewInit,
   Component,
-  OnInit,
   ViewChild,
-  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -14,11 +12,15 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatPaginator, MatPaginatorIntl, MatPaginatorModule } from '@angular/material/paginator';
+import { crearTablaPaginada } from '@shared/ui/tabla-paginada';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { combineLatest, map, switchAll } from 'rxjs';
+import { combineLatest, firstValueFrom, map, switchAll } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { loginInterface } from '@core/auth/loginInterface';
+import { StorageService } from '@core/guards/storage.service';
 
 import { NotificacioAlertnService } from '@app/shared/servicios/notificacionAlert';
 import { Empresa } from '@features/administracion/empresas/empresasInterface';
@@ -47,9 +49,11 @@ import { TituloComponente } from '@shared/ui/tituloComponente';
     TituloComponente,
   ],
 })
-export default class EmpresasList implements OnInit, AfterViewInit {
+export default class EmpresasList implements AfterViewInit {
   readonly #empresasService = inject(EmpresasService);
   readonly #notificacion = inject(NotificacioAlertnService);
+  readonly #usuario = inject(StorageService).get<loginInterface>('sesion-lavet')?.user;
+  readonly vaciando = signal(false);
   readonly dialog = inject(MatDialog);
   readonly displayedColumns: string[] = [
     'index',
@@ -67,25 +71,20 @@ export default class EmpresasList implements OnInit, AfterViewInit {
     ),
     { initialValue: [] },
   );
-  readonly dataSource = computed(() => new MatTableDataSource<Empresa>(this.empresasSignal()));
+  readonly dataSource = crearTablaPaginada<Empresa>(this.empresasSignal);
 
-  private readonly matPaginatorIntl = inject(MatPaginatorIntl);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
-  ngOnInit(): void {
-    this.matPaginatorIntl.itemsPerPageLabel = 'Registros por Página';
-  }
-
   ngAfterViewInit(): void {
-    const dataSource = this.dataSource();
+    const dataSource = this.dataSource;
     dataSource.paginator = this.paginator;
     dataSource.sort = this.sort;
   }
 
   applyFilter(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;
-    const dataSource = this.dataSource();
+    const dataSource = this.dataSource;
     dataSource.filter = filterValue.trim().toLowerCase();
 
     if (dataSource.paginator) {
@@ -147,6 +146,34 @@ export default class EmpresasList implements OnInit, AfterViewInit {
       disableClose: false,
       autoFocus: false,
     });
+  }
+
+  puedeVaciar(empresa: Empresa): boolean {
+    const propia = this.#usuario?.empresa?.empresaId;
+    return this.#usuario?.tipoUsuario === 'Administración' &&
+      this.#usuario.estadoUsuario === 'Activo' && !!propia && !!empresa._id &&
+      propia.toLowerCase() !== empresa._id.toLowerCase();
+  }
+
+  async vaciarDatos(empresa: Empresa): Promise<void> {
+    if (!empresa._id || !this.puedeVaciar(empresa) || this.vaciando()) return;
+    this.vaciando.set(true);
+    try {
+      const rut = await this.#notificacion.confirmarVaciadoEmpresa(
+        empresa.nombreFantasia || empresa.razonSocial,
+        empresa.rutEmpresa,
+      );
+      if (!rut) return;
+      const cantidad = await firstValueFrom(this.#empresasService.vaciarDatosEmpresa(empresa._id, rut));
+      this.#notificacion.success('Empresa', `Registros eliminados: ${cantidad}. Se conservaron la empresa, el menú y los usuarios.`);
+    } catch (error) {
+      // El interceptor ya notifica los errores de la API enviados con HTTP 200.
+      if (!(error instanceof HttpErrorResponse && (error.status === 200 || error.status === 0))) {
+        this.#notificacion.error('Empresa', 'No se pudo confirmar el vaciado. Revisa los datos antes de reintentar.');
+      }
+    } finally {
+      this.vaciando.set(false);
+    }
   }
 
   async eliminar(empresa: Empresa): Promise<void> {

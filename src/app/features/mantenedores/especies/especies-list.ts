@@ -5,12 +5,12 @@ import {
   ViewChild,
   OnInit,
   AfterViewInit,
-  computed,
 } from '@angular/core';
 import { toSignal, toObservable } from '@angular/core/rxjs-interop';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
-import { MatPaginator, MatPaginatorIntl, MatPaginatorModule } from '@angular/material/paginator';
+import { MatTableModule } from '@angular/material/table';
+import { crearTablaPaginada } from '@shared/ui/tabla-paginada';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -64,9 +64,8 @@ export default class EspeciesList implements OnInit, AfterViewInit {
     { initialValue: [] },
   );
 
-  dataSource = computed(() => new MatTableDataSource<IEspecie>(this.especiesSignal()));
+  readonly dataSource = crearTablaPaginada<IEspecie>(this.especiesSignal);
 
-  private matPaginatorIntl = inject(MatPaginatorIntl);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
@@ -74,19 +73,18 @@ export default class EspeciesList implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     console.log('EspeciesList ngOnInit called', this.especiesSignal());
-    this.matPaginatorIntl.itemsPerPageLabel = 'Registros por Página';
   }
 
   ngAfterViewInit(): void {
-    this.dataSource().paginator = this.paginator;
-    this.dataSource().sort = this.sort;
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
   }
 
   applyFilter(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource().filter = filterValue.trim().toLowerCase();
-    if (this.dataSource().paginator) {
-      this.dataSource().paginator!.firstPage();
+    this.dataSource.filter = filterValue.trim().toLowerCase();
+    if (this.dataSource.paginator) {
+      this.dataSource.paginator.firstPage();
     }
   }
 

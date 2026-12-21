@@ -1,8 +1,8 @@
 import { Component, computed, effect, inject, signal, ChangeDetectorRef } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { CurrencyPipe } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { startWith } from 'rxjs/operators';
+import { catchError, distinctUntilChanged, map, of, startWith, switchMap, timer } from 'rxjs';
 import { form, required, FormField } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDatepickerModule, MatDatepicker } from '@angular/material/datepicker';
@@ -45,9 +45,11 @@ import { EsquemaVacunasService } from '@features/mantenedores/esquema-vacunas/es
 import { ITipoAtencion } from '@features/mantenedores/tipos-atencion/tipo-atencion.interface';
 import { TiposAtencionService } from '@features/mantenedores/tipos-atencion/tipos-atencion.service';
 import { FichasService } from '@features/veterinaria/fichas/fichas.service';
+import { InventarioService } from '@features/veterinaria/inventario/inventario.service';
 import { IFicha } from '@features/veterinaria/fichas/ficha.interface';
 import { ExamenesService } from '@features/mantenedores/examenes/examenes.service';
 import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
+import { formatRut } from '@app/shared/utiles/rut';
 import {
   IAtencion,
   ICobroAplicado,
@@ -123,9 +125,11 @@ export default class AtencionForm {
   private readonly storage = inject(StorageService);
 
   readonly empresaId = computed(() => this.data()?.empresaId || '');
-  readonly fichas = toSignal(this.fichasService.obtenerPorEmpresa(this.empresaId()), {
-    initialValue: [] as IFicha[],
-  });
+  private readonly fichaInicialId = this.data()?.atencion?.ficha_Id;
+  private readonly fichaInicial = toSignal(
+    this.fichaInicialId ? this.fichasService.obtenerPorId(this.fichaInicialId) : of(null),
+    { initialValue: null },
+  );
   readonly procedimientosCatalogo = toSignal(this.procedimientosService.getAll(this.empresaId()), {
     initialValue: [] as IProcedimiento[],
   });
@@ -162,7 +166,40 @@ export default class AtencionForm {
   }
   readonly motivosCatalogo = computed(() => this.catalogoPorTipo('MOTIVO_CONSULTA'));
   readonly diagnosticosCatalogo = computed(() => this.catalogoPorTipo('DIAGNOSTICO'));
-  readonly insumosCatalogo = computed(() => this.catalogoPorTipo('INSUMO'));
+  readonly articulos = toSignal(inject(InventarioService).listarArticulos(this.empresaId()), {
+    initialValue: [],
+  });
+  readonly insumosCatalogo = computed(() => {
+    const anteriores: IInsumoUtilizado[] = this.data()?.atencion?.insumos ?? [];
+    return this.articulos()
+      .filter(item => item._id && item.estado === 'Activo')
+      .map(item => {
+        const previos = anteriores.filter(prev => prev.articuloInventario_Id === item._id);
+        return {
+          ...item,
+          disponible: item.cantidad + previos.reduce((total, prev) => total + (prev.cantidad ?? 1), 0),
+          precioVenta: previos[0]?.costoUnitario ?? item.precioVenta ?? 0,
+        };
+      })
+      .filter(item => item.disponible > 0);
+  });
+
+  readonly errorInsumos = computed(() => {
+    const cantidades = new Map<string, number>();
+    for (const item of this.atencionModel().insumos ?? []) {
+      if (item.insumo_Id) continue;
+      const id = item.articuloInventario_Id;
+      if (!id) return 'Selecciona un artículo de Inventario para cada insumo.';
+      const cantidad = (cantidades.get(id) ?? 0) + (item.cantidad ?? 0);
+      cantidades.set(id, cantidad);
+      if (!item.cantidad || item.cantidad <= 0) return 'La cantidad debe ser mayor que cero.';
+      const disponible = this.insumosCatalogo().find(articulo => articulo._id === id)?.disponible ?? 0;
+      if (cantidad > disponible) {
+        return `Stock insuficiente para ${item.nombre}. Disponible: ${disponible}.`;
+      }
+    }
+    return '';
+  });
 
   // Filtered motivos based on search
   readonly motivosFiltrados = computed(() => {
@@ -183,6 +220,10 @@ export default class AtencionForm {
   readonly examenesCatalogo = toSignal(this.examenesService.getAll(this.empresaId()), {
     initialValue: [],
   });
+  readonly etiquetaTarifa = computed(() => {
+    const tipo = this.atencionModel().tipoAtencion?.trim();
+    return tipo ? `Valor de ${tipo.toLowerCase()}` : 'Valor del tipo de atención';
+  });
   readonly tipoAtencionSeleccionadaId = computed(() => {
     const actual = this.atencionModel();
     if (actual.tipoAtencion_Id) {
@@ -194,9 +235,37 @@ export default class AtencionForm {
     );
     return porNombre?._id || '';
   });
-  readonly fichaActual = computed(
-    () => this.fichas().find((item) => item._id === this.atencionModel().ficha_Id) ?? null,
+  readonly fichaSearchControl = new FormControl<string | IFicha>('', {
+    nonNullable: true,
+    validators: (control) => control.value?._id ? null : { fichaRequerida: true },
+  });
+  private readonly fichaBusqueda = toSignal(this.fichaSearchControl.valueChanges, { initialValue: '' });
+  readonly formatRut = formatRut;
+  readonly mostrarFicha = (valor: string | IFicha | null) =>
+    typeof valor === 'string' ? valor : valor?.nombre ?? '';
+
+  readonly resultadoFichas = toSignal(
+    this.fichaSearchControl.valueChanges.pipe(
+      map((valor) => typeof valor === 'string' ? valor.trim() : ''),
+      distinctUntilChanged(),
+      switchMap((texto) => {
+        if (texto.length < 3) return of({ fichas: [], mensaje: '' });
+        return timer(250).pipe(
+          switchMap(() => this.fichasService.buscarPorEmpresa(this.empresaId(), texto)),
+          map((fichas) => ({ fichas, mensaje: fichas.length ? '' : 'No se encontraron fichas' })),
+          startWith({ fichas: [], mensaje: 'Buscando fichas…' }),
+          catchError(() => of({ fichas: [], mensaje: 'Error al buscar fichas. Vuelve a intentarlo.' })),
+        );
+      }),
+    ),
+    { initialValue: { fichas: [], mensaje: '' } },
   );
+
+  readonly fichaActual = computed(() => {
+    const valor = this.fichaBusqueda();
+    return typeof valor === 'string' ? this.fichaInicial() : valor;
+  });
+  readonly sinFicha = computed(() => !this.atencionModel().ficha_Id);
   readonly fichaFijada = computed(() => !!this.data()?.atencion?.ficha_Id);
   readonly fichaNombreSeleccionada = computed(() => {
     const ficha = this.fichaActual();
@@ -281,6 +350,7 @@ export default class AtencionForm {
   }) as any;
 
   readonly isFormInvalid = computed(() => !this.atencionForm().valid() ||
+    !!this.errorInsumos() ||
     this.atencionModel().recetas?.some((item) => this.entregaInvalida(item)) === true);
 
   entregaInvalida(item: IRecetaAplicada): boolean {
@@ -352,6 +422,11 @@ export default class AtencionForm {
   });
 
   constructor() {
+    this.fichaSearchControl.valueChanges.pipe(takeUntilDestroyed()).subscribe((valor) => {
+      const ficha_Id = typeof valor === 'string' ? '' : valor._id ?? '';
+      this.atencionModel.update((model) => model.ficha_Id === ficha_Id ? model : { ...model, ficha_Id });
+    });
+
     effect(() => {
       const atencion = this.data()?.atencion;
       if (atencion) {
@@ -817,13 +892,7 @@ export default class AtencionForm {
   }
 
   agregarInsumoItem(): void {
-    const primero = this.insumosCatalogo()[0];
-    const nuevo: IInsumoUtilizado = {
-      insumo_Id: primero?._id || '',
-      nombre: primero?.nombre || '',
-      cantidad: 1,
-      costoUnitario: this.toPositive(primero?.precio, 0),
-    };
+    const nuevo: IInsumoUtilizado = { cantidad: 1, costoUnitario: 0 };
     this.atencionModel.update((model) => ({
       ...model,
       insumos: [...(model.insumos ?? []), nuevo],
@@ -836,9 +905,10 @@ export default class AtencionForm {
       const insumos = [...(model.insumos ?? [])];
       insumos[index] = {
         ...insumos[index],
-        insumo_Id: insumoId,
-        nombre: seleccion?.nombre || '',
-        costoUnitario: this.toPositive(seleccion?.precio, 0),
+        insumo_Id: undefined,
+        articuloInventario_Id: seleccion?._id,
+        nombre: seleccion?.nombreProducto || '',
+        costoUnitario: seleccion?.precioVenta ?? 0,
       };
       return { ...model, insumos };
     });
@@ -864,7 +934,7 @@ export default class AtencionForm {
       const insumos = [...(model.insumos ?? [])];
       const actual = insumos[index] ?? {};
       const cantidad =
-        campo === 'cantidad' ? this.toPositiveOrDefault(valor, 1) : (actual.cantidad ?? 1);
+        campo === 'cantidad' ? this.toPositive(valor, 0) : (actual.cantidad ?? 1);
       const costoUnitario =
         campo === 'costoUnitario' ? this.toPositive(valor, 0) : (actual.costoUnitario ?? 0);
       insumos[index] = { ...actual, cantidad, costoUnitario };

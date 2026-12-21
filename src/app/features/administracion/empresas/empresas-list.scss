@@ -1,3 +1,11 @@
 :host {
   display: block;
 }
+
+.opciones-cell {
+  white-space: nowrap;
+}
+
+.vaciar-datos:not(:disabled) {
+  color: var(--mat-sys-error);
+}

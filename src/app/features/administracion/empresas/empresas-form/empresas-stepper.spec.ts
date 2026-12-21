@@ -144,6 +144,8 @@ describe('EmpresasForm - copia selectiva de tablas en edición', () => {
     tiposCatalogoClinico: false,
     catalogosClinicos: false,
     tiposCobro: false,
+    vacunas: false,
+    esquemasVacunas: false,
   };
   const empresaMock: Empresa = {
     _id: '69dda91034ad6e002d043b60',
@@ -214,7 +216,7 @@ describe('EmpresasForm - copia selectiva de tablas en edición', () => {
     const checkboxes = fixture.debugElement.queryAll(By.directive(MatCheckbox));
 
     expect(obtenerEstadoTablasEmpresaMock).toHaveBeenCalledWith(empresaMock._id);
-    expect(checkboxes.length).toBe(12);
+    expect(checkboxes.length).toBe(component.opcionesTablasClonables.length);
 
     const especiesIdx = component.opcionesTablasClonables.findIndex((t) => t.key === 'especies');
     const medicamentosIdx = component.opcionesTablasClonables.findIndex(
@@ -229,6 +231,7 @@ describe('EmpresasForm - copia selectiva de tablas en edición', () => {
 
   it('selecciona dependencias requeridas y envía únicamente las tablas nuevas marcadas al guardar', async () => {
     component.onToggleTablaClonable('catalogosClinicos', true);
+    component.onToggleTablaClonable('tiposCobro', true);
     component.onToggleTablaClonable('medicamentos', true);
     fixture.detectChanges();
 
@@ -243,6 +246,19 @@ describe('EmpresasForm - copia selectiva de tablas en edición', () => {
       'medicamentos',
       'tiposCatalogoClinico',
       'catalogosClinicos',
+      'tiposCobro',
     ]);
+  });
+
+  it('no reenvía tipos ya cargados al copiar el catálogo clínico', async () => {
+    component.estadoTablasEmpresa.set({
+      ...estadoInicial,
+      tiposCatalogoClinico: true,
+      tiposCobro: true,
+    });
+    component.onToggleTablaClonable('catalogosClinicos', true);
+    await component.grabaEmpresa();
+    const payloadEnviado = agregarModificarEmpresaMock.mock.calls[0][0] as Empresa;
+    expect(payloadEnviado.tablasACopiar).toEqual(['catalogosClinicos']);
   });
 });

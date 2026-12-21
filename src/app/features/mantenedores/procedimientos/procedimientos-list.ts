@@ -1,9 +1,7 @@
 import {
   AfterViewInit,
   Component,
-  OnInit,
   ViewChild,
-  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -14,9 +12,10 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatPaginator, MatPaginatorIntl, MatPaginatorModule } from '@angular/material/paginator';
+import { crearTablaPaginada } from '@shared/ui/tabla-paginada';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { combineLatest, map, switchAll } from 'rxjs';
 
@@ -47,7 +46,7 @@ import { ProcedimientosService } from './procedimientos.service';
     TituloComponente,
   ],
 })
-export default class ProcedimientosList implements OnInit, AfterViewInit {
+export default class ProcedimientosList implements AfterViewInit {
   readonly #storage = inject(StorageService);
   readonly #procedimientosService = inject(ProcedimientosService);
   readonly notificacion = inject(NotificacioAlertnService);
@@ -71,26 +70,19 @@ export default class ProcedimientosList implements OnInit, AfterViewInit {
     ),
     { initialValue: [] as IProcedimiento[] },
   );
-  readonly dataSource = computed(
-    () => new MatTableDataSource<IProcedimiento>(this.procedimientosSignal()),
-  );
+  readonly dataSource = crearTablaPaginada<IProcedimiento>(this.procedimientosSignal);
 
-  private readonly matPaginatorIntl = inject(MatPaginatorIntl);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
-  ngOnInit(): void {
-    this.matPaginatorIntl.itemsPerPageLabel = 'Registros por Página';
-  }
-
   ngAfterViewInit(): void {
-    this.dataSource().paginator = this.paginator;
-    this.dataSource().sort = this.sort;
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
   }
 
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
-    const dataSource = this.dataSource();
+    const dataSource = this.dataSource;
     dataSource.filter = filterValue.trim().toLowerCase();
     if (dataSource.paginator) {
       dataSource.paginator.firstPage();

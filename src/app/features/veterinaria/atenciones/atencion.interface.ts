@@ -11,6 +11,7 @@ export interface IVacunaAplicada {
 }
 
 export interface IInsumoUtilizado {
+  articuloInventario_Id?: string;
   insumo_Id?: string;
   nombre?: string;
   cantidad?: number;

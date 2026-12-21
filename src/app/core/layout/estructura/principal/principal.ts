@@ -6,10 +6,12 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Progreso } from '@core/guards/progreso';
 import Cabecera from '@core/layout/estructura/cabecera/cabecera';
 import CustomSidenavComponent from '@core/layout/estructura/custom-sidenav/custom-sidenav';
+import { paginadorEnEspanol } from '@shared/ui/paginador';
 
 @Component({
   selector: 'app-layout',
   standalone: true,
+  providers: [paginadorEnEspanol],
   imports: [
     Cabecera,
     MatSidenavModule,

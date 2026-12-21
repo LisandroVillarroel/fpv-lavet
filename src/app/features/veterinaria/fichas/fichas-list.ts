@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ViewChild, effect, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ViewChild, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,7 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -21,6 +21,7 @@ import { FichasService } from './fichas.service';
 import FichaForm from './ficha-form';
 import AtencionForm from '@features/veterinaria/atenciones/atencion-form';
 import { TituloComponente } from '@shared/ui/tituloComponente';
+import { crearTablaPaginada } from '@shared/ui/tabla-paginada';
 
 @Component({
   selector: 'app-fichas-list',
@@ -71,16 +72,10 @@ export default class FichasList implements AfterViewInit {
     { initialValue: [] as IFicha[] },
   );
 
-  readonly dataSource = new MatTableDataSource<IFicha>(this.fichasSi());
+  readonly dataSource = crearTablaPaginada(this.fichasSi);
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
-
-  constructor() {
-    effect(() => {
-      this.dataSource.data = this.fichasSi();
-    });
-  }
 
   ngAfterViewInit(): void {
     this.dataSource.paginator = this.paginator;

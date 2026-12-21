@@ -2,6 +2,13 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.0.4.
 
+## Project documentation
+
+Factory/process documentation is now centralized in:
+
+- `docs/fabrica/`
+- `docs/fabrica/guias/INDICE-DOCUMENTOS.md`
+
 ## Development server
 
 To start a local development server, run:

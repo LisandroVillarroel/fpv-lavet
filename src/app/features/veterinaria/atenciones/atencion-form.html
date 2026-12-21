@@ -27,23 +27,36 @@
           } @else {
             <mat-form-field>
               <mat-label class="labelI">Ficha</mat-label>
-              <mat-select
-                [formField]="atencionForm.ficha_Id"
-                placeholder="Ficha"
-                title="Ficha"
-                aria-label="Seleccionar ficha"
-              >
-                @for (ficha of fichas(); track ficha._id) {
-                  <mat-option [value]="ficha._id">
-                    {{ ficha.nombre }}
+              <mat-icon matPrefix>search</mat-icon>
+              <input
+                matInput
+                required
+                [formControl]="fichaSearchControl"
+                [matAutocomplete]="fichaAuto"
+                maxlength="100"
+                placeholder="Mascota, tutor o RUT del tutor"
+                aria-label="Buscar ficha por mascota, tutor o RUT del tutor"
+              />
+              <mat-autocomplete #fichaAuto="matAutocomplete" [displayWith]="mostrarFicha">
+                @for (ficha of resultadoFichas().fichas; track ficha._id) {
+                  <mat-option [value]="ficha">
+                    <strong class="ficha-mascota">{{ ficha.nombre }}</strong>
+                    <span class="ficha-tutor">
+                      {{ ficha.tutorNombre }}
+                      @if (ficha.tutorRut) {
+                        {{ ficha.tutorNombre ? ' · ' : '' }}{{ formatRut(ficha.tutorRut) }}
+                      }
+                    </span>
                   </mat-option>
                 }
-              </mat-select>
-              @if (atencionForm.ficha_Id().touched() && !atencionForm.ficha_Id().valid()) {
-                @for (error of atencionForm.ficha_Id().errors(); track error) {
-                  <mat-error>{{ error.message }}</mat-error>
+                @if (resultadoFichas().mensaje) {
+                  <mat-option disabled>{{ resultadoFichas().mensaje }}</mat-option>
                 }
+              </mat-autocomplete>
+              @if (sinFicha()) {
+                <mat-hint>Escribe al menos 3 caracteres</mat-hint>
               }
+              <mat-error>Selecciona una ficha de la lista</mat-error>
             </mat-form-field>
           }
 
@@ -76,6 +89,7 @@
           <mat-form-field>
             <mat-label class="labelI">Tipo de Atención</mat-label>
             <mat-select
+              [disabled]="sinFicha()"
               [ngModel]="tipoAtencionSeleccionadaId()"
               (ngModelChange)="seleccionarTipoAtencion($event)"
               name="tipoAtencionCatalogo"
@@ -95,23 +109,23 @@
           </mat-form-field>
 
           <mat-form-field>
-            <mat-label>Tarifa base</mat-label>
-            <input matInput readonly [value]="atencionModel().tarifaBase ?? 0 | currency: 'CLP' : 'symbol-narrow' : '1.0-0'" />
+            <mat-label>{{ etiquetaTarifa() }}</mat-label>
+            <input matInput readonly [disabled]="sinFicha()" [value]="atencionModel().tarifaBase ?? 0 | currency: 'CLP' : 'symbol-narrow' : '1.0-0'" />
           </mat-form-field>
           <mat-form-field class="total-field">
-            <mat-label class="labelI">Valor Total</mat-label>
+            <mat-label class="labelI">Total de la atención</mat-label>
             <input
               matInput
               [value]="resumenCobroCalculado().total | currency: 'CLP' : 'symbol-narrow' : '1.0-0'"
-              placeholder="Valor Total"
-              title="Valor Total"
-              aria-label="Valor total de la atención"
+              title="Total de la atención"
+              [disabled]="sinFicha()"
               readonly
             />
           </mat-form-field>
         </section>
       </mat-expansion-panel>
 
+      <fieldset class="detalle-atencion" [disabled]="sinFicha()" [attr.inert]="sinFicha() ? '' : null">
       <mat-expansion-panel class="atencion-panel" expanded>
         <mat-expansion-panel-header>
           <mat-panel-title>Registro clínico</mat-panel-title>
@@ -151,21 +165,16 @@
                         {{ motivo.nombre }}
                       </mat-option>
                     }
-                  } @else if (motivoSearchControl.value && motivoSearchControl.value.length > 0) {
-                    <mat-option disabled class="no-results-option">
-                      <div class="no-results-content">
-                        <span>No hay coincidencias para "{{ motivoSearchControl.value }}"</span>
-                      </div>
-                    </mat-option>
-                    <button
-                      mat-menu-item
-                      type="button"
-                      (click)="openMotivosDialog()"
-                      class="create-button-item"
+                  } @else if (motivoSearchControl.value?.trim()) {
+                    <mat-option
+                      class="catalogo-crear"
+                      [value]="motivoSearchControl.value"
+                      (onSelectionChange)="$event.isUserInput && openMotivosDialog()"
                     >
                       <mat-icon>add</mat-icon>
-                      Crear nuevo
-                    </button>
+                      <span class="catalogo-accion">Crear motivo</span>
+                      <span class="catalogo-detalle">Sin coincidencias para «{{ motivoSearchControl.value }}»</span>
+                    </mat-option>
                   } @else {
                     <mat-option disabled>Escribe para buscar</mat-option>
                   }
@@ -211,21 +220,16 @@
                         {{ diagnostico.nombre }}
                       </mat-option>
                     }
-                  } @else if (diagnosticoSearchControl.value && diagnosticoSearchControl.value.length > 0) {
-                    <mat-option disabled class="no-results-option">
-                      <div class="no-results-content">
-                        <span>No hay coincidencias para "{{ diagnosticoSearchControl.value }}"</span>
-                      </div>
-                    </mat-option>
-                    <button
-                      mat-menu-item
-                      type="button"
-                      (click)="openDiagnosticosDialog()"
-                      class="create-button-item"
+                  } @else if (diagnosticoSearchControl.value?.trim()) {
+                    <mat-option
+                      class="catalogo-crear"
+                      [value]="diagnosticoSearchControl.value"
+                      (onSelectionChange)="$event.isUserInput && openDiagnosticosDialog()"
                     >
                       <mat-icon>add</mat-icon>
-                      Crear nuevo
-                    </button>
+                      <span class="catalogo-accion">Crear diagnóstico</span>
+                      <span class="catalogo-detalle">Sin coincidencias para «{{ diagnosticoSearchControl.value }}»</span>
+                    </mat-option>
                   } @else {
                     <mat-option disabled>Escribe para buscar</mat-option>
                   }
@@ -386,6 +390,7 @@
                 type="button"
                 (click)="$event.stopPropagation(); agregarInsumoItem()"
                 aria-label="Agregar insumo"
+                [disabled]="!insumosCatalogo().length"
                 title="Agregar insumo"
               >
                 <mat-icon>add</mat-icon>
@@ -395,21 +400,30 @@
           <mat-panel-description>Materiales utilizados y sus costos</mat-panel-description>
         </mat-expansion-panel-header>
 
-        @if (!atencionModel().insumos?.length) {
+        @if (!insumosCatalogo().length) {
+          <p class="items-empty">No hay artículos con stock. Registra una entrada en Inventario.</p>
+        } @else if (!atencionModel().insumos?.length) {
           <p class="items-empty">Sin insumos agregados.</p>
+        }
+        @if (errorInsumos()) {
+          <mat-error role="alert">{{ errorInsumos() }}</mat-error>
         }
         @for (item of atencionModel().insumos ?? []; track $index; let i = $index) {
           <div class="items-grid">
             <mat-form-field
               ><mat-label>Insumo</mat-label
               ><mat-select
-                [value]="item.insumo_Id"
+                [value]="item.articuloInventario_Id || item.insumo_Id"
                 (selectionChange)="seleccionarInsumo(i, $event.value)"
                 aria-label="Seleccionar insumo"
-                ><mat-option value="">Seleccionar insumo</mat-option>
+                placeholder="Seleccionar insumo"
+                >
+                @if (item.insumo_Id) {
+                  <mat-option [value]="item.insumo_Id" disabled>{{ item.nombre }} (histórico)</mat-option>
+                }
                 @for (insumo of insumosCatalogo(); track insumo._id) {
                   <mat-option [value]="insumo._id"
-                    >{{ insumo.nombre }} - {{ insumo.precio ?? 0 | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</mat-option
+                    >{{ insumo.nombreProducto }} · Stock: {{ insumo.disponible }} · {{ insumo.precioVenta | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</mat-option
                   >
                 }
               </mat-select></mat-form-field
@@ -422,17 +436,17 @@
                 placeholder="Cantidad"
                 type="number"
                 [value]="item.cantidad ?? 1"
+                [readonly]="!!item.insumo_Id"
                 (input)="actualizarInsumoNumero(i, 'cantidad', $any($event.target).value)"
             /></mat-form-field>
             <mat-form-field
-              ><mat-label>Costo unitario</mat-label
+              ><mat-label>Precio unitario</mat-label
               ><input
                 matInput
-                title="Costo unitario"
-                placeholder="Costo unitario"
+                title="Precio unitario"
+                readonly
                 type="number"
                 [value]="item.costoUnitario ?? 0"
-                (input)="actualizarInsumoNumero(i, 'costoUnitario', $any($event.target).value)"
             /></mat-form-field>
             <strong>Costo total: {{ subtotalInsumo(item) | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</strong>
             <button
@@ -858,6 +872,7 @@
         }
       </mat-expansion-panel>
 
+      </fieldset>
     </mat-accordion>
     <p class="resumen-atencion">
       Total de la atención

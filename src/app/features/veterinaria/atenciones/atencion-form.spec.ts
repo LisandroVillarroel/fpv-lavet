@@ -4,10 +4,13 @@ import { LOCALE_ID } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
+import { By } from '@angular/platform-browser';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import AtencionForm from './atencion-form';
 import { AtencionesService } from './atenciones.service';
 import { firstValueFrom } from 'rxjs';
+import { vi } from 'vitest';
 
 describe('AtencionForm', () => {
   beforeEach(() => {
@@ -24,6 +27,88 @@ describe('AtencionForm', () => {
     });
   });
 
+  it('busca al escribir y habilita la atención solo mientras haya una ficha seleccionada', async () => {
+    const fixture = TestBed.createComponent(AtencionForm);
+    const form = fixture.componentInstance;
+    const http = TestBed.inject(HttpTestingController);
+    const url = '/ficha/empresa/empresa';
+    fixture.detectChanges();
+    const input = fixture.debugElement.query(By.css('input[aria-label^="Buscar ficha"]'));
+    const trigger = input.injector.get(MatAutocompleteTrigger);
+    const detalle: HTMLFieldSetElement = fixture.nativeElement.querySelector('fieldset.detalle-atencion');
+    const buscar = (texto: string) => {
+      input.nativeElement.focus();
+      input.nativeElement.value = texto;
+      input.nativeElement.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      buscar('lu');
+      vi.advanceTimersByTime(300);
+      http.expectNone(req => req.url.endsWith(url));
+      expect(trigger.panelOpen).toBe(false);
+      buscar('lun');
+      vi.advanceTimersByTime(249);
+      http.expectNone(req => req.url.endsWith(url));
+      buscar('José Díaz');
+      vi.advanceTimersByTime(250);
+      const anterior = http.expectOne(req => req.params.get('buscar') === 'José Díaz');
+      buscar('12345678K');
+      expect(anterior.cancelled).toBe(true);
+      vi.advanceTimersByTime(250);
+      http.expectOne(req => req.url.endsWith(url) && req.params.get('buscar') === '12345678K').flush({
+        data: [
+          { _id: '1', nombre: 'Luna', tutor_Id: { _id: 'a', nombres: 'José', apellidoPaterno: 'Díaz', rutUsuario: '12.345.678-K' } },
+        ],
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(detalle.disabled).toBe(true);
+    expect(form.atencionModel().ficha_Id).toBe('');
+    const panel: HTMLElement = trigger.autocomplete.panel.nativeElement;
+    const opcion = panel.querySelector<HTMLElement>('[role="option"]');
+    expect(opcion?.textContent).toContain('José Díaz');
+    expect(opcion?.textContent).toContain('12.345.678-K');
+    opcion?.click();
+    fixture.detectChanges();
+    expect(detalle.disabled).toBe(false);
+    expect(form.atencionModel().ficha_Id).toBe('1');
+    expect(form.tutorFichaSeleccionada()).toBe('José Díaz');
+    buscar('');
+    expect(detalle.disabled).toBe(true);
+    expect(form.atencionModel().ficha_Id).toBe('');
+    expect(form.isFormInvalid()).toBe(true);
+  });
+
+  for (const campo of ['motivo', 'diagnóstico']) {
+    it(`permite crear un ${campo} desde la lista sin coincidencias`, async () => {
+      const fixture = TestBed.createComponent(AtencionForm);
+      const form = fixture.componentInstance;
+      const aperturas: string[] = [];
+      form.atencionModel.update(model => ({ ...model, ficha_Id: '1' }));
+      form.openMotivosDialog = () => aperturas.push('motivo');
+      form.openDiagnosticosDialog = () => aperturas.push('diagnóstico');
+      fixture.detectChanges();
+      const input = fixture.debugElement.query(By.css(`input[placeholder$="${campo}"]`));
+      input.nativeElement.focus();
+      input.nativeElement.value = 'prueba';
+      input.nativeElement.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const trigger = input.injector.get(MatAutocompleteTrigger);
+      expect(trigger.panelOpen).toBe(true);
+      const panel: HTMLElement = trigger.autocomplete.panel.nativeElement;
+      const opcion = panel.querySelector<HTMLElement>('[role="option"]');
+      expect(opcion?.textContent).toContain(`Crear ${campo}`);
+      opcion?.click();
+      expect(aperturas).toEqual([campo]);
+    });
+  }
+
   it('reemplaza la tarifa base al cambiar el tipo y suma una sola vez cada apartado', () => {
     const fixture = TestBed.createComponent(AtencionForm);
     const form = fixture.componentInstance;
@@ -38,13 +123,18 @@ describe('AtencionForm', () => {
       procedimientos: [{ subtotal: 4000 }], recetas: [{ subtotal: 3000 }],
       cobros: [{ cantidad: 1, precioUnitario: 2000, descuento: 500 }],
     }));
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.textContent).toContain('Valor del tipo de atención');
     form.seleccionarTipoAtencion('consulta');
     expect(form.resumenCobroCalculado().total).toBe(38500);
     fixture.detectChanges();
-    const host: HTMLElement = fixture.nativeElement;
+    expect(host.textContent).toContain('Valor de consulta');
     expect(host.querySelector('.resumen-atencion')?.textContent).toMatch(/Total de la atención\s*\$\s*38\.500/);
     expect(host.querySelector('input[title="Pagado"], input[title="Descuento"]')).toBeNull();
     form.seleccionarTipoAtencion('control');
+    fixture.detectChanges();
+    expect(host.textContent).toContain('Valor de control');
     expect(form.resumenCobroCalculado().total).toBe(23500);
   });
 
@@ -83,23 +173,25 @@ describe('AtencionForm', () => {
     expect(host.textContent).toMatch(/Cargos adicionales · Total:\s*\$\s*25\.500/);
   });
 
-  it('muestra solo insumos tanto con tipo poblado como con tipo por ID', () => {
+  it('usa el precio de venta y valida el stock sumando las filas del mismo artículo', () => {
     const form = TestBed.createComponent(AtencionForm).componentInstance;
     const http = TestBed.inject(HttpTestingController);
-    const insumo = { _id: 'i', codigo: 'INSUMO', nombre: 'Insumo' };
-    const motivo = { _id: 'm', codigo: 'MOTIVO_CONSULTA', nombre: 'Motivo' };
-    http.expectOne((req) => req.url.endsWith('/catalogo-clinico')).flush({
+    http.expectOne((req) => req.url.endsWith('/inventario/articulos')).flush({
       data: [
-        { nombre: 'Catéter', tipoCatalogoClinico_Id: insumo },
-        { nombre: 'Gasa', tipoCatalogoClinico_Id: insumo._id },
-        { nombre: 'Consulta preventiva', tipoCatalogoClinico_Id: motivo },
+        { _id: 'a', nombreProducto: 'Gasa', cantidad: 2, estado: 'Activo', precioVenta: 500, costoUnitario: 100 },
+        { _id: 'b', nombreProducto: 'Catéter', cantidad: 0, estado: 'Activo' },
       ],
     });
-    expect(form.insumosCatalogo()).toEqual([]);
-    http.expectOne((req) => req.url.endsWith('/tipo-catalogo-clinico')).flush({
-      data: [insumo, motivo],
-    });
-    expect(form.insumosCatalogo().map((item) => item.nombre)).toEqual(['Catéter', 'Gasa']);
+    expect(form.insumosCatalogo().map(item => item.nombreProducto)).toEqual(['Gasa']);
+    form.agregarInsumoItem();
+    expect(form.errorInsumos()).toContain('Selecciona');
+    form.seleccionarInsumo(0, 'a');
+    form.actualizarInsumoNumero(0, 'cantidad', '2');
+    expect(form.totalInsumos()).toBe(1000);
+    expect(form.errorInsumos()).toBe('');
+    form.agregarInsumoItem();
+    form.seleccionarInsumo(1, 'a');
+    expect(form.errorInsumos()).toContain('Stock insuficiente');
   });
 
   it('actualiza el costo de cada insumo y su total en pesos al editar la cantidad', () => {
@@ -127,6 +219,7 @@ describe('AtencionForm', () => {
     const form = fixture.componentInstance;
     form.atencionModel.update((model) => ({
       ...model,
+      ficha_Id: '1',
       procedimientos: [
         { cantidad: 1, precioUnitario: 18000, subtotal: 18000 },
         { cantidad: 1, precioUnitario: 38000, subtotal: 38000 },
@@ -155,6 +248,7 @@ describe('AtencionForm', () => {
   it('conserva la receta y cobra únicamente la entrega confirmada', () => {
     const fixture = TestBed.createComponent(AtencionForm);
     const form = fixture.componentInstance;
+    form.atencionModel.update(model => ({ ...model, ficha_Id: '1' }));
     form.agregarRecetaItem();
     form.actualizarRecetaTexto(0, 'dosis', 'Indicación de prueba');
     form.actualizarRecetaNumero(0, 'cantidad', '10');

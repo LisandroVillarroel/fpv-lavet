@@ -1,9 +1,7 @@
 import {
   AfterViewInit,
   Component,
-  OnInit,
   ViewChild,
-  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -14,9 +12,10 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatPaginator, MatPaginatorIntl, MatPaginatorModule } from '@angular/material/paginator';
+import { crearTablaPaginada } from '@shared/ui/tabla-paginada';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { combineLatest, map, switchAll } from 'rxjs';
 
@@ -45,7 +44,7 @@ import { TipoVeterinarioService } from './tipo-veterinario.service';
       <div class="tabla-mantenedor">
         <table
           mat-table
-          [dataSource]="dataSource()"
+          [dataSource]="dataSource"
           multiTemplateDataRows
           matSort
           class="tabla-cabecera"
@@ -117,7 +116,7 @@ import { TipoVeterinarioService } from './tipo-veterinario.service';
     TituloComponente,
   ],
 })
-export default class TipoVeterinariosList implements OnInit, AfterViewInit {
+export default class TipoVeterinariosList implements AfterViewInit {
   readonly #storage = inject(StorageService);
   readonly #tipoVeterinarioService = inject(TipoVeterinarioService);
   readonly notificacion = inject(NotificacioAlertnService);
@@ -134,26 +133,19 @@ export default class TipoVeterinariosList implements OnInit, AfterViewInit {
     ),
     { initialValue: [] as ITipoVeterinario[] },
   );
-  readonly dataSource = computed(
-    () => new MatTableDataSource<ITipoVeterinario>(this.tiposVeterinarioSignal()),
-  );
+  readonly dataSource = crearTablaPaginada<ITipoVeterinario>(this.tiposVeterinarioSignal);
 
-  private readonly matPaginatorIntl = inject(MatPaginatorIntl);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
-  ngOnInit(): void {
-    this.matPaginatorIntl.itemsPerPageLabel = 'Registros por Página';
-  }
-
   ngAfterViewInit(): void {
-    this.dataSource().paginator = this.paginator;
-    this.dataSource().sort = this.sort;
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
   }
 
   applyFilter(event: Event): void {
     const filterValue = (event.target as HTMLInputElement).value;
-    const dataSource = this.dataSource();
+    const dataSource = this.dataSource;
     dataSource.filter = filterValue.trim().toLowerCase();
     if (dataSource.paginator) {
       dataSource.paginator.firstPage();

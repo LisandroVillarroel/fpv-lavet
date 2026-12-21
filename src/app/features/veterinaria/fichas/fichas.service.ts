@@ -20,6 +20,7 @@ type ReferenciaConNombre =
       id?: string;
       nombre?: string;
       nombres?: string;
+      rutUsuario?: string;
       apellidoPaterno?: string;
       apellidoMaterno?: string;
     };
@@ -80,11 +81,25 @@ export class FichasService {
       ...ficha,
       tutor_Id: this.normalizeId(tutor),
       tutorNombre: ficha.tutorNombre?.trim() || this.getTutorNombre(tutor),
+      tutorRut: ficha.tutorRut?.trim() || (typeof tutor !== 'string' ? tutor?.rutUsuario?.trim() : undefined),
       especie_Id: this.normalizeId(especie),
       especieNombre: ficha.especieNombre?.trim() || this.getNombre(especie),
       raza_Id: this.normalizeId(raza),
       razaNombre: ficha.razaNombre?.trim() || this.getNombre(raza),
     };
+  }
+
+  buscarPorEmpresa(empresaId: string, buscar: string): Observable<IFicha[]> {
+    return this.http.get<FichaResponse>(`${this.baseUrl}/empresa/${empresaId}`, {
+      params: { buscar },
+    }).pipe(
+      map((resp) => {
+        if (resp.error || !Array.isArray(resp.data)) {
+          throw new Error(resp.mensaje || 'No se pudieron buscar las fichas');
+        }
+        return resp.data.map((ficha) => this.normalizeFicha(ficha));
+      }),
+    );
   }
 
   obtenerPorEmpresa(empresaId: string): Observable<IFicha[]> {

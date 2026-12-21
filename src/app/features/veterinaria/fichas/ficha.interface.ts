@@ -2,6 +2,7 @@ export interface IFicha {
   _id?: string;
   tutor_Id: string;
   tutorNombre?: string;
+  tutorRut?: string;
   empresa_Id: string;
   nombre: string;
   especie_Id: string;

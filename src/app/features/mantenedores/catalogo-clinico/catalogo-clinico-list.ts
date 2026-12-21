@@ -2,7 +2,6 @@ import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
   Component,
-  OnInit,
   ViewChild,
   computed,
   effect,
@@ -16,7 +15,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatPaginator, MatPaginatorIntl, MatPaginatorModule } from '@angular/material/paginator';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -53,7 +52,7 @@ import { CatalogoClinicoConsultarPopupComponent } from './catalogo-clinico-consu
     TituloComponente,
   ],
 })
-export default class CatalogoClinicoList implements OnInit, AfterViewInit {
+export default class CatalogoClinicoList implements AfterViewInit {
   readonly #storage = inject(StorageService);
   readonly #catalogoClinicoService = inject(CatalogoClinicoService);
   readonly #tipoCatalogoService = inject(TipoCatalogoClinicoService);
@@ -107,16 +106,11 @@ export default class CatalogoClinicoList implements OnInit, AfterViewInit {
     this.dataSource.data = this.catalogosEnriquecidos();
   });
 
-  private readonly matPaginatorIntl = inject(MatPaginatorIntl);
   readonly dialog = inject(MatDialog);
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild('myPaginator') myPaginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
-
-  ngOnInit(): void {
-    this.matPaginatorIntl.itemsPerPageLabel = 'Registros por Página';
-  }
 
   ngAfterViewInit(): void {
     this.dataSource.paginator = this.paginator;

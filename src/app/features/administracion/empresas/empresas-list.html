@@ -11,7 +11,7 @@
   <div class="tabla-mantenedor">
     <table
       mat-table
-      [dataSource]="dataSource()"
+      [dataSource]="dataSource"
       multiTemplateDataRows
       matSort
       class="tabla-cabecera"
@@ -69,7 +69,19 @@
           <button matTooltip="Consultar" mat-icon-button class="tabla" (click)="consultar(row)">
             <mat-icon>search</mat-icon>
           </button>
-          <button matTooltip="Eliminar" mat-icon-button class="tabla" (click)="eliminar(row)">
+          @if (puedeVaciar(row)) {
+            <button
+              matTooltip="Vaciar datos y conservar empresa, menú y usuarios"
+              aria-label="Vaciar datos de la empresa"
+              mat-icon-button
+              class="tabla vaciar-datos"
+              [disabled]="vaciando()"
+              (click)="vaciarDatos(row)"
+            >
+              <mat-icon>delete_sweep</mat-icon>
+            </button>
+          }
+          <button matTooltip="Eliminar empresa" mat-icon-button class="tabla" [disabled]="vaciando()" (click)="eliminar(row)">
             <mat-icon>delete</mat-icon>
           </button>
         </td>
