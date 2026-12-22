@@ -270,7 +270,12 @@
                 type="button"
                 (click)="$event.stopPropagation(); agregarVacunaItem()"
                 aria-label="Agregar vacuna"
-                title="Agregar vacuna"
+                [matTooltip]="!vacunasCatalogo().length
+                  ? uiMessages.noVacunas
+                  : uiMessages.agregarVacuna"
+                [title]="!vacunasCatalogo().length
+                  ? uiMessages.noVacunas
+                  : uiMessages.agregarVacuna"
               >
                 <mat-icon>add</mat-icon>
               </button>
@@ -279,7 +284,12 @@
           <mat-panel-description>Aplicación y próxima dosis</mat-panel-description>
         </mat-expansion-panel-header>
 
-        @if (!atencionModel().vacunas?.length) {
+        @if (!vacunasCatalogo().length) {
+          <p class="items-empty items-empty-hint">
+            <mat-icon>info</mat-icon>
+            <span>{{ uiMessages.noVacunas }}</span>
+          </p>
+        } @else if (!atencionModel().vacunas?.length) {
           <p class="items-empty">Sin vacunas agregadas.</p>
         }
         @for (item of atencionModel().vacunas ?? []; track $index; let i = $index) {
@@ -390,8 +400,12 @@
                 type="button"
                 (click)="$event.stopPropagation(); agregarInsumoItem()"
                 aria-label="Agregar insumo"
-                [disabled]="!insumosCatalogo().length"
-                title="Agregar insumo"
+                [matTooltip]="!insumosCatalogo().length
+                  ? mensajeInsumosSinStock()
+                  : uiMessages.agregarInsumo"
+                [title]="!insumosCatalogo().length
+                  ? mensajeInsumosSinStock()
+                  : uiMessages.agregarInsumo"
               >
                 <mat-icon>add</mat-icon>
               </button>
@@ -401,7 +415,10 @@
         </mat-expansion-panel-header>
 
         @if (!insumosCatalogo().length) {
-          <p class="items-empty">No hay artículos con stock. Registra una entrada en Inventario.</p>
+          <p class="items-empty items-empty-hint">
+            <mat-icon>info</mat-icon>
+            <span>{{ mensajeInsumosSinStock() }}</span>
+          </p>
         } @else if (!atencionModel().insumos?.length) {
           <p class="items-empty">Sin insumos agregados.</p>
         }
@@ -470,10 +487,16 @@
             @if (examenesPanel.expanded) {
               <button
                 mat-icon-button
+                class="panel-add-button"
                 type="button"
                 (click)="$event.stopPropagation(); agregarExamenItem()"
                 aria-label="Agregar examen"
-                title="Agregar examen"
+                [matTooltip]="!examenesCatalogo().length
+                  ? uiMessages.noExamenes
+                  : uiMessages.agregarExamen"
+                [title]="!examenesCatalogo().length
+                  ? uiMessages.noExamenes
+                  : uiMessages.agregarExamen"
               >
                 <mat-icon>add</mat-icon>
               </button>
@@ -481,7 +504,12 @@
           </mat-panel-title>
           <mat-panel-description>Solicitudes y resultados</mat-panel-description>
         </mat-expansion-panel-header>
-        @if (!atencionModel().examenes?.length) {
+        @if (!examenesCatalogo().length) {
+          <p class="items-empty items-empty-hint">
+            <mat-icon>info</mat-icon>
+            <span>{{ uiMessages.noExamenes }}</span>
+          </p>
+        } @else if (!atencionModel().examenes?.length) {
           <p class="items-empty">Sin exámenes agregados.</p>
         }
         @for (item of atencionModel().examenes ?? []; track $index; let i = $index) {
@@ -544,9 +572,13 @@
                 class="panel-add-button"
                 type="button"
                 (click)="$event.stopPropagation(); agregarProcedimientoItem()"
-                matTooltip="Agregar procedimiento"
                 aria-label="Agregar procedimiento"
-                title="Agregar procedimiento"
+                [matTooltip]="!procedimientosCatalogo().length
+                  ? uiMessages.noProcedimientos
+                  : uiMessages.agregarProcedimiento"
+                [title]="!procedimientosCatalogo().length
+                  ? uiMessages.noProcedimientos
+                  : uiMessages.agregarProcedimiento"
               >
                 <mat-icon>add</mat-icon>
               </button>
@@ -555,7 +587,12 @@
           <mat-panel-description>Servicios aplicados en la atención</mat-panel-description>
         </mat-expansion-panel-header>
 
-        @if (!atencionModel().procedimientos?.length) {
+        @if (!procedimientosCatalogo().length) {
+          <p class="items-empty items-empty-hint">
+            <mat-icon>info</mat-icon>
+            <span>{{ uiMessages.noProcedimientos }}</span>
+          </p>
+        } @else if (!atencionModel().procedimientos?.length) {
           <p class="items-empty">Sin procedimientos agregados.</p>
         }
 
@@ -639,9 +676,13 @@
                 class="panel-add-button"
                 type="button"
                 (click)="$event.stopPropagation(); agregarRecetaItem()"
-                matTooltip="Agregar receta"
                 aria-label="Agregar receta"
-                title="Agregar receta"
+                [matTooltip]="!medicamentosCatalogo().length
+                  ? uiMessages.noMedicamentos
+                  : uiMessages.agregarReceta"
+                [title]="!medicamentosCatalogo().length
+                  ? uiMessages.noMedicamentos
+                  : uiMessages.agregarReceta"
               >
                 <mat-icon>add</mat-icon>
               </button>
@@ -650,7 +691,12 @@
           <mat-panel-description>Medicamentos e indicaciones</mat-panel-description>
         </mat-expansion-panel-header>
 
-        @if (!atencionModel().recetas?.length) {
+        @if (!medicamentosCatalogo().length) {
+          <p class="items-empty items-empty-hint">
+            <mat-icon>info</mat-icon>
+            <span>{{ uiMessages.noMedicamentos }}</span>
+          </p>
+        } @else if (!atencionModel().recetas?.length) {
           <p class="items-empty">Sin recetas agregadas.</p>
         }
 
@@ -778,8 +824,12 @@
                 class="panel-add-button"
                 type="button"
                 (click)="$event.stopPropagation(); agregarCobroItem()"
-                [disabled]="!cargosAdicionales().length"
-                matTooltip="Agregar cargo adicional"
+                [matTooltip]="!cargosAdicionales().length
+                  ? uiMessages.noCargosAdicionales
+                  : uiMessages.agregarCargoAdicional"
+                [title]="!cargosAdicionales().length
+                  ? uiMessages.noCargosAdicionales
+                  : uiMessages.agregarCargoAdicional"
                 aria-label="Agregar cargo adicional"
               >
                 <mat-icon>add</mat-icon>
@@ -790,7 +840,14 @@
         </mat-expansion-panel-header>
 
         @if (!atencionModel().cobros?.length) {
-          <p class="items-empty">{{ cargosAdicionales().length ? 'Sin cargos adicionales.' : 'Para agregar extras, registra un tipo de cargo adicional en Mantenedores.' }}</p>
+          @if (cargosAdicionales().length) {
+            <p class="items-empty">{{ uiMessages.sinCargosAdicionales }}</p>
+          } @else {
+            <p class="items-empty items-empty-hint">
+              <mat-icon>info</mat-icon>
+              <span>{{ uiMessages.noCargosAdicionalesDescripcion }}</span>
+            </p>
+          }
         }
 
         @for (item of atencionModel().cobros ?? []; track $index; let i = $index) {
@@ -799,7 +856,7 @@
               <mat-label>Tipo</mat-label>
               <mat-select
                 [value]="item.tipoCobro_Id"
-                (selectionChange)="seleccionarTipoCobro(i, $event.value)"
+                (selectionChange)="seleccionarCargoAdicional(i, $event.value)"
                 aria-label="Seleccionar tipo de cobro"
               >
                 @if (item.tipo && !cargosAdicionalesIds().has(item.tipoCobro_Id ?? '')) {

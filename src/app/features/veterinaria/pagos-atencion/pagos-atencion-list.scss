@@ -1,0 +1,24 @@
+:host {
+  display: block;
+}
+
+.full-width-table {
+  width: 100%;
+}
+
+.costos-detalle {
+  display: grid;
+  gap: 0.1rem;
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+
+.costos-detalle span {
+  font-weight: 600;
+  margin-right: 0.2rem;
+}
+
+.total-pagar-fila {
+  font-weight: 700;
+  margin-top: 0.15rem;
+}

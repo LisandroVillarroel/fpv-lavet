@@ -77,6 +77,7 @@ type ReferenciaTipoAtencion =
 export class AtencionesService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/atencion`;
+  private readonly defaultSaveError = 'No fue posible guardar la atención.';
 
   private normalizeId(value: unknown): string {
     if (!value) {
@@ -196,6 +197,14 @@ export class AtencionesService {
     };
   }
 
+  private unwrapSingleAtencionResponse(resp: AtencionResponse, fallbackError: string): IAtencion {
+    if (resp.error || !resp.data || Array.isArray(resp.data)) {
+      throw new Error(resp.mensaje || fallbackError);
+    }
+
+    return this.normalizeAtencion(resp.data);
+  }
+
   obtenerPorEmpresa(empresaId: string): Observable<IAtencion[]> {
     return this.http
       .get<AtencionResponse | IAtencion[]>(`${this.baseUrl}/empresa/${empresaId}`)
@@ -252,11 +261,7 @@ export class AtencionesService {
     return this.http
       .post<AtencionResponse>(this.baseUrl, atencion)
       .pipe(
-        map((resp) =>
-          resp.data && !Array.isArray(resp.data)
-            ? this.normalizeAtencion(resp.data)
-            : ({} as IAtencion),
-        ),
+        map((resp) => this.unwrapSingleAtencionResponse(resp, this.defaultSaveError)),
       );
   }
 
@@ -264,11 +269,7 @@ export class AtencionesService {
     return this.http
       .put<AtencionResponse>(`${this.baseUrl}/${id}`, atencion)
       .pipe(
-        map((resp) =>
-          resp.data && !Array.isArray(resp.data)
-            ? this.normalizeAtencion(resp.data)
-            : ({} as IAtencion),
-        ),
+        map((resp) => this.unwrapSingleAtencionResponse(resp, this.defaultSaveError)),
       );
   }
 

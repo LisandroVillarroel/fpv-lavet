@@ -2,12 +2,12 @@
   [titulo]="isEditing() ? 'Editar tipo de cargo adicional' : 'Nuevo tipo de cargo adicional'"
 />
 
-<form (ngSubmit)="guardar()" class="formulario-tipo-cobro">
+<form (ngSubmit)="guardar()" class="formulario-cargo-adicional">
   <mat-form-field appearance="outline" class="w-100">
     <mat-label>Nombre</mat-label>
     <input
       matInput
-      [ngModel]="tipoCobroModel().nombre"
+      [ngModel]="cargoAdicionalModel().nombre"
       (ngModelChange)="onNombreChange($event)"
       name="nombre"
       required
@@ -19,7 +19,7 @@
     <mat-label>Descripción</mat-label>
     <textarea
       matInput
-      [ngModel]="tipoCobroModel().descripcion ?? ''"
+      [ngModel]="cargoAdicionalModel().descripcion ?? ''"
       (ngModelChange)="onDescripcionChange($event)"
       name="descripcion"
       rows="3"

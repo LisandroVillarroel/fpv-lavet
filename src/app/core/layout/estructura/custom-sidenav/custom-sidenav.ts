@@ -57,9 +57,7 @@ export default class CustomSidenavComponent {
       .map((item) => ({
         _id: item._id,
         iconoNombre: item.iconoNombre,
-        despliegaNombre: item.route?.split('/').pop() === 'tipo-cobro' &&
-          /^tipos? (de )?cobro$/i.test(item.despliegaNombre ?? '')
-          ? 'Tipos de cargo adicional' : item.despliegaNombre,
+        despliegaNombre: item.despliegaNombre,
         route: item.route,
         tipoPermiso: item.tipoPermiso,
         orden: item.orden,

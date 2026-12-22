@@ -52,8 +52,14 @@ export const routes: Routes = [
         loadComponent: () => import('@features/mantenedores/medicamentos/medicamentos-list'),
       },
       {
+        path: 'mantenedores/cargo-adicional',
+        loadComponent: () =>
+          import('@features/mantenedores/cargos-adicionales/cargos-adicionales-list'),
+      },
+      {
         path: 'mantenedores/tipo-cobro',
-        loadComponent: () => import('@features/mantenedores/tipos-cobro/tipos-cobro-list'),
+        loadComponent: () =>
+          import('@features/mantenedores/cargos-adicionales/cargos-adicionales-list'),
       },
       {
         path: 'mantenedores/vacunas',
@@ -84,6 +90,11 @@ export const routes: Routes = [
         path: 'mantenedores/catalogo-clinico',
         loadComponent: () =>
           import('@features/mantenedores/catalogo-clinico/catalogo-clinico-list'),
+      },
+      {
+        path: 'mantenedores/categoria-producto',
+        loadComponent: () =>
+          import('@features/mantenedores/categoria-producto/categoria-producto-list'),
       },
       {
         path: 'mantenedores/tipos-catalogo-clinico',
@@ -118,6 +129,10 @@ export const routes: Routes = [
       {
         path: 'veterinaria/inventario',
         loadComponent: () => import('@features/veterinaria/inventario/inventario-list'),
+      },
+      {
+        path: 'veterinaria/pagos',
+        loadComponent: () => import('@features/veterinaria/pagos-atencion/pagos-atencion-list'),
       },
       {
         path: 'veterinaria/vacunas-proximas',

@@ -1,4 +1,4 @@
-export interface ITipoCobro {
+export interface ICargoAdicional {
   _id?: string;
   nombre: string;
   descripcion?: string;

@@ -1,0 +1,27 @@
+<mat-dialog-content class="form-grid">
+  <mat-form-field>
+    <mat-label>Nombre</mat-label>
+    <input
+      matInput
+      [ngModel]="categoriaModel().nombre"
+      (ngModelChange)="onNombreChange($event)"
+      required
+    />
+  </mat-form-field>
+
+  <mat-form-field>
+    <mat-label>Descripción</mat-label>
+    <input
+      matInput
+      [ngModel]="categoriaModel().descripcion ?? ''"
+      (ngModelChange)="onDescripcionChange($event)"
+    />
+  </mat-form-field>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="cancelar()">Cancelar</button>
+  <button mat-flat-button color="primary" (click)="guardar()" [disabled]="isFormInvalid() || guardando()">
+    {{ categoriaModel()._id ? 'Actualizar' : 'Guardar' }}
+  </button>
+</mat-dialog-actions>

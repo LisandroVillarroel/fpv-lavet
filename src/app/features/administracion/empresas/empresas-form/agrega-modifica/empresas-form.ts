@@ -18,8 +18,10 @@ import { cleanRut, formatRut, RutFormat, validateRut } from '@app/shared/utiles/
 import { emailCompletoValidator } from '@app/shared/utiles/validacionesGlobales';
 import { IEmpresaFormulario } from '@features/administracion/empresas/empresaInterfaceForms';
 import {
+  EmpresaDatosGlobales,
   Empresa,
   EstadoTablasEmpresa,
+  MedioPagoEmpresa,
   TablaClonableEmpresa,
 } from '@features/administracion/empresas/empresasInterface';
 import { EmpresasService } from '@features/administracion/empresas/empresas.service';
@@ -105,6 +107,15 @@ export class EmpresasForm {
     { key: 'vacunas', label: 'Vacunas' },
     { key: 'esquemasVacunas', label: 'Esquema vacunas' },
   ];
+  readonly mediosPagoDisponibles: ReadonlyArray<{
+    value: MedioPagoEmpresa;
+    label: string;
+  }> = [
+    { value: 'efectivo', label: 'Efectivo' },
+    { value: 'debito', label: 'Débito' },
+    { value: 'credito', label: 'Crédito' },
+    { value: 'transferencia', label: 'Transferencia' },
+  ];
 
   readonly estadoTablasEmpresa = signal<Partial<EstadoTablasEmpresa>>({});
   readonly tablasSeleccionadas = signal<Partial<Record<TablaClonableEmpresa, boolean>>>({});
@@ -125,6 +136,11 @@ export class EmpresasForm {
       telefonoContacto: '',
     },
     tipoEmpresa: 'Laboratorio',
+    DatosGlobales: {
+      ivaPorcentaje: 19,
+      MedioPago: ['efectivo', 'debito', 'credito', 'transferencia'],
+      Bancos: [],
+    },
     copiarDatosOrigen: false,
     MenuItem: [],
     estadoEmpresa: 'Activo',
@@ -231,10 +247,80 @@ export class EmpresasForm {
         telefonoContacto: empresa?.contacto?.telefonoContacto ?? '',
       },
       tipoEmpresa: empresa?.tipoEmpresa ?? 'Laboratorio',
+      DatosGlobales: this.normalizeDatosGlobales(empresa?.DatosGlobales),
       copiarDatosOrigen: false,
       MenuItem: empresa?.MenuItem ?? [],
       estadoEmpresa: empresa?.estadoEmpresa ?? 'Activo',
     };
+  }
+
+  private normalizeDatosGlobales(datos?: EmpresaDatosGlobales): EmpresaDatosGlobales {
+    const ivaPorcentaje = Number(datos?.ivaPorcentaje);
+    const medios: MedioPagoEmpresa[] = Array.isArray(datos?.MedioPago) && datos?.MedioPago.length
+      ? datos.MedioPago
+      : ['efectivo', 'debito', 'credito', 'transferencia'];
+    const bancos = Array.isArray(datos?.Bancos)
+      ? datos.Bancos.map((banco) => banco.trim()).filter(Boolean)
+      : [];
+
+    return {
+      ...datos,
+      ivaPorcentaje: Number.isFinite(ivaPorcentaje) ? ivaPorcentaje : 19,
+      MedioPago: Array.from(new Set<MedioPagoEmpresa>(medios)),
+      Bancos: bancos,
+    };
+  }
+
+  get bancosTexto(): string {
+    return (this.empresaModel().DatosGlobales?.Bancos ?? []).join('\n');
+  }
+
+  set bancosTexto(value: string) {
+    const bancos = value
+      .split(/\r?\n|,/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    this.empresaModel.update((prev) => ({
+      ...prev,
+      DatosGlobales: {
+        ...this.normalizeDatosGlobales(prev.DatosGlobales),
+        Bancos: Array.from(new Set(bancos)),
+      },
+    }));
+  }
+
+  setIvaPorcentaje(value: unknown): void {
+    const parsed = Number(value);
+    const ivaPorcentaje = Number.isFinite(parsed) ? Math.min(100, Math.max(0, parsed)) : 0;
+    this.empresaModel.update((prev) => ({
+      ...prev,
+      DatosGlobales: {
+        ...this.normalizeDatosGlobales(prev.DatosGlobales),
+        ivaPorcentaje,
+      },
+    }));
+  }
+
+  esMedioPagoSeleccionado(medio: MedioPagoEmpresa): boolean {
+    return !!this.empresaModel().DatosGlobales?.MedioPago?.includes(medio);
+  }
+
+  toggleMedioPago(medio: MedioPagoEmpresa, checked: boolean): void {
+    const actuales = new Set(this.empresaModel().DatosGlobales?.MedioPago ?? []);
+    if (checked) {
+      actuales.add(medio);
+    } else {
+      actuales.delete(medio);
+    }
+
+    this.empresaModel.update((prev) => ({
+      ...prev,
+      DatosGlobales: {
+        ...this.normalizeDatosGlobales(prev.DatosGlobales),
+        MedioPago: Array.from(actuales),
+      },
+    }));
   }
 
   private normalizeText(value?: string | null): string {

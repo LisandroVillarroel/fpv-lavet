@@ -6,6 +6,16 @@ export interface EmpresaContacto {
   telefonoContacto: string;
 }
 
+export type MedioPagoEmpresa = 'efectivo' | 'debito' | 'credito' | 'transferencia';
+
+export interface EmpresaDatosGlobales {
+  ivaPorcentaje?: number;
+  descuentoTopePorcentaje?: number;
+  descuentoTopeMonto?: number;
+  MedioPago?: MedioPagoEmpresa[];
+  Bancos?: string[];
+}
+
 export type TablaClonableEmpresa =
   | 'categorias'
   | 'examenes'
@@ -36,6 +46,7 @@ export interface Empresa {
   emailEmpresa: string;
   contacto: EmpresaContacto;
   tipoEmpresa: 'Laboratorio' | 'Veterinaria' | 'Administración';
+  DatosGlobales?: EmpresaDatosGlobales;
   copiarDatosOrigen?: boolean;
   tablasACopiar?: TablaClonableEmpresa[];
   MenuItem: MenuItem[];

@@ -21,6 +21,7 @@ import { AtencionesService } from './atenciones.service';
 import AtencionForm from './atencion-form';
 import { AtencionView } from './atencion-view';
 import { TituloComponente } from '@shared/ui/tituloComponente';
+import { NotificacioAlertnService } from '@shared/servicios/notificacionAlert';
 
 @Component({
   selector: 'app-atenciones-list',
@@ -50,6 +51,7 @@ export default class AtencionesList implements AfterViewInit {
   readonly #atencionesService = inject(AtencionesService);
   readonly #route = inject(ActivatedRoute);
   readonly #router = inject(Router);
+  readonly #notificacion = inject(NotificacioAlertnService);
   readonly dialog = inject(MatDialog);
 
   readonly session = this.#storage.get<loginInterface>('sesion-lavet');
@@ -194,6 +196,31 @@ export default class AtencionesList implements AfterViewInit {
   }
 
   editar(atencion: IAtencion): void {
+    const atencionId = atencion._id?.trim();
+    if (!atencionId) {
+      this.#notificacion.error('Atención', 'No se encontró el identificador de la atención.');
+      return;
+    }
+
+    this.#atencionesService.obtenerPorId(atencionId).subscribe({
+      next: (atencionCompleta) => {
+        if (!atencionCompleta) {
+          this.#notificacion.error('Atención', 'No se pudo cargar la atención para editar.');
+          return;
+        }
+
+        this.abrirDialogoEdicion(atencionCompleta);
+      },
+      error: (error: unknown) => {
+        const mensaje = error instanceof Error
+          ? error.message
+          : 'No se pudo cargar la atención para editar.';
+        this.#notificacion.error('Atención', mensaje);
+      },
+    });
+  }
+
+  private abrirDialogoEdicion(atencion: IAtencion): void {
     const dialogRef = this.dialog.open(AtencionForm, {
       maxWidth: '98vw',
       maxHeight: '98vh',

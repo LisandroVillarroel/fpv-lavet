@@ -226,6 +226,20 @@ form {
   font-size: 0.72rem;
 }
 
+.items-empty-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--mat-sys-on-surface-variant);
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    color: var(--mat-sys-primary);
+  }
+}
+
 .items-grid {
   display: grid;
   align-items: start;

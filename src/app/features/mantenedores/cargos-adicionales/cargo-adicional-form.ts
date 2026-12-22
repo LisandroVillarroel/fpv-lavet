@@ -10,14 +10,14 @@ import { MatInputModule } from '@angular/material/input';
 import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
 import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
-import { ITipoCobro } from './tipo-cobro.interface';
-import { TiposCobroService } from './tipos-cobro.service';
+import { ICargoAdicional } from './cargo-adicional.interface';
+import { CargosAdicionalesService } from './cargos-adicionales.service';
 
 @Component({
-  selector: 'app-tipo-cobro-form',
+  selector: 'app-cargo-adicional-form',
   standalone: true,
-  templateUrl: './tipo-cobro-form.html',
-  styleUrls: ['./tipo-cobro-form.scss'],
+  templateUrl: './cargo-adicional-form.html',
+  styleUrls: ['./cargo-adicional-form.scss'],
   imports: [
     CommonModule,
     MatDialogModule,
@@ -28,15 +28,15 @@ import { TiposCobroService } from './tipos-cobro.service';
     TituloComponentePopup,
   ],
 })
-export default class TipoCobroForm {
-  readonly data = inject<Partial<ITipoCobro>>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject(MatDialogRef<TipoCobroForm>);
-  private readonly tiposCobroService = inject(TiposCobroService);
+export default class CargoAdicionalForm {
+  readonly data = inject<Partial<ICargoAdicional>>(MAT_DIALOG_DATA);
+  private readonly dialogRef = inject(MatDialogRef<CargoAdicionalForm>);
+  private readonly cargosAdicionalesService = inject(CargosAdicionalesService);
   private readonly storage = inject(StorageService);
 
   readonly empresaId = this.obtenerEmpresaId();
   readonly guardando = signal(false);
-  readonly tipoCobroModel = signal<ITipoCobro>({
+  readonly cargoAdicionalModel = signal<ICargoAdicional>({
     _id: this.data?._id,
     nombre: this.data?.nombre ?? '',
     descripcion: this.data?.descripcion ?? '',
@@ -44,13 +44,13 @@ export default class TipoCobroForm {
     usuarioCrea_id: this.data?.usuarioCrea_id ?? this.obtenerUsuarioId(),
     estado: this.data?.estado ?? 'Activo',
   });
-  readonly isEditing = computed(() => !!this.tipoCobroModel()._id);
+  readonly isEditing = computed(() => !!this.cargoAdicionalModel()._id);
 
-  readonly tipoCobroForm = form(this.tipoCobroModel, (schema) => {
+  readonly cargoAdicionalForm = form(this.cargoAdicionalModel, (schema) => {
     required(schema.nombre, { message: 'Nombre es requerido' });
   });
 
-  readonly isFormInvalid = computed(() => !this.tipoCobroForm().valid());
+  readonly isFormInvalid = computed(() => !this.cargoAdicionalForm().valid());
 
   obtenerEmpresaId(): string {
     const sesion = this.storage.get<loginInterface>('sesion-lavet');
@@ -63,11 +63,11 @@ export default class TipoCobroForm {
   }
 
   onNombreChange(nombre: string): void {
-    this.tipoCobroModel.update((prev) => ({ ...prev, nombre }));
+    this.cargoAdicionalModel.update((prev) => ({ ...prev, nombre }));
   }
 
   onDescripcionChange(descripcion: string): void {
-    this.tipoCobroModel.update((prev) => ({ ...prev, descripcion }));
+    this.cargoAdicionalModel.update((prev) => ({ ...prev, descripcion }));
   }
 
   guardar(): void {
@@ -77,13 +77,13 @@ export default class TipoCobroForm {
 
     this.guardando.set(true);
     const { _id, fechaHora_Crea, fechaHora_Modifica, usuarioModifica_id, ...payload } =
-      this.tipoCobroModel();
+      this.cargoAdicionalModel();
 
     if (_id) {
-      this.tiposCobroService.update(_id, payload).subscribe({
-        next: (tipoCobro) => {
+      this.cargosAdicionalesService.update(_id, payload).subscribe({
+        next: (cargoAdicional) => {
           this.guardando.set(false);
-          this.dialogRef.close(tipoCobro);
+          this.dialogRef.close(cargoAdicional);
         },
         error: () => {
           this.guardando.set(false);
@@ -92,10 +92,10 @@ export default class TipoCobroForm {
       return;
     }
 
-    this.tiposCobroService.create(payload).subscribe({
-      next: (tipoCobro) => {
+    this.cargosAdicionalesService.create(payload).subscribe({
+      next: (cargoAdicional) => {
         this.guardando.set(false);
-        this.dialogRef.close(tipoCobro);
+        this.dialogRef.close(cargoAdicional);
       },
       error: () => {
         this.guardando.set(false);

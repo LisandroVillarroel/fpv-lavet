@@ -177,6 +177,50 @@
       }
     </mat-form-field>
 
+    <h6 class="form-section-title col-span-2">Datos globales de pago</h6>
+
+    <mat-form-field>
+      <mat-label class="labelI">IVA (%)</mat-label>
+      <input
+        matInput
+        type="number"
+        min="0"
+        max="100"
+        [ngModel]="empresaModel().DatosGlobales?.ivaPorcentaje ?? 0"
+        (ngModelChange)="setIvaPorcentaje($event)"
+        [ngModelOptions]="{ standalone: true }"
+        title="IVA"
+      />
+    </mat-form-field>
+
+    <div class="col-span-2">
+      <label class="labelI">Medios de pago habilitados</label>
+      <div class="medios-pago-grid">
+        @for (medio of mediosPagoDisponibles; track medio.value) {
+          <mat-checkbox
+            [ngModel]="esMedioPagoSeleccionado(medio.value)"
+            (ngModelChange)="toggleMedioPago(medio.value, $event)"
+            [ngModelOptions]="{ standalone: true }"
+          >
+            {{ medio.label }}
+          </mat-checkbox>
+        }
+      </div>
+    </div>
+
+    <mat-form-field class="col-span-2">
+      <mat-label class="labelI">Bancos (uno por línea)</mat-label>
+      <textarea
+        matInput
+        rows="4"
+        [ngModel]="bancosTexto"
+        (ngModelChange)="bancosTexto = $event"
+        [ngModelOptions]="{ standalone: true }"
+        placeholder="Banco Estado&#10;Banco de Chile&#10;Santander"
+        title="Bancos"
+      ></textarea>
+    </mat-form-field>
+
     <mat-form-field>
       <mat-label class="labelI">Tipo empresa</mat-label>
       <mat-select

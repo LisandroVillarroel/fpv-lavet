@@ -23,12 +23,12 @@ import { NotificacioAlertnService } from '@app/shared/servicios/notificacionAler
 import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
 import { TituloComponente } from '@shared/ui/tituloComponente';
-import TipoCobroForm from './tipo-cobro-form';
-import { ITipoCobro } from './tipo-cobro.interface';
-import { TiposCobroService } from './tipos-cobro.service';
+import CargoAdicionalForm from './cargo-adicional-form';
+import { ICargoAdicional } from './cargo-adicional.interface';
+import { CargosAdicionalesService } from './cargos-adicionales.service';
 
 @Component({
-  selector: 'app-tipos-cobro-list',
+  selector: 'app-cargos-adicionales-list',
   standalone: true,
   template: `
     <app-TituloComponente [titulo]="'TIPOS DE CARGO ADICIONAL'" />
@@ -116,9 +116,9 @@ import { TiposCobroService } from './tipos-cobro.service';
     TituloComponente,
   ],
 })
-export default class TiposCobroList implements AfterViewInit {
+export default class CargosAdicionalesList implements AfterViewInit {
   readonly #storage = inject(StorageService);
-  readonly #tiposCobroService = inject(TiposCobroService);
+  readonly #cargosAdicionalesService = inject(CargosAdicionalesService);
   readonly notificacion = inject(NotificacioAlertnService);
   readonly dialog = inject(MatDialog);
 
@@ -126,14 +126,14 @@ export default class TiposCobroList implements AfterViewInit {
   readonly empresaId = this._storage()?.user?.empresa?.empresaId || '';
   readonly displayedColumns: string[] = ['index', 'nombre', 'descripcion', 'estado', 'opciones'];
   readonly trigger = signal(0);
-  readonly tiposCobroSignal = toSignal(
+  readonly cargosAdicionalesSignal = toSignal(
     combineLatest([toObservable(this.trigger)]).pipe(
-      map(() => this.#tiposCobroService.getAll(this.empresaId)),
+      map(() => this.#cargosAdicionalesService.getAll(this.empresaId)),
       switchAll(),
     ),
-    { initialValue: [] as ITipoCobro[] },
+    { initialValue: [] as ICargoAdicional[] },
   );
-  readonly dataSource = crearTablaPaginada<ITipoCobro>(this.tiposCobroSignal);
+  readonly dataSource = crearTablaPaginada<ICargoAdicional>(this.cargosAdicionalesSignal);
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
@@ -153,7 +153,7 @@ export default class TiposCobroList implements AfterViewInit {
   }
 
   agregar(enterAnimationDuration: string = '800ms', exitAnimationDuration: string = '500ms'): void {
-    const dialogRef = this.dialog.open(TipoCobroForm, {
+    const dialogRef = this.dialog.open(CargoAdicionalForm, {
       width: '720px',
       data: { empresa_Id: this.empresaId },
       enterAnimationDuration,
@@ -168,13 +168,13 @@ export default class TiposCobroList implements AfterViewInit {
   }
 
   editar(
-    tipoCobro: ITipoCobro,
+    cargoAdicional: ICargoAdicional,
     enterAnimationDuration: string = '800ms',
     exitAnimationDuration: string = '500ms',
   ): void {
-    const dialogRef = this.dialog.open(TipoCobroForm, {
+    const dialogRef = this.dialog.open(CargoAdicionalForm, {
       width: '720px',
-      data: { ...tipoCobro, empresa_Id: this.empresaId },
+      data: { ...cargoAdicional, empresa_Id: this.empresaId },
       enterAnimationDuration,
       exitAnimationDuration,
       panelClass: 'full-screen-modal',
@@ -186,19 +186,19 @@ export default class TiposCobroList implements AfterViewInit {
     });
   }
 
-  async eliminar(tipoCobro: ITipoCobro): Promise<void> {
+  async eliminar(cargoAdicional: ICargoAdicional): Promise<void> {
     const respuesta = await this.notificacion.confirmacionSelectiva(
       'TIPO DE CARGO ADICIONAL',
-      `¿Está seguro de eliminar el tipo de cargo adicional ${tipoCobro.nombre}?`,
+      `¿Está seguro de eliminar el tipo de cargo adicional ${cargoAdicional.nombre}?`,
       'Eliminar',
       'Cancelar',
     );
 
-    if (!respuesta || !tipoCobro._id) {
+    if (!respuesta || !cargoAdicional._id) {
       return;
     }
 
-    this.#tiposCobroService.remove(tipoCobro._id).subscribe({
+    this.#cargosAdicionalesService.remove(cargoAdicional._id).subscribe({
       next: () => {
         this.trigger.update((value) => value + 1);
       },

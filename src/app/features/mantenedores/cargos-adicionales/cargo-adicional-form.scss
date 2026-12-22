@@ -1,16 +1,16 @@
-.formulario-tipo-cobro {
+.formulario-cargo-adicional {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
   padding: 1.5rem 0.5rem 0.5rem;
 }
 
-.formulario-tipo-cobro mat-dialog-actions {
+.formulario-cargo-adicional mat-dialog-actions {
   margin: 0;
   padding-top: 0.5rem;
 }
 
-.formulario-tipo-cobro .dialog-actions-fixed {
+.formulario-cargo-adicional .dialog-actions-fixed {
   position: static;
   z-index: auto;
   background: transparent;

@@ -36,8 +36,8 @@ import { IMedicamento } from '@features/mantenedores/medicamentos/medicamento.in
 import { MedicamentosService } from '@features/mantenedores/medicamentos/medicamentos.service';
 import { IProcedimiento } from '@features/mantenedores/procedimientos/procedimiento.interface';
 import { ProcedimientosService } from '@features/mantenedores/procedimientos/procedimientos.service';
-import { ITipoCobro } from '@features/mantenedores/tipos-cobro/tipo-cobro.interface';
-import { TiposCobroService } from '@features/mantenedores/tipos-cobro/tipos-cobro.service';
+import { ICargoAdicional } from '@features/mantenedores/cargos-adicionales/cargo-adicional.interface';
+import { CargosAdicionalesService } from '@features/mantenedores/cargos-adicionales/cargos-adicionales.service';
 import { IVacuna } from '@features/mantenedores/vacunas/vacuna.interface';
 import { VacunasService } from '@features/mantenedores/vacunas/vacunas.service';
 import { IEsquemaVacuna } from '@features/mantenedores/esquema-vacunas/esquema-vacuna.interface';
@@ -49,6 +49,7 @@ import { InventarioService } from '@features/veterinaria/inventario/inventario.s
 import { IFicha } from '@features/veterinaria/fichas/ficha.interface';
 import { ExamenesService } from '@features/mantenedores/examenes/examenes.service';
 import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
+import { NotificacioAlertnService } from '@shared/servicios/notificacionAlert';
 import { formatRut } from '@app/shared/utiles/rut';
 import {
   IAtencion,
@@ -118,11 +119,32 @@ export default class AtencionForm {
   private readonly tipoCatalogoService = inject(TipoCatalogoClinicoService);
   private readonly medicamentosService = inject(MedicamentosService);
   private readonly procedimientosService = inject(ProcedimientosService);
-  private readonly tiposCobroService = inject(TiposCobroService);
+  private readonly cargosAdicionalesService = inject(CargosAdicionalesService);
   private readonly vacunasService = inject(VacunasService);
   private readonly esquemaVacunasService = inject(EsquemaVacunasService);
   private readonly tiposAtencionService = inject(TiposAtencionService);
   private readonly storage = inject(StorageService);
+  private readonly notificacion = inject(NotificacioAlertnService);
+  readonly uiMessages = {
+    agregarVacuna: 'Agregar vacuna',
+    agregarInsumo: 'Agregar insumo',
+    agregarExamen: 'Agregar examen',
+    agregarProcedimiento: 'Agregar procedimiento',
+    agregarReceta: 'Agregar receta',
+    agregarCargoAdicional: 'Agregar cargo adicional',
+    noVacunas: 'No hay vacunas activas disponibles en Mantenedores.',
+    noInsumosStock:
+      'No hay artículos de la categoría Insumos con stock. Registra una entrada en Inventario.',
+    noInsumosInventarioConCatalogo:
+      'Hay insumos activos en Catálogo Clínico, pero no en Inventario con stock en la categoría Insumos. Registra una entrada en Inventario.',
+    noExamenes: 'No hay exámenes activos disponibles en Mantenedores.',
+    noProcedimientos: 'No hay procedimientos activos disponibles en Mantenedores.',
+    noMedicamentos: 'No hay medicamentos activos disponibles en Mantenedores.',
+    noCargosAdicionales: 'Registra un tipo de cargo adicional en Mantenedores.',
+    noCargosAdicionalesDescripcion:
+      'Para agregar extras, registra un tipo de cargo adicional en Mantenedores.',
+    sinCargosAdicionales: 'Sin cargos adicionales.',
+  } as const;
 
   readonly empresaId = computed(() => this.data()?.empresaId || '');
   private readonly fichaInicialId = this.data()?.atencion?.ficha_Id;
@@ -136,10 +158,10 @@ export default class AtencionForm {
   readonly medicamentosCatalogo = toSignal(this.medicamentosService.getAll(this.empresaId()), {
     initialValue: [] as IMedicamento[],
   });
-  readonly tiposCobroCatalogo = toSignal(this.tiposCobroService.getAll(this.empresaId()), {
-    initialValue: [] as ITipoCobro[],
+  readonly catalogoCargosAdicionales = toSignal(this.cargosAdicionalesService.getAll(this.empresaId()), {
+    initialValue: [] as ICargoAdicional[],
   });
-  readonly cargosAdicionales = computed(() => this.tiposCobroCatalogo().filter(
+  readonly cargosAdicionales = computed(() => this.catalogoCargosAdicionales().filter(
     (tipo) => !/^(?:pago\s+(?:de\s+)?)?(consulta|insumos?|medicamentos?|procedimientos?)$/i.test(tipo.nombre.trim()),
   ));
   readonly cargosAdicionalesIds = computed(() => new Set(this.cargosAdicionales().map(tipo => tipo._id)));
@@ -166,13 +188,36 @@ export default class AtencionForm {
   }
   readonly motivosCatalogo = computed(() => this.catalogoPorTipo('MOTIVO_CONSULTA'));
   readonly diagnosticosCatalogo = computed(() => this.catalogoPorTipo('DIAGNOSTICO'));
+  readonly insumosCatalogoClinico = computed(() => this.catalogoPorTipo('INSUMO'));
+  readonly mensajeInsumosSinStock = computed(() =>
+    this.insumosCatalogoClinico().length
+      ? this.uiMessages.noInsumosInventarioConCatalogo
+      : this.uiMessages.noInsumosStock,
+  );
   readonly articulos = toSignal(inject(InventarioService).listarArticulos(this.empresaId()), {
     initialValue: [],
   });
+  private normalizeToken(value: unknown): string {
+    return String(value ?? '')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  private esCategoriaInsumos(nombreCategoria: unknown): boolean {
+    const normalized = this.normalizeToken(nombreCategoria).replace(/\s+/g, '');
+    return normalized === 'insumo' || normalized === 'insumos';
+  }
+
   readonly insumosCatalogo = computed(() => {
     const anteriores: IInsumoUtilizado[] = this.data()?.atencion?.insumos ?? [];
     return this.articulos()
-      .filter(item => item._id && item.estado === 'Activo')
+      .filter((item) =>
+        item._id &&
+        item.estado === 'Activo' &&
+        this.esCategoriaInsumos(item.categoriaProducto?.nombre),
+      )
       .map(item => {
         const previos = anteriores.filter(prev => prev.articuloInventario_Id === item._id);
         return {
@@ -445,6 +490,7 @@ export default class AtencionForm {
           valorTotal: atencion.valorTotal || 0,
           vacunas: atencion.vacunas || [],
           insumos: atencion.insumos || [],
+          examenes: atencion.examenes || [],
           procedimientos: atencion.procedimientos || [],
           recetas: atencion.recetas || [],
           cobros: atencion.cobros || [],
@@ -494,6 +540,36 @@ export default class AtencionForm {
         };
       });
     });
+
+    effect(() => {
+      const tipoAtencionId = this.atencionModel().tipoAtencion_Id?.trim();
+      if (!tipoAtencionId) {
+        return;
+      }
+
+      const seleccion = this.tiposAtencionCatalogo().find((item) => item._id === tipoAtencionId);
+      if (!seleccion) {
+        return;
+      }
+
+      const tipoAtencion = seleccion.nombre?.trim() || '';
+      const tarifaBase = this.toNumber(seleccion.tarifaBase, 0);
+
+      this.atencionModel.update((model) => {
+        const mismaTarifa = this.toNumber(model.tarifaBase, 0) === tarifaBase;
+        const mismoTipo = (model.tipoAtencion ?? '').trim() === tipoAtencion;
+
+        if (mismaTarifa && mismoTipo) {
+          return model;
+        }
+
+        return {
+          ...model,
+          tipoAtencion: tipoAtencion || model.tipoAtencion,
+          tarifaBase,
+        };
+      });
+    });
   }
 
   private roundMoney(value: number): number {
@@ -524,12 +600,17 @@ export default class AtencionForm {
 
   agregarProcedimientoItem(): void {
     const primero = this.procedimientosCatalogo()[0];
+    if (!primero) {
+      this.notificacion.warning('Procedimientos', this.uiMessages.noProcedimientos);
+      return;
+    }
+
     const nuevo: IProcedimientoAplicado = {
-      procedimiento_Id: primero?._id || '',
-      nombre: primero?.nombre || '',
+      procedimiento_Id: primero._id || '',
+      nombre: primero.nombre || '',
       cantidad: 1,
-      precioUnitario: this.toPositive(primero?.precio, 0),
-      subtotal: this.recalculateSubtotal(1, primero?.precio ?? 0),
+      precioUnitario: this.toPositive(primero.precio, 0),
+      subtotal: this.recalculateSubtotal(1, primero.precio ?? 0),
     };
 
     this.atencionModel.update((model) => ({
@@ -610,15 +691,20 @@ export default class AtencionForm {
 
   agregarRecetaItem(): void {
     const primero = this.medicamentosCatalogo()[0];
+    if (!primero) {
+      this.notificacion.warning('Recetas', this.uiMessages.noMedicamentos);
+      return;
+    }
+
     const nuevo: IRecetaAplicada = {
-      medicamento_Id: primero?._id || '',
-      medicamento: primero?.nombre || '',
+      medicamento_Id: primero._id || '',
+      medicamento: primero.nombre || '',
       dosis: '',
       frecuencia: '',
       duracionDias: 0,
       cantidad: 1,
       cantidadEntregada: null,
-      precioUnitario: this.toPositive(primero?.precio, 0),
+      precioUnitario: this.toPositive(primero.precio, 0),
       subtotal: 0,
     };
 
@@ -714,12 +800,17 @@ export default class AtencionForm {
 
   agregarVacunaItem(): void {
     const primera = this.vacunasCatalogo()[0];
+    if (!primera) {
+      this.notificacion.warning('Vacunas', this.uiMessages.noVacunas);
+      return;
+    }
+
     const hoy = new Date().toISOString().slice(0, 10);
     const nueva: IVacunaAplicada = {
-      vacuna_Id: primera?._id || '',
-      nombre: primera?.nombre || '',
+      vacuna_Id: primera._id || '',
+      nombre: primera.nombre || '',
       dosis: '',
-      costo: this.toPositive(primera?.precio, 0),
+      costo: this.toPositive(primera.precio, 0),
       numeroDosis: 1,
       fechaAplicacion: hoy,
       mesesSiguiente: 0,
@@ -892,6 +983,11 @@ export default class AtencionForm {
   }
 
   agregarInsumoItem(): void {
+    if (!this.insumosCatalogo().length) {
+      this.notificacion.warning('Insumos', this.mensajeInsumosSinStock());
+      return;
+    }
+
     const nuevo: IInsumoUtilizado = { cantidad: 1, costoUnitario: 0 };
     this.atencionModel.update((model) => ({
       ...model,
@@ -957,12 +1053,17 @@ export default class AtencionForm {
 
   agregarExamenItem(): void {
     const primero = this.examenesCatalogo()[0];
+    if (!primero) {
+      this.notificacion.warning('Exámenes', this.uiMessages.noExamenes);
+      return;
+    }
+
     const nuevo: IExamenAplicado = {
-      examen_Id: primero?._id || '',
-      nombre: primero?.nombre || '',
+      examen_Id: primero._id || '',
+      nombre: primero.nombre || '',
       estado: 'Pendiente',
       resultado: '',
-      precio: primero?.precio || 0,
+      precio: primero.precio || 0,
     };
     this.atencionModel.update((model) => ({
       ...model,
@@ -1001,10 +1102,14 @@ export default class AtencionForm {
 
   agregarCobroItem(): void {
     const primero = this.cargosAdicionales()[0];
-    if (!primero) return;
+    if (!primero) {
+      this.notificacion.warning('Cargos adicionales', this.uiMessages.noCargosAdicionales);
+      return;
+    }
+
     const nuevo: ICobroAplicado = {
-      tipoCobro_Id: primero?._id || '',
-      tipo: primero?.nombre || 'Servicio',
+      tipoCobro_Id: primero._id || '',
+      tipo: primero.nombre || 'Servicio',
       descripcion: '',
       cantidad: 1,
       precioUnitario: 0,
@@ -1025,8 +1130,8 @@ export default class AtencionForm {
     }));
   }
 
-  seleccionarTipoCobro(index: number, tipoCobroId: string): void {
-    const seleccion = this.tiposCobroCatalogo().find((item) => item._id === tipoCobroId);
+  seleccionarCargoAdicional(index: number, tipoCobroId: string): void {
+    const seleccion = this.catalogoCargosAdicionales().find((item) => item._id === tipoCobroId);
     this.atencionModel.update((model) => {
       const cobros = [...(model.cobros ?? [])];
       const actual = cobros[index] ?? {};
@@ -1050,8 +1155,7 @@ export default class AtencionForm {
       ...model,
       tipoAtencion_Id: tipoAtencionId,
       tipoAtencion: seleccion?.nombre?.trim() || '',
-      tarifaBase: this.data()?.atencion?.tipoAtencion_Id === tipoAtencionId
-        ? (this.data()?.atencion?.tarifaBase ?? 0) : (seleccion?.tarifaBase ?? 0),
+      tarifaBase: this.toNumber(seleccion?.tarifaBase, 0),
     }));
   }
 
@@ -1221,8 +1325,10 @@ export default class AtencionForm {
           this.guardando.set(false);
           this.dialogRef.close(atencion);
         },
-        error: () => {
+        error: (error: unknown) => {
           this.guardando.set(false);
+          const mensaje = error instanceof Error ? error.message : 'No fue posible actualizar la atención.';
+          this.notificacion.error('Atención', mensaje);
         },
       });
       return;
@@ -1233,8 +1339,10 @@ export default class AtencionForm {
         this.guardando.set(false);
         this.dialogRef.close(atencion);
       },
-      error: () => {
+      error: (error: unknown) => {
         this.guardando.set(false);
+        const mensaje = error instanceof Error ? error.message : 'No fue posible registrar la atención.';
+        this.notificacion.error('Atención', mensaje);
       },
     });
   }

@@ -138,9 +138,93 @@ describe('AtencionForm', () => {
     expect(form.resumenCobroCalculado().total).toBe(23500);
   });
 
+  it('actualiza la tarifa vigente aunque el tipo seleccionado sea el mismo de la atención original', () => {
+    TestBed.overrideProvider(MAT_DIALOG_DATA, {
+      useValue: {
+        empresaId: 'empresa',
+        atencion: {
+          _id: 'at-1',
+          ficha_Id: 'f-1',
+          empresa_Id: 'empresa',
+          tipoAtencion_Id: 'consulta',
+          tipoAtencion: 'Consulta',
+          tarifaBase: 0,
+          estado: 'Activo',
+          usuarioCrea_id: 'u-1',
+        },
+      },
+    });
+    const fixture = TestBed.createComponent(AtencionForm);
+    const form = fixture.componentInstance;
+    TestBed.inject(HttpTestingController).expectOne(req => req.url.includes('/tipo-atencion?')).flush({
+      data: [
+        { _id: 'consulta', nombre: 'Consulta', tarifaBase: 32000 },
+      ],
+    });
+
+    form.seleccionarTipoAtencion('consulta');
+
+    expect(form.atencionModel().tarifaBase).toBe(32000);
+    expect(form.resumenCobroCalculado().total).toBe(32000);
+  });
+
+  it('sincroniza tarifa base al abrir edición aunque no cambien el selector', () => {
+    TestBed.overrideProvider(MAT_DIALOG_DATA, {
+      useValue: {
+        empresaId: 'empresa',
+        atencion: {
+          _id: 'at-1',
+          ficha_Id: 'f-1',
+          empresa_Id: 'empresa',
+          tipoAtencion_Id: 'consulta',
+          tipoAtencion: 'Consulta',
+          tarifaBase: 0,
+          estado: 'Activo',
+          usuarioCrea_id: 'u-1',
+        },
+      },
+    });
+    const fixture = TestBed.createComponent(AtencionForm);
+    const form = fixture.componentInstance;
+    TestBed.inject(HttpTestingController).expectOne(req => req.url.includes('/tipo-atencion?')).flush({
+      data: [
+        { _id: 'consulta', nombre: 'Consulta', tarifaBase: 15000 },
+      ],
+    });
+    fixture.detectChanges();
+
+    expect(form.atencionModel().tarifaBase).toBe(15000);
+    expect(form.resumenCobroCalculado().total).toBe(15000);
+  });
+
+  it('mantiene exámenes existentes al abrir en modo edición', () => {
+    TestBed.overrideProvider(MAT_DIALOG_DATA, {
+      useValue: {
+        empresaId: 'empresa',
+        atencion: {
+          _id: 'at-1',
+          ficha_Id: 'f-1',
+          empresa_Id: 'empresa',
+          tipoAtencion_Id: 'consulta',
+          tipoAtencion: 'Consulta',
+          tarifaBase: 12000,
+          examenes: [{ examen_Id: 'ex-1', nombre: 'Hemograma', precio: 18000 }],
+          estado: 'Activo',
+          usuarioCrea_id: 'u-1',
+        },
+      },
+    });
+
+    const form = TestBed.createComponent(AtencionForm).componentInstance;
+
+    expect(form.atencionModel().examenes?.length).toBe(1);
+    expect(form.atencionModel().examenes?.[0].nombre).toBe('Hemograma');
+    expect(form.totalExamenes()).toBe(18000);
+  });
+
   it('ofrece solo extras al agregar un cargo y conserva las líneas históricas', () => {
     const form = TestBed.createComponent(AtencionForm).componentInstance;
-    TestBed.inject(HttpTestingController).expectOne(req => req.url.includes('/tipo-cobro?')).flush({
+    TestBed.inject(HttpTestingController).expectOne(req => req.url.includes('/cargo-adicional?')).flush({
       data: ['Consulta', 'Insumo', 'Medicamento', 'Procedimiento', 'Traslado'].map(nombre => ({ _id: nombre, nombre })),
     });
     form.atencionModel.update(model => ({ ...model, cobros: [{ tipo: 'Consulta', precioUnitario: 8000 }] }));
@@ -178,8 +262,9 @@ describe('AtencionForm', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne((req) => req.url.endsWith('/inventario/articulos')).flush({
       data: [
-        { _id: 'a', nombreProducto: 'Gasa', cantidad: 2, estado: 'Activo', precioVenta: 500, costoUnitario: 100 },
-        { _id: 'b', nombreProducto: 'Catéter', cantidad: 0, estado: 'Activo' },
+        { _id: 'a', nombreProducto: 'Gasa', cantidad: 2, estado: 'Activo', precioVenta: 500, costoUnitario: 100, categoriaProducto: { nombre: 'Insumos' } },
+        { _id: 'b', nombreProducto: 'Catéter', cantidad: 0, estado: 'Activo', categoriaProducto: { nombre: 'Insumos' } },
+        { _id: 'c', nombreProducto: 'Producto de venta', cantidad: 10, estado: 'Activo', precioVenta: 1000, categoriaProducto: { nombre: 'Farmacia' } },
       ],
     });
     expect(form.insumosCatalogo().map(item => item.nombreProducto)).toEqual(['Gasa']);
@@ -192,6 +277,62 @@ describe('AtencionForm', () => {
     form.agregarInsumoItem();
     form.seleccionarInsumo(1, 'a');
     expect(form.errorInsumos()).toContain('Stock insuficiente');
+  });
+
+  it('muestra advertencia y no agrega filas de insumos cuando no hay stock', () => {
+    const form = TestBed.createComponent(AtencionForm).componentInstance;
+    const http = TestBed.inject(HttpTestingController);
+    const warningSpy = vi
+      .spyOn((form as any).notificacion, 'warning')
+      .mockImplementation(() => undefined as any);
+    http.expectOne((req) => req.url.endsWith('/inventario/articulos')).flush({ data: [] });
+
+    form.agregarInsumoItem();
+
+    expect(form.atencionModel().insumos?.length ?? 0).toBe(0);
+    expect(warningSpy).toHaveBeenCalledWith(
+      'Insumos',
+      'No hay artículos de la categoría Insumos con stock. Registra una entrada en Inventario.',
+    );
+  });
+
+  it('muestra advertencia y no agrega items cuando faltan catálogos base', () => {
+    const form = TestBed.createComponent(AtencionForm).componentInstance;
+    const warningSpy = vi
+      .spyOn((form as any).notificacion, 'warning')
+      .mockImplementation(() => undefined as any);
+
+    form.agregarVacunaItem();
+    form.agregarExamenItem();
+    form.agregarProcedimientoItem();
+    form.agregarRecetaItem();
+    form.agregarCobroItem();
+
+    expect(form.atencionModel().vacunas?.length ?? 0).toBe(0);
+    expect(form.atencionModel().examenes?.length ?? 0).toBe(0);
+    expect(form.atencionModel().procedimientos?.length ?? 0).toBe(0);
+    expect(form.atencionModel().recetas?.length ?? 0).toBe(0);
+    expect(form.atencionModel().cobros?.length ?? 0).toBe(0);
+    expect(warningSpy).toHaveBeenCalledWith(
+      'Vacunas',
+      'No hay vacunas activas disponibles en Mantenedores.',
+    );
+    expect(warningSpy).toHaveBeenCalledWith(
+      'Exámenes',
+      'No hay exámenes activos disponibles en Mantenedores.',
+    );
+    expect(warningSpy).toHaveBeenCalledWith(
+      'Procedimientos',
+      'No hay procedimientos activos disponibles en Mantenedores.',
+    );
+    expect(warningSpy).toHaveBeenCalledWith(
+      'Recetas',
+      'No hay medicamentos activos disponibles en Mantenedores.',
+    );
+    expect(warningSpy).toHaveBeenCalledWith(
+      'Cargos adicionales',
+      'Registra un tipo de cargo adicional en Mantenedores.',
+    );
   });
 
   it('actualiza el costo de cada insumo y su total en pesos al editar la cantidad', () => {
@@ -248,6 +389,11 @@ describe('AtencionForm', () => {
   it('conserva la receta y cobra únicamente la entrega confirmada', () => {
     const fixture = TestBed.createComponent(AtencionForm);
     const form = fixture.componentInstance;
+    TestBed.inject(HttpTestingController).expectOne(req => req.url.includes('/medicamento?')).flush({
+      data: [
+        { _id: 'med-1', nombre: 'Medicamento test', precio: 0 },
+      ],
+    });
     form.atencionModel.update(model => ({ ...model, ficha_Id: '1' }));
     form.agregarRecetaItem();
     form.actualizarRecetaTexto(0, 'dosis', 'Indicación de prueba');
@@ -294,6 +440,44 @@ describe('AtencionForm', () => {
     });
     expect((await result)?.recetas?.map(r => [r.cantidadEntregada, r.subtotal]))
       .toEqual([[10, 30000], [null, 0]]);
+  });
+
+  it('propaga el error backend al crear una atención inválida', async () => {
+    const request = firstValueFrom(TestBed.inject(AtencionesService).crear({ ficha_Id: 'f-1' }));
+    TestBed.inject(HttpTestingController).expectOne(req => req.url.endsWith('/atencion')).flush({
+      error: true,
+      data: null,
+      codigo: 400,
+      mensaje: 'Selecciona un tipo de atención activo de la empresa',
+    });
+
+    let error: unknown;
+    try {
+      await request;
+    } catch (caught) {
+      error = caught;
+    }
+
+    expect(error instanceof Error ? error.message : '').toContain('Selecciona un tipo de atención activo de la empresa');
+  });
+
+  it('propaga el error backend al actualizar una atención inválida', async () => {
+    const request = firstValueFrom(TestBed.inject(AtencionesService).actualizar('at-1', { ficha_Id: 'f-1' }));
+    TestBed.inject(HttpTestingController).expectOne(req => req.url.endsWith('/atencion/at-1')).flush({
+      error: true,
+      data: null,
+      codigo: 400,
+      mensaje: 'Selecciona un tipo de atención activo de la empresa',
+    });
+
+    let error: unknown;
+    try {
+      await request;
+    } catch (caught) {
+      error = caught;
+    }
+
+    expect(error instanceof Error ? error.message : '').toContain('Selecciona un tipo de atención activo de la empresa');
   });
 
   it('muestra la suma de exámenes en el encabezado y la actualiza al quitar uno', () => {
