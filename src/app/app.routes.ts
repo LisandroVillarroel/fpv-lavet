@@ -57,11 +57,6 @@ export const routes: Routes = [
           import('@features/mantenedores/cargos-adicionales/cargos-adicionales-list'),
       },
       {
-        path: 'mantenedores/tipo-cobro',
-        loadComponent: () =>
-          import('@features/mantenedores/cargos-adicionales/cargos-adicionales-list'),
-      },
-      {
         path: 'mantenedores/vacunas',
         loadComponent: () => import('@features/mantenedores/vacunas/vacunas-list'),
       },

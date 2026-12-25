@@ -103,7 +103,7 @@ export class EmpresasForm {
     { key: 'tiposAtencion', label: 'Tipo atención' },
     { key: 'tiposCatalogoClinico', label: 'Tipo catálogo clínico' },
     { key: 'catalogosClinicos', label: 'Catálogo clínico' },
-    { key: 'tiposCobro', label: 'Tipo cobro' },
+    { key: 'cargosAdicionales', label: 'Cargos adicionales' },
     { key: 'vacunas', label: 'Vacunas' },
     { key: 'esquemasVacunas', label: 'Esquema vacunas' },
   ];

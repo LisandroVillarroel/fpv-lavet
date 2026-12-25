@@ -143,7 +143,7 @@ describe('EmpresasForm - copia selectiva de tablas en edición', () => {
     tiposAtencion: false,
     tiposCatalogoClinico: false,
     catalogosClinicos: false,
-    tiposCobro: false,
+    cargosAdicionales: false,
     vacunas: false,
     esquemasVacunas: false,
   };
@@ -231,7 +231,7 @@ describe('EmpresasForm - copia selectiva de tablas en edición', () => {
 
   it('selecciona dependencias requeridas y envía únicamente las tablas nuevas marcadas al guardar', async () => {
     component.onToggleTablaClonable('catalogosClinicos', true);
-    component.onToggleTablaClonable('tiposCobro', true);
+    component.onToggleTablaClonable('cargosAdicionales', true);
     component.onToggleTablaClonable('medicamentos', true);
     fixture.detectChanges();
 
@@ -246,7 +246,7 @@ describe('EmpresasForm - copia selectiva de tablas en edición', () => {
       'medicamentos',
       'tiposCatalogoClinico',
       'catalogosClinicos',
-      'tiposCobro',
+      'cargosAdicionales',
     ]);
   });
 
@@ -254,7 +254,7 @@ describe('EmpresasForm - copia selectiva de tablas en edición', () => {
     component.estadoTablasEmpresa.set({
       ...estadoInicial,
       tiposCatalogoClinico: true,
-      tiposCobro: true,
+      cargosAdicionales: true,
     });
     component.onToggleTablaClonable('catalogosClinicos', true);
     await component.grabaEmpresa();

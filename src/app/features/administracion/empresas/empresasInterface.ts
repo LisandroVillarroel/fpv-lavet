@@ -28,7 +28,7 @@ export type TablaClonableEmpresa =
   | 'tiposAtencion'
   | 'tiposCatalogoClinico'
   | 'catalogosClinicos'
-  | 'tiposCobro'
+  | 'cargosAdicionales'
   | 'vacunas'
   | 'esquemasVacunas';
 

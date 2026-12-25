@@ -1108,7 +1108,7 @@ export default class AtencionForm {
     }
 
     const nuevo: ICobroAplicado = {
-      tipoCobro_Id: primero._id || '',
+      cargoAdicional_Id: primero._id || '',
       tipo: primero.nombre || 'Servicio',
       descripcion: '',
       cantidad: 1,
@@ -1130,15 +1130,15 @@ export default class AtencionForm {
     }));
   }
 
-  seleccionarCargoAdicional(index: number, tipoCobroId: string): void {
-    const seleccion = this.catalogoCargosAdicionales().find((item) => item._id === tipoCobroId);
+  seleccionarCargoAdicional(index: number, cargoAdicionalId: string): void {
+    const seleccion = this.catalogoCargosAdicionales().find((item) => item._id === cargoAdicionalId);
     this.atencionModel.update((model) => {
       const cobros = [...(model.cobros ?? [])];
       const actual = cobros[index] ?? {};
 
       cobros[index] = {
         ...actual,
-        tipoCobro_Id: tipoCobroId,
+        cargoAdicional_Id: cargoAdicionalId,
         tipo: seleccion?.nombre || actual.tipo || 'Servicio',
       };
 

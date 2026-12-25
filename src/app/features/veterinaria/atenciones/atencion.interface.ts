@@ -47,7 +47,7 @@ export interface IRecetaAplicada {
 }
 
 export interface ICobroAplicado {
-  tipoCobro_Id?: string;
+  cargoAdicional_Id?: string;
   tipo?: string;
   descripcion?: string;
   cantidad?: number;

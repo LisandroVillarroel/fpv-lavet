@@ -57,7 +57,7 @@ type ReferenciaMedicamento =
       precio?: number;
     };
 
-type ReferenciaTipoCobro =
+type ReferenciaCargoAdicional =
   | string
   | {
       _id?: string;
@@ -166,16 +166,16 @@ export class AtencionesService {
       };
     });
     const cobros = (atencion.cobros ?? []).map((item) => {
-      const tipoCobroRef = item.tipoCobro_Id as ReferenciaTipoCobro;
-      const tipoCobroId = this.normalizeId(tipoCobroRef);
-      const tipoCobroNombre =
+      const cargoAdicionalRef = item.cargoAdicional_Id as ReferenciaCargoAdicional;
+      const cargoAdicionalId = this.normalizeId(cargoAdicionalRef);
+      const cargoAdicionalNombre =
         item.tipo?.trim() ||
-        (typeof tipoCobroRef === 'object' ? (tipoCobroRef?.nombre?.trim() ?? '') : '');
+        (typeof cargoAdicionalRef === 'object' ? (cargoAdicionalRef?.nombre?.trim() ?? '') : '');
 
       return {
         ...item,
-        tipoCobro_Id: tipoCobroId,
-        tipo: tipoCobroNombre,
+        cargoAdicional_Id: cargoAdicionalId,
+        tipo: cargoAdicionalNombre,
       };
     });
 

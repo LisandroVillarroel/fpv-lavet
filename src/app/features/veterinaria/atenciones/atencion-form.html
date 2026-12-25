@@ -855,16 +855,16 @@
             <mat-form-field>
               <mat-label>Tipo</mat-label>
               <mat-select
-                [value]="item.tipoCobro_Id"
+                [value]="item.cargoAdicional_Id"
                 (selectionChange)="seleccionarCargoAdicional(i, $event.value)"
-                aria-label="Seleccionar tipo de cobro"
+                aria-label="Seleccionar cargo adicional"
               >
-                @if (item.tipo && !cargosAdicionalesIds().has(item.tipoCobro_Id ?? '')) {
-                  <mat-option [value]="item.tipoCobro_Id" disabled>{{ item.tipo }} (histórico)</mat-option>
+                @if (item.tipo && !cargosAdicionalesIds().has(item.cargoAdicional_Id ?? '')) {
+                  <mat-option [value]="item.cargoAdicional_Id" disabled>{{ item.tipo }} (histórico)</mat-option>
                 }
-                @for (tipoCobro of cargosAdicionales(); track tipoCobro._id) {
-                  <mat-option [value]="tipoCobro._id">
-                    {{ tipoCobro.nombre }}
+                @for (cargoAdicional of cargosAdicionales(); track cargoAdicional._id) {
+                  <mat-option [value]="cargoAdicional._id">
+                    {{ cargoAdicional.nombre }}
                   </mat-option>
                 }
               </mat-select>
