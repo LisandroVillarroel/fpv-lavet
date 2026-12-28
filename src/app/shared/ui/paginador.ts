@@ -11,9 +11,9 @@ export const paginadorEnEspanol = {
     etiquetas.lastPageLabel = 'Última página';
     etiquetas.getRangeLabel = (indice, tamano, registros) => {
       if (!registros || !tamano) return '0-0 de 0';
-      const paginas = Math.ceil(registros / tamano);
-      const actual = Math.min(indice + 1, paginas);
-      return `${actual}-${actual} de ${paginas}`;
+      const inicio = indice * tamano + 1;
+      const fin = Math.min(inicio + tamano - 1, registros);
+      return `${inicio}-${fin} de ${registros}`;
     };
     return etiquetas;
   },

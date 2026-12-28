@@ -26,10 +26,10 @@ describe('CategoriasList', () => {
     };
     expect(await pie()).toContain('0-0 de 0');
     respuesta.next(Array.from({ length: 21 }, (_, i) => ({ nombre: `Grupo ${i}` })));
-    expect(await pie()).toContain('1-1 de 3');
+    expect(await pie()).toContain('1-10 de 21');
     expect(host.querySelectorAll('tbody tr').length).toBe(10);
     fixture.componentInstance.paginator.nextPage();
-    expect(await pie()).toContain('2-2 de 3');
+    expect(await pie()).toContain('11-20 de 21');
     expect(host.querySelector('tbody tr')?.textContent).toContain('Grupo 10');
     const filtro = host.querySelector('input')!;
     filtro.value = 'Grupo 20';
@@ -40,7 +40,7 @@ describe('CategoriasList', () => {
     fixture.componentInstance.paginator.pageSize = 20;
     filtro.value = '';
     filtro.dispatchEvent(new KeyboardEvent('keyup'));
-    expect(await pie()).toContain('1-1 de 2');
+    expect(await pie()).toContain('1-20 de 21');
     expect(host.querySelectorAll('tbody tr').length).toBe(20);
   });
 });

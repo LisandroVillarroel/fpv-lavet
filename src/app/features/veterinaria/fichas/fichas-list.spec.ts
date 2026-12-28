@@ -41,18 +41,18 @@ describe('FichasList', () => {
     }
   });
 
-  it('cuenta páginas en vez de fichas y recalcula el total al filtrar', async () => {
+  it('muestra el rango de fichas visibles y recalcula el total al filtrar', async () => {
     const fixture = await crearLista();
     const host: HTMLElement = fixture.nativeElement;
     const pie = () => host.querySelector('mat-paginator')?.textContent;
     expect(pie()).toContain('Registros por página');
-    expect(pie()).toContain('1-1 de 1');
+    expect(pie()).toContain('1-2 de 2');
     const { dataSource, paginator } = fixture.componentInstance;
     dataSource.data = Array.from({ length: 11 }, (_, i) => dataSource.data[i % 2]);
     await fixture.whenStable();
     paginator.nextPage();
     fixture.detectChanges();
-    expect(pie()).toContain('2-2 de 3');
+    expect(pie()).toContain('6-10 de 11');
     dataSource.filter = 'sin coincidencias';
     await fixture.whenStable();
     fixture.detectChanges();
