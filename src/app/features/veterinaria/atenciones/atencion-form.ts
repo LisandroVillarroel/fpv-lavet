@@ -161,9 +161,9 @@ export default class AtencionForm {
   readonly catalogoCargosAdicionales = toSignal(this.cargosAdicionalesService.getAll(this.empresaId()), {
     initialValue: [] as ICargoAdicional[],
   });
-  readonly cargosAdicionales = computed(() => this.catalogoCargosAdicionales().filter(
-    (tipo) => !/^(?:pago\s+(?:de\s+)?)?(consulta|insumos?|medicamentos?|procedimientos?)$/i.test(tipo.nombre.trim()),
-  ));
+  readonly cargosAdicionales = computed(() =>
+    this.catalogoCargosAdicionales().filter((cargo) => cargo.estado === 'Activo'),
+  );
   readonly cargosAdicionalesIds = computed(() => new Set(this.cargosAdicionales().map(tipo => tipo._id)));
   readonly vacunasCatalogo = toSignal(this.vacunasService.getAll(this.empresaId()), {
     initialValue: [] as IVacuna[],
@@ -405,6 +405,11 @@ export default class AtencionForm {
   readonly totalInsumos = computed(() =>
     (this.atencionModel().insumos ?? []).reduce((total, item) => total + this.subtotalInsumo(item), 0),
   );
+  readonly totalVacunas = computed(() =>
+    this.roundMoney((this.atencionModel().vacunas ?? []).reduce(
+      (total, item) => total + this.toPositive(item.costo, 0), 0,
+    )),
+  );
   readonly totalExamenes = computed(() =>
     (this.atencionModel().examenes ?? []).reduce((total, examen) => total + (examen.precio ?? 0), 0),
   );
@@ -447,8 +452,7 @@ export default class AtencionForm {
     const descuentoTotal = this.roundMoney(
       (model.cobros ?? []).reduce((total, item) => total + this.toPositive(item.descuento, 0), 0),
     );
-    const vacunas = (model.vacunas ?? []).reduce((total, item) => total + this.toPositive(item.costo), 0);
-    const subtotal = this.roundMoney((model.tarifaBase ?? 0) + this.roundMoney(vacunas) +
+    const subtotal = this.roundMoney((model.tarifaBase ?? 0) + this.totalVacunas() +
       this.totalInsumos() + this.totalExamenes() + this.totalProcedimientos() + this.totalRecetas() + cobrosBruto);
     const total = this.roundMoney(Math.max(0, subtotal - descuentoTotal));
     const pagado = this.toPositive(model.resumenCobro?.pagado, 0);

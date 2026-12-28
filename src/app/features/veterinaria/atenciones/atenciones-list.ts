@@ -247,12 +247,34 @@ export default class AtencionesList implements AfterViewInit {
   }
 
   verDetalle(atencion: IAtencion): void {
-    this.dialog.open(AtencionView, {
-      width: '1100px',
-      maxWidth: '96vw',
-      data: { atencion },
-      disableClose: false,
-      autoFocus: false,
+    const atencionId = atencion._id?.trim();
+    if (!atencionId) {
+      this.#notificacion.error('Atención', 'No se encontró el identificador de la atención.');
+      return;
+    }
+
+    this.#atencionesService.obtenerPorId(atencionId).subscribe({
+      next: (atencionCompleta) => {
+        if (!atencionCompleta) {
+          this.#notificacion.error('Atención', 'No se pudo cargar el detalle de la atención.');
+          return;
+        }
+
+        this.dialog.open(AtencionView, {
+          width: '1280px',
+          maxWidth: '98vw',
+          maxHeight: '94vh',
+          data: { atencion: atencionCompleta },
+          disableClose: false,
+          autoFocus: false,
+        });
+      },
+      error: (error: unknown) => {
+        const mensaje = error instanceof Error
+          ? error.message
+          : 'No se pudo cargar el detalle de la atención.';
+        this.#notificacion.error('Atención', mensaje);
+      },
     });
   }
 

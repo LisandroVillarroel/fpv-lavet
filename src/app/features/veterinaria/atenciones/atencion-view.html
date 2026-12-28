@@ -1,55 +1,131 @@
 <app-TituloComponentePopup [titulo]="'Detalle de Atención'" />
 
-<div mat-dialog-content class="atencion-view-dialog">
-  <section class="atencion-view-summary">
-    <div>
-      <p class="summary-label">Ficha</p>
+<div mat-dialog-content class="atencion-view-dialog detalle-popup-dialog">
+  <section class="atencion-view-summary detalle-popup-hero">
+    <div class="detalle-popup-summary">
+      <p class="summary-eyebrow">Ficha</p>
       <h2>{{ displayText(atencion()?.fichaNombre) }}</h2>
-      <p>
-        {{ displayText(atencion()?.fichaTutorNombre) }} ·
-        {{ displayText(atencion()?.fichaEspecieNombre) }}
+      <p class="summary-subtitle">
+        {{ displayText(atencion()?.fichaTutorNombre) }} · {{ displayText(atencion()?.fichaEspecieNombre) }}
       </p>
+      <div class="summary-chips">
+        <span class="chip">Tipo: {{ displayText(atencion()?.tipoAtencion) }}</span>
+        <span class="chip">Fecha: {{ atencion()?.fechaAtencion | date: 'dd/MM/yyyy' }}</span>
+      </div>
     </div>
     <div class="summary-meta">
-      <span>{{ atencion()?.fechaAtencion | date: 'dd/MM/yyyy' }}</span>
-      <span>{{ displayText(atencion()?.tipoAtencion) }}</span>
-      <span>Tarifa base: {{ atencion()?.tarifaBase ?? 0 | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</span>
-      <span>{{ atencion()?.valorTotal | currency: 'CLP' : 'symbol' : '1.0-0' }}</span>
+      <span class="meta-line"
+        >Tarifa base:
+        {{ atencion()?.tarifaBase ?? 0 | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</span
+      >
+      <span class="total-line">{{ atencion()?.valorTotal | currency: 'CLP' : 'symbol' : '1.0-0' }}</span>
     </div>
   </section>
 
-  <div class="atencion-view-grid">
-    <mat-card appearance="outlined">
+  <div class="atencion-view-grid detalle-popup-grid">
+    <mat-card appearance="outlined" class="detalle-popup-card">
       <mat-card-content>
-        <h3>Exámenes</h3>
+        <div class="section-header">
+          <h3 class="section-title">Resumen de cobro</h3>
+          <span class="section-total">{{ resumen().total ?? 0 | currency: 'CLP' : 'symbol' : '1.0-0' }}</span>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span class="detail-label">Subtotal</span>
+            <span class="detail-value"
+              >{{ resumen().subtotal | currency: 'CLP' : 'symbol' : '1.0-0' }}</span
+            >
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Descuento</span>
+            <span class="detail-value"
+              >{{ resumen().descuentoTotal | currency: 'CLP' : 'symbol' : '1.0-0' }}</span
+            >
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Total</span>
+            <span class="detail-value"
+              >{{ resumen().total | currency: 'CLP' : 'symbol' : '1.0-0' }}</span
+            >
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Pagado</span>
+            <span class="detail-value"
+              >{{ resumen().pagado | currency: 'CLP' : 'symbol' : '1.0-0' }}</span
+            >
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Saldo</span>
+            <span class="detail-value"
+              >{{ resumen().saldo | currency: 'CLP' : 'symbol' : '1.0-0' }}</span
+            >
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Estado</span>
+            <span class="detail-value">{{ displayText(resumen().estadoCobro) }}</span>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="detalle-popup-card">
+      <mat-card-content>
+        <h3 class="section-title">Datos clínicos</h3>
+        <div class="detail-grid">
+          <div class="detail-item detail-item-full">
+            <span class="detail-label">Motivo</span>
+            <span class="detail-value">{{ displayText(atencion()?.motivo) }}</span>
+          </div>
+          <div class="detail-item detail-item-full">
+            <span class="detail-label">Diagnóstico</span>
+            <span class="detail-value">{{ displayText(atencion()?.diagnostico) }}</span>
+          </div>
+          <div class="detail-item detail-item-full">
+            <span class="detail-label">Tratamiento</span>
+            <span class="detail-value">{{ displayText(atencion()?.tratamiento) }}</span>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="detalle-popup-card">
+      <mat-card-content>
+        <div class="section-header">
+          <h3 class="section-title">Exámenes · {{ atencion()?.examenes?.length ?? 0 }}</h3>
+          <span class="section-total">{{
+            sectionTotals().examenes | currency: 'CLP' : 'symbol' : '1.0-0'
+          }}</span>
+        </div>
         @if (atencion()?.examenes?.length) {
           <div class="items-list">
             @for (item of atencion()?.examenes ?? []; track $index) {
               <div class="item-row item-row-column">
                 <strong>{{ displayText(item.nombre) }}</strong>
-                <span>Estado: {{ displayText(item.estado) }}</span>
-                <span>{{ displayText(item.resultado) }}</span>
+                <span>Estado: {{ displayText(item.estado) }} · {{ displayText(item.resultado) }}</span>
                 <strong>{{ item.precio | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong>
               </div>
             }
           </div>
         } @else {
-          <p>No hay exámenes registrados.</p>
+          <p class="empty-state">No hay exámenes registrados.</p>
         }
       </mat-card-content>
     </mat-card>
 
-    <mat-card appearance="outlined">
+    <mat-card appearance="outlined" class="detalle-popup-card">
       <mat-card-content>
-        <h3>Vacunas</h3>
+        <div class="section-header">
+          <h3 class="section-title">Vacunas · {{ atencion()?.vacunas?.length ?? 0 }}</h3>
+          <span class="section-total">{{
+            sectionTotals().vacunas | currency: 'CLP' : 'symbol' : '1.0-0'
+          }}</span>
+        </div>
         @if (atencion()?.vacunas?.length) {
           <div class="items-list">
             @for (item of atencion()?.vacunas ?? []; track $index) {
               <div class="item-row item-row-column">
                 <strong>{{ displayText(item.nombre) }}</strong>
-                <span
-                  >Dosis {{ displayText(item.numeroDosis) }} · {{ displayText(item.dosis) }}</span
-                >
+                <span>Dosis {{ displayText(item.numeroDosis) }} · {{ displayText(item.dosis) }}</span>
                 <span
                   >Aplicada: {{ item.fechaAplicacion | date: 'dd/MM/yyyy' }} · Próxima:
                   {{ item.proximaFechaDosis | date: 'dd/MM/yyyy' }}</span
@@ -59,14 +135,19 @@
             }
           </div>
         } @else {
-          <p>No hay vacunas registradas.</p>
+          <p class="empty-state">No hay vacunas registradas.</p>
         }
       </mat-card-content>
     </mat-card>
 
-    <mat-card appearance="outlined">
+    <mat-card appearance="outlined" class="detalle-popup-card">
       <mat-card-content>
-        <h3>Insumos</h3>
+        <div class="section-header">
+          <h3 class="section-title">Insumos · {{ atencion()?.insumos?.length ?? 0 }}</h3>
+          <span class="section-total">{{
+            sectionTotals().insumos | currency: 'CLP' : 'symbol' : '1.0-0'
+          }}</span>
+        </div>
         @if (atencion()?.insumos?.length) {
           <div class="items-list">
             @for (item of atencion()?.insumos ?? []; track $index) {
@@ -84,44 +165,19 @@
             }
           </div>
         } @else {
-          <p>No hay insumos registrados.</p>
+          <p class="empty-state">No hay insumos registrados.</p>
         }
       </mat-card-content>
     </mat-card>
 
-    <mat-card appearance="outlined">
+    <mat-card appearance="outlined" class="detalle-popup-card">
       <mat-card-content>
-        <h3>Datos clínicos</h3>
-        <p><strong>Motivo:</strong> {{ displayText(atencion()?.motivo) }}</p>
-        <p><strong>Diagnóstico:</strong> {{ displayText(atencion()?.diagnostico) }}</p>
-        <p><strong>Tratamiento:</strong> {{ displayText(atencion()?.tratamiento) }}</p>
-      </mat-card-content>
-    </mat-card>
-
-    <mat-card appearance="outlined">
-      <mat-card-content>
-        <h3>Resumen de cobro</h3>
-        <p>
-          <strong>Subtotal:</strong> {{ resumen().subtotal | currency: 'CLP' : 'symbol' : '1.0-0' }}
-        </p>
-        <p>
-          <strong>Descuento:</strong>
-          {{ resumen().descuentoTotal | currency: 'CLP' : 'symbol' : '1.0-0' }}
-        </p>
-        <p><strong>Total:</strong> {{ resumen().total | currency: 'CLP' : 'symbol' : '1.0-0' }}</p>
-        <p>
-          <strong>Pagado:</strong> {{ resumen().pagado | currency: 'CLP' : 'symbol' : '1.0-0' }}
-        </p>
-        <p><strong>Saldo:</strong> {{ resumen().saldo | currency: 'CLP' : 'symbol' : '1.0-0' }}</p>
-        <p><strong>Estado:</strong> {{ displayText(resumen().estadoCobro) }}</p>
-      </mat-card-content>
-    </mat-card>
-  </div>
-
-  <div class="atencion-sections">
-    <mat-card appearance="outlined">
-      <mat-card-content>
-        <h3>Procedimientos</h3>
+        <div class="section-header">
+          <h3 class="section-title">Procedimientos · {{ atencion()?.procedimientos?.length ?? 0 }}</h3>
+          <span class="section-total">{{
+            sectionTotals().procedimientos | currency: 'CLP' : 'symbol' : '1.0-0'
+          }}</span>
+        </div>
         @if (atencion()?.procedimientos?.length) {
           <div class="items-list">
             @for (item of atencion()?.procedimientos ?? []; track $index) {
@@ -136,14 +192,19 @@
             }
           </div>
         } @else {
-          <p>No hay procedimientos registrados.</p>
+          <p class="empty-state">No hay procedimientos registrados.</p>
         }
       </mat-card-content>
     </mat-card>
 
-    <mat-card appearance="outlined">
+    <mat-card appearance="outlined" class="detalle-popup-card">
       <mat-card-content>
-        <h3>Recetas</h3>
+        <div class="section-header">
+          <h3 class="section-title">Recetas · {{ atencion()?.recetas?.length ?? 0 }}</h3>
+          <span class="section-total">{{
+            sectionTotals().recetas | currency: 'CLP' : 'symbol' : '1.0-0'
+          }}</span>
+        </div>
         @if (atencion()?.recetas?.length) {
           <div class="items-list">
             @for (item of atencion()?.recetas ?? []; track $index) {
@@ -155,8 +216,10 @@
                 >
                 <span>Cantidad recetada: {{ displayText(item.cantidad) }}</span>
                 @if (item.cantidadEntregada != null) {
-                  <span>Entrega: {{ item.cantidadEntregada }} ×
-                    {{ item.precioUnitario | currency: 'CLP' : 'symbol' : '1.0-0' }}</span>
+                  <span
+                    >Entrega: {{ item.cantidadEntregada }} ×
+                    {{ item.precioUnitario | currency: 'CLP' : 'symbol' : '1.0-0' }}</span
+                  >
                   <strong>{{ item.subtotal | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong>
                 } @else {
                   <span>Sin entrega en la veterinaria</span>
@@ -165,14 +228,19 @@
             }
           </div>
         } @else {
-          <p>No hay recetas registradas.</p>
+          <p class="empty-state">No hay recetas registradas.</p>
         }
       </mat-card-content>
     </mat-card>
 
-    <mat-card appearance="outlined">
+    <mat-card appearance="outlined" class="detalle-popup-card">
       <mat-card-content>
-        <h3>Cargos adicionales</h3>
+        <div class="section-header">
+          <h3 class="section-title">Cargos adicionales · {{ atencion()?.cobros?.length ?? 0 }}</h3>
+          <span class="section-total">{{
+            sectionTotals().cobros | currency: 'CLP' : 'symbol' : '1.0-0'
+          }}</span>
+        </div>
         @if (atencion()?.cobros?.length) {
           <div class="items-list">
             @for (item of atencion()?.cobros ?? []; track $index) {
@@ -189,7 +257,7 @@
             }
           </div>
         } @else {
-          <p>No hay cobros registrados.</p>
+          <p class="empty-state">No hay cobros registrados.</p>
         }
       </mat-card-content>
     </mat-card>

@@ -262,7 +262,7 @@
       <mat-expansion-panel class="atencion-panel" #vacunasPanel>
         <mat-expansion-panel-header>
           <mat-panel-title>
-            Vacunas
+            Vacunas · Total: {{ totalVacunas() | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}
             @if (vacunasPanel.expanded) {
               <button
                 mat-icon-button

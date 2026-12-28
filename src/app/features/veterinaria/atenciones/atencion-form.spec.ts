@@ -222,15 +222,17 @@ describe('AtencionForm', () => {
     expect(form.totalExamenes()).toBe(18000);
   });
 
-  it('ofrece solo extras al agregar un cargo y conserva las líneas históricas', () => {
+  it('muestra cargos activos y agrega usando el catálogo disponible', () => {
     const form = TestBed.createComponent(AtencionForm).componentInstance;
     TestBed.inject(HttpTestingController).expectOne(req => req.url.includes('/cargo-adicional?')).flush({
-      data: ['Consulta', 'Insumo', 'Medicamento', 'Procedimiento', 'Traslado'].map(nombre => ({ _id: nombre, nombre })),
+      data: ['Consulta', 'Insumo', 'Medicamento', 'Procedimiento', 'Traslado'].map(nombre => ({ _id: nombre, nombre, estado: 'Activo' })),
     });
-    form.atencionModel.update(model => ({ ...model, cobros: [{ tipo: 'Consulta', precioUnitario: 8000 }] }));
+    form.atencionModel.update(model => ({ ...model, cobros: [{ tipo: 'Histórico', precioUnitario: 8000 }] }));
     form.agregarCobroItem();
-    expect(form.cargosAdicionales().map(tipo => tipo.nombre)).toEqual(['Traslado']);
-    expect(form.atencionModel().cobros?.map(item => item.tipo)).toEqual(['Consulta', 'Traslado']);
+    expect(form.cargosAdicionales().map(tipo => tipo.nombre)).toEqual(
+      ['Consulta', 'Insumo', 'Medicamento', 'Procedimiento', 'Traslado'],
+    );
+    expect(form.atencionModel().cobros?.map(item => item.tipo)).toEqual(['Histórico', 'Consulta']);
   });
 
   it('formatea el precio y el subtotal de cargos y suma solo los cargos después del descuento', () => {
@@ -494,6 +496,24 @@ describe('AtencionForm', () => {
     );
     expect(titulo?.textContent).toMatch(/Total:\s*\$\s*13\.500/);
     form.eliminarExamenItem(0);
+    fixture.detectChanges();
+    expect(titulo?.textContent).toMatch(/Total:\s*\$\s*3\.500/);
+  });
+
+  it('muestra la suma de vacunas en el encabezado y la actualiza al quitar una', () => {
+    const fixture = TestBed.createComponent(AtencionForm);
+    const form = fixture.componentInstance;
+    form.atencionModel.update((model) => ({
+      ...model,
+      vacunas: [{ costo: 10000 }, { costo: 3500 }, { costo: 0 }],
+    }));
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const titulo = Array.from(host.querySelectorAll('mat-panel-title')).find((element) =>
+      element.textContent?.includes('Vacunas'),
+    );
+    expect(titulo?.textContent).toMatch(/Total:\s*\$\s*13\.500/);
+    form.eliminarVacunaItem(0);
     fixture.detectChanges();
     expect(titulo?.textContent).toMatch(/Total:\s*\$\s*3\.500/);
   });
