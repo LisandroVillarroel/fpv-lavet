@@ -87,9 +87,9 @@ export const routes: Routes = [
           import('@features/mantenedores/catalogo-clinico/catalogo-clinico-list'),
       },
       {
-        path: 'mantenedores/categoria-producto',
+        path: 'mantenedores/categoria-inventario',
         loadComponent: () =>
-          import('@features/mantenedores/categoria-producto/categoria-producto-list'),
+          import('@features/mantenedores/categoria-inventario/categoria-inventario-list'),
       },
       {
         path: 'mantenedores/tipos-catalogo-clinico',

@@ -8,23 +8,23 @@ import { MatInputModule } from '@angular/material/input';
 
 import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
-import { ICategoriaProducto } from './categoria-producto.interface';
-import { CategoriaProductoService } from './categoria-producto.service';
+import { ICategoriaInventario } from './categoria-inventario.interface';
+import { CategoriaInventarioService } from './categoria-inventario.service';
 
 @Component({
-  selector: 'app-categoria-producto-form',
+  selector: 'app-categoria-inventario-form',
   standalone: true,
-  templateUrl: './categoria-producto-form.html',
-  styleUrls: ['./categoria-producto-form.scss'],
+  templateUrl: './categoria-inventario-form.html',
+  styleUrls: ['./categoria-inventario-form.scss'],
   imports: [MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, FormsModule],
 })
-export class CategoriaProductoForm {
-  readonly data = input<Partial<ICategoriaProducto>>();
-  readonly dialogRef = inject(MatDialogRef<CategoriaProductoForm>);
-  readonly categoriaProductoService = inject(CategoriaProductoService);
+export class CategoriaInventarioForm {
+  readonly data = input<Partial<ICategoriaInventario>>();
+  readonly dialogRef = inject(MatDialogRef<CategoriaInventarioForm>);
+  readonly categoriaInventarioService = inject(CategoriaInventarioService);
   readonly storage = inject(StorageService);
 
-  readonly categoriaModel = signal<ICategoriaProducto>({
+  readonly categoriaModel = signal<ICategoriaInventario>({
     _id: this.data()?._id,
     nombre: this.data()?.nombre ?? '',
     descripcion: this.data()?.descripcion ?? '',
@@ -66,7 +66,7 @@ export class CategoriaProductoForm {
     const { fechaHora_Crea, fechaHora_Modifica, ...toSend } = this.categoriaModel();
 
     if (toSend._id) {
-      this.categoriaProductoService.update(toSend._id, toSend).subscribe({
+      this.categoriaInventarioService.update(toSend._id, toSend).subscribe({
         next: (data) => {
           this.guardando.set(false);
           this.dialogRef.close(data);
@@ -78,7 +78,7 @@ export class CategoriaProductoForm {
       return;
     }
 
-    this.categoriaProductoService.create(toSend).subscribe({
+    this.categoriaInventarioService.create(toSend).subscribe({
       next: (data) => {
         this.guardando.set(false);
         this.dialogRef.close(data);

@@ -3,39 +3,39 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 
 import { environment } from '@envs/environment';
-import { ICategoriaProducto } from './categoria-producto.interface';
+import { ICategoriaInventario } from './categoria-inventario.interface';
 
 type ApiResponse<T> = { error: boolean; data: T | null; codigo: number; mensaje: string };
 
 @Injectable({ providedIn: 'root' })
-export class CategoriaProductoService {
+export class CategoriaInventarioService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/inventario/categorias`;
 
-  getAll(empresaId: string): Observable<ICategoriaProducto[]> {
+  getAll(empresaId: string): Observable<ICategoriaInventario[]> {
     return this.http
-      .get<ApiResponse<ICategoriaProducto[]>>(
+      .get<ApiResponse<ICategoriaInventario[]>>(
         this.baseUrl,
         { params: new HttpParams().set('empresa_Id', empresaId) },
       )
       .pipe(map((resp) => resp.data ?? []));
   }
 
-  create(data: Partial<ICategoriaProducto>): Observable<ICategoriaProducto | null> {
+  create(data: Partial<ICategoriaInventario>): Observable<ICategoriaInventario | null> {
     return this.http
-      .post<ApiResponse<ICategoriaProducto>>(this.baseUrl, data)
+      .post<ApiResponse<ICategoriaInventario>>(this.baseUrl, data)
       .pipe(map((resp) => resp.data));
   }
 
-  update(id: string, data: Partial<ICategoriaProducto>): Observable<ICategoriaProducto | null> {
+  update(id: string, data: Partial<ICategoriaInventario>): Observable<ICategoriaInventario | null> {
     return this.http
-      .put<ApiResponse<ICategoriaProducto>>(`${this.baseUrl}/${id}`, data)
+      .put<ApiResponse<ICategoriaInventario>>(`${this.baseUrl}/${id}`, data)
       .pipe(map((resp) => resp.data));
   }
 
-  remove(id: string, empresaId: string): Observable<ICategoriaProducto | null> {
+  remove(id: string, empresaId: string): Observable<ICategoriaInventario | null> {
     return this.http
-      .delete<ApiResponse<ICategoriaProducto>>(
+      .delete<ApiResponse<ICategoriaInventario>>(
         `${this.baseUrl}/${id}`,
         { params: new HttpParams().set('empresa_Id', empresaId) },
       )

@@ -2,20 +2,20 @@ import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import TituloComponentePopup from '@app/shared/ui/tituloComponentePopup';
 
-import { CategoriaProductoForm } from './categoria-producto-form';
+import { CategoriaInventarioForm } from './categoria-inventario-form';
 
 @Component({
-  selector: 'app-categoria-producto-popup',
+  selector: 'app-categoria-inventario-popup',
   standalone: true,
-  imports: [CategoriaProductoForm, TituloComponentePopup],
+  imports: [CategoriaInventarioForm, TituloComponentePopup],
   template: `
     <app-TituloComponentePopup
       [titulo]="data?._id ? 'Editar Categoría de Producto' : 'Agregar Categoría de Producto'"
     />
-    <app-categoria-producto-form [data]="data" />
+    <app-categoria-inventario-form [data]="data" />
   `,
 })
-export class CategoriaProductoPopupComponent {
-  readonly dialogRef = inject(MatDialogRef<CategoriaProductoPopupComponent>);
+export class CategoriaInventarioPopupComponent {
+  readonly dialogRef = inject(MatDialogRef<CategoriaInventarioPopupComponent>);
   readonly data = inject(MAT_DIALOG_DATA);
 }

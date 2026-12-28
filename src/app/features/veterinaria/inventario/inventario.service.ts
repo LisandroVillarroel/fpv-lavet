@@ -5,9 +5,9 @@ import { Observable, map } from 'rxjs';
 import { environment } from '@envs/environment';
 import {
   IArticuloInventario,
-  ICategoriaProducto,
+  ICategoriaInventario,
   IMovimientoArticulo,
-  IInventarioInsumo,
+  IInventario,
   IMovimientoInventario,
 } from './inventario.interface';
 
@@ -62,42 +62,42 @@ export class InventarioService {
   }
 
   // Métodos para Categorías de Producto
-  listarCategorias(empresaId: string): Observable<ICategoriaProducto[]> {
+  listarCategorias(empresaId: string): Observable<ICategoriaInventario[]> {
     return this.http
-      .get<ApiResponse<ICategoriaProducto[]>>(
+      .get<ApiResponse<ICategoriaInventario[]>>(
         `${this.baseUrl}/categorias`,
         { params: new HttpParams().set('empresa_Id', empresaId) }
       )
       .pipe(map((r) => r.data ?? []));
   }
 
-  guardarCategoria(data: Partial<ICategoriaProducto>): Observable<ICategoriaProducto | null> {
+  guardarCategoria(data: Partial<ICategoriaInventario>): Observable<ICategoriaInventario | null> {
     return this.http
-      .post<ApiResponse<ICategoriaProducto>>(`${this.baseUrl}/categorias`, data)
+      .post<ApiResponse<ICategoriaInventario>>(`${this.baseUrl}/categorias`, data)
       .pipe(map((r) => r.data));
   }
 
   // Métodos para Insumos (compatibilidad con modelo antiguo)
-  listar(empresaId: string): Observable<IInventarioInsumo[]> {
+  listar(empresaId: string): Observable<IInventario[]> {
     return this.http
       .get<
-        ApiResponse<IInventarioInsumo[]>
+        ApiResponse<IInventario[]>
       >(this.baseUrl, { params: new HttpParams().set('empresa_Id', empresaId) })
       .pipe(map((r) => r.data ?? []));
   }
 
-  guardar(data: Partial<IInventarioInsumo>): Observable<IInventarioInsumo | null> {
+  guardar(data: Partial<IInventario>): Observable<IInventario | null> {
     return this.http
-      .post<ApiResponse<IInventarioInsumo>>(this.baseUrl, data)
+      .post<ApiResponse<IInventario>>(this.baseUrl, data)
       .pipe(map((r) => r.data));
   }
 
   mover(
     data: Partial<IMovimientoInventario>,
-  ): Observable<{ inventario: IInventarioInsumo; movimiento: IMovimientoInventario } | null> {
+  ): Observable<{ inventario: IInventario; movimiento: IMovimientoInventario } | null> {
     return this.http
       .post<
-        ApiResponse<{ inventario: IInventarioInsumo; movimiento: IMovimientoInventario }>
+        ApiResponse<{ inventario: IInventario; movimiento: IMovimientoInventario }>
       >(`${this.baseUrl}/movimientos`, data)
       .pipe(map((r) => r.data));
   }

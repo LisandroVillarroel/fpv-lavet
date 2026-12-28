@@ -1,4 +1,4 @@
-export interface ICategoriaProducto {
+export interface ICategoriaInventario {
   _id?: string;
   nombre: string;
   descripcion?: string;
@@ -8,7 +8,7 @@ export interface ICategoriaProducto {
 
 export interface IArticuloInventario {
   _id?: string;
-  categoriaProducto_Id: string;
+  categoriaInventario_Id: string;
   nombreProducto: string;
   empresa_Id: string;
   cantidad: number;
@@ -21,7 +21,7 @@ export interface IArticuloInventario {
   fechaHora_Crea?: Date;
   usuarioModifica_id?: string;
   fechaHora_Modifica?: Date;
-  categoriaProducto?: { _id?: string; nombre?: string };
+  categoriaInventario?: { _id?: string; nombre?: string };
 }
 
 export interface IMovimientoArticulo {
@@ -39,7 +39,7 @@ export interface IMovimientoArticulo {
 }
 
 // Mantener interfaces antiguas para compatibilidad temporal
-export interface IInventarioInsumo {
+export interface IInventario {
   _id?: string;
   insumo_Id: string;
   empresa_Id: string;
@@ -52,7 +52,7 @@ export interface IInventarioInsumo {
 
 export interface IMovimientoInventario {
   _id?: string;
-  inventarioInsumo_Id: string;
+  inventario_Id: string;
   insumo_Id: string;
   empresa_Id: string;
   tipo: 'Entrada' | 'Salida';

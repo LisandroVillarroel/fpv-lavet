@@ -1,4 +1,4 @@
-export interface ICategoriaProducto {
+export interface ICategoriaInventario {
   _id?: string;
   nombre: string;
   descripcion?: string;

@@ -216,7 +216,7 @@ export default class AtencionForm {
       .filter((item) =>
         item._id &&
         item.estado === 'Activo' &&
-        this.esCategoriaInsumos(item.categoriaProducto?.nombre),
+        this.esCategoriaInsumos(item.categoriaInventario?.nombre),
       )
       .map(item => {
         const previos = anteriores.filter(prev => prev.articuloInventario_Id === item._id);

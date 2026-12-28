@@ -17,14 +17,14 @@ import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
 import { TituloComponente } from '@shared/ui/tituloComponente';
 import { crearTablaPaginada } from '@shared/ui/tabla-paginada';
-import { ICategoriaProducto } from './categoria-producto.interface';
-import { CategoriaProductoPopupComponent } from './categoria-producto-popup';
-import { CategoriaProductoService } from './categoria-producto.service';
+import { ICategoriaInventario } from './categoria-inventario.interface';
+import { CategoriaInventarioPopupComponent } from './categoria-inventario-popup';
+import { CategoriaInventarioService } from './categoria-inventario.service';
 
 @Component({
-  selector: 'app-categoria-producto-list',
+  selector: 'app-categoria-inventario-list',
   standalone: true,
-  templateUrl: './categoria-producto-list.html',
+  templateUrl: './categoria-inventario-list.html',
   imports: [
     MatDialogModule,
     MatTableModule,
@@ -40,9 +40,9 @@ import { CategoriaProductoService } from './categoria-producto.service';
     TituloComponente,
   ],
 })
-export default class CategoriaProductoList implements AfterViewInit {
+export default class CategoriaInventarioList implements AfterViewInit {
   readonly #storage = inject(StorageService);
-  readonly #categoriaProductoService = inject(CategoriaProductoService);
+  readonly #categoriaInventarioService = inject(CategoriaInventarioService);
   readonly #notificacion = inject(NotificacioAlertnService);
   readonly #dialog = inject(MatDialog);
 
@@ -52,12 +52,12 @@ export default class CategoriaProductoList implements AfterViewInit {
   readonly trigger = signal(0);
   readonly categoriasSignal = toSignal(
     combineLatest([toObservable(this.trigger)]).pipe(
-      map(() => this.#categoriaProductoService.getAll(this.empresaId)),
+      map(() => this.#categoriaInventarioService.getAll(this.empresaId)),
       switchAll(),
     ),
-    { initialValue: [] as ICategoriaProducto[] },
+    { initialValue: [] as ICategoriaInventario[] },
   );
-  readonly dataSource = crearTablaPaginada<ICategoriaProducto>(this.categoriasSignal);
+  readonly dataSource = crearTablaPaginada<ICategoriaInventario>(this.categoriasSignal);
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
@@ -76,7 +76,7 @@ export default class CategoriaProductoList implements AfterViewInit {
   }
 
   agregar(enterAnimationDuration: string = '800ms', exitAnimationDuration: string = '500ms'): void {
-    const dialogRef = this.#dialog.open(CategoriaProductoPopupComponent, {
+    const dialogRef = this.#dialog.open(CategoriaInventarioPopupComponent, {
       width: '600px',
       data: { empresa_Id: this.empresaId },
       enterAnimationDuration,
@@ -91,11 +91,11 @@ export default class CategoriaProductoList implements AfterViewInit {
   }
 
   editar(
-    categoria: ICategoriaProducto,
+    categoria: ICategoriaInventario,
     enterAnimationDuration: string = '800ms',
     exitAnimationDuration: string = '500ms',
   ): void {
-    const dialogRef = this.#dialog.open(CategoriaProductoPopupComponent, {
+    const dialogRef = this.#dialog.open(CategoriaInventarioPopupComponent, {
       width: '600px',
       data: { ...categoria, empresa_Id: this.empresaId },
       enterAnimationDuration,
@@ -109,7 +109,7 @@ export default class CategoriaProductoList implements AfterViewInit {
     });
   }
 
-  async eliminar(categoria: ICategoriaProducto): Promise<void> {
+  async eliminar(categoria: ICategoriaInventario): Promise<void> {
     const respuesta = await this.#notificacion.confirmacionSelectiva(
       'CATEGORÍA PRODUCTO',
       '¿Está seguro de eliminar esta categoría de producto?',
@@ -120,7 +120,7 @@ export default class CategoriaProductoList implements AfterViewInit {
       return;
     }
 
-    this.#categoriaProductoService.remove(categoria._id, this.empresaId).subscribe({
+    this.#categoriaInventarioService.remove(categoria._id, this.empresaId).subscribe({
       next: () => {
         this.trigger.update((value) => value + 1);
       },

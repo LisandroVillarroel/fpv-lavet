@@ -264,9 +264,9 @@ describe('AtencionForm', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne((req) => req.url.endsWith('/inventario/articulos')).flush({
       data: [
-        { _id: 'a', nombreProducto: 'Gasa', cantidad: 2, estado: 'Activo', precioVenta: 500, costoUnitario: 100, categoriaProducto: { nombre: 'Insumos' } },
-        { _id: 'b', nombreProducto: 'Catéter', cantidad: 0, estado: 'Activo', categoriaProducto: { nombre: 'Insumos' } },
-        { _id: 'c', nombreProducto: 'Producto de venta', cantidad: 10, estado: 'Activo', precioVenta: 1000, categoriaProducto: { nombre: 'Farmacia' } },
+        { _id: 'a', nombreProducto: 'Gasa', cantidad: 2, estado: 'Activo', precioVenta: 500, costoUnitario: 100, categoriaInventario: { nombre: 'Insumos' } },
+        { _id: 'b', nombreProducto: 'Catéter', cantidad: 0, estado: 'Activo', categoriaInventario: { nombre: 'Insumos' } },
+        { _id: 'c', nombreProducto: 'Producto de venta', cantidad: 10, estado: 'Activo', precioVenta: 1000, categoriaInventario: { nombre: 'Farmacia' } },
       ],
     });
     expect(form.insumosCatalogo().map(item => item.nombreProducto)).toEqual(['Gasa']);

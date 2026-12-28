@@ -33,7 +33,7 @@ import TituloComponentePopup from '@app/shared/ui/tituloComponentePopup';
 import { NotificacioAlertnService } from '@app/shared/servicios/notificacionAlert';
 import {
   IArticuloInventario,
-  ICategoriaProducto,
+  ICategoriaInventario,
   IMovimientoArticulo,
 } from './inventario.interface';
 import { InventarioService } from './inventario.service';
@@ -153,6 +153,11 @@ export default class InventarioList implements AfterViewInit {
           this.#dialog.open(MovimientosArticuloDialog, { width: '680px', data: items }),
         );
   }
+
+  formatearMoneda(valor?: number): string {
+    const monto = Number(valor ?? 0);
+    return `$${new Intl.NumberFormat('es-CL').format(Number.isFinite(monto) ? monto : 0)}`;
+  }
 }
 
 @Component({
@@ -192,8 +197,8 @@ export default class InventarioList implements AfterViewInit {
       <mat-form-field>
         <mat-label>Categoría</mat-label>
         <mat-select
-          [ngModel]="articuloModel().categoriaProducto_Id ?? ''"
-          (ngModelChange)="actualizarCampo('categoriaProducto_Id', $event)"
+          [ngModel]="articuloModel().categoriaInventario_Id ?? ''"
+          (ngModelChange)="actualizarCampo('categoriaInventario_Id', $event)"
         >
           <mat-option value="">Seleccionar categoría</mat-option>
           <mat-option *ngFor="let cat of data.categorias" [value]="cat._id">
@@ -231,18 +236,16 @@ export default class InventarioList implements AfterViewInit {
         <mat-label>Costo Unitario</mat-label>
         <input
           matInput
-          type="number"
-          [ngModel]="articuloModel().costoUnitario ?? 0"
-          (ngModelChange)="actualizarCampo('costoUnitario', $event)"
+          [ngModel]="formatearMonedaInput(articuloModel().costoUnitario)"
+          (ngModelChange)="actualizarCampo('costoUnitario', parseMoneda($event))"
         />
       </mat-form-field>
       <mat-form-field>
         <mat-label>Precio de Venta</mat-label>
         <input
           matInput
-          type="number"
-          [ngModel]="articuloModel().precioVenta ?? 0"
-          (ngModelChange)="actualizarCampo('precioVenta', $event)"
+          [ngModel]="formatearMonedaInput(articuloModel().precioVenta)"
+          (ngModelChange)="actualizarCampo('precioVenta', parseMoneda($event))"
         />
       </mat-form-field>
       <mat-form-field class="observacion">
@@ -266,7 +269,7 @@ class ArticuloFormDialog {
   private readonly ref = inject(MatDialogRef<ArticuloFormDialog>);
   readonly data = inject<{
     empresaId: string;
-    categorias: ICategoriaProducto[];
+    categorias: ICategoriaInventario[];
     articulo?: IArticuloInventario;
     editar: boolean;
   }>(MAT_DIALOG_DATA);
@@ -284,6 +287,17 @@ class ArticuloFormDialog {
     valor: IArticuloInventario[K],
   ): void {
     this.articuloModel.update((prev) => ({ ...prev, [campo]: valor }));
+  }
+
+  formatearMonedaInput(valor?: number): string {
+    const monto = Number(valor ?? 0);
+    return `$${new Intl.NumberFormat('es-CL').format(Number.isFinite(monto) ? monto : 0)}`;
+  }
+
+  parseMoneda(valor: string): number {
+    const limpio = String(valor ?? '').replace(/[^\d-]/g, '');
+    const numero = Number(limpio);
+    return Number.isFinite(numero) ? numero : 0;
   }
 
   guardar(): void {
@@ -378,14 +392,36 @@ class MovimientoArticuloDialog {
 @Component({
   standalone: true,
   imports: [CommonModule, MatDialogModule, MatButtonModule],
+  styles: `
+    .movimiento-item {
+      border: 1px solid #e6d3db;
+      border-radius: 0.75rem;
+      padding: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .movimiento-linea {
+      margin: 0.125rem 0;
+    }
+  `,
   template: `<h2 mat-dialog-title>Movimientos</h2>
     <mat-dialog-content>
       @for (item of data; track item._id) {
-        <p>
-          <strong>{{ item.tipo }}</strong
-          >: {{ item.cantidad }} | {{ item.cantidadAnterior }} -> {{ item.cantidadPosterior }} |
-          {{ item.fechaHora_Crea | date: 'dd/MM/yyyy HH:mm' }}
-        </p>
+        <div class="movimiento-item">
+          <p class="movimiento-linea">
+            <strong>{{ item.tipo }}</strong
+            >: {{ item.cantidad }} | {{ item.cantidadAnterior }} -> {{ item.cantidadPosterior }}
+          </p>
+          <p class="movimiento-linea">
+            <strong>Fecha:</strong> {{ item.fechaHora_Crea | date: 'dd/MM/yyyy HH:mm' }}
+          </p>
+          <p class="movimiento-linea">
+            <strong>Motivo:</strong> {{ item.motivo || 'Sin motivo' }}
+          </p>
+          <p class="movimiento-linea">
+            <strong>Observación:</strong> {{ item.observacion || 'Sin observación' }}
+          </p>
+        </div>
       }
       @if (!data.length) {
         <p>Sin movimientos registrados.</p>
