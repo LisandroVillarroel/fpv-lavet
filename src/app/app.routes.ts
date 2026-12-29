@@ -141,6 +141,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'datoPersonal/datosEmpresa',
+        loadComponent: () =>
+          import('@features/dato-personal/datos-empresa/datos-empresa').then(
+            (m) => m.DatosEmpresa,
+          ),
+      },
+      {
         path: 'datoPersonal/cambioContrasena',
         loadComponent: () =>
           import('@features/dato-personal/cambio-contrasena/cambio-contrasena').then(

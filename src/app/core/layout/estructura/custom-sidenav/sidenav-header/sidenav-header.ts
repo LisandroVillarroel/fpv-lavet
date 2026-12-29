@@ -42,6 +42,7 @@ import { AuthTokenService } from '@core/services/auth-token.service';
             <button mat-menu-item routerLink="/datoPersonal/datosPersonales">
               Datos Personales
             </button>
+            <button mat-menu-item routerLink="/datoPersonal/datosEmpresa">Datos empresa</button>
             <button mat-menu-item routerLink="/datoPersonal/cambioContrasena">Contraseña</button>
           </mat-menu>
 

@@ -57,9 +57,6 @@ export class ModificaDatosPersonales {
 
   readonly session = this.#authToken.session;
   readonly currentUser = signal<ProfileUser | null>(this.session()?.user as ProfileUser | null);
-  readonly empresaId = computed(
-    () => this.resolveEmpresaId(this.currentUser()) || this.resolveEmpresaId(this.session()?.user),
-  );
   readonly isSaving = signal(false);
   readonly errorMessage = signal('');
   readonly successMessage = signal('');
@@ -103,7 +100,6 @@ export class ModificaDatosPersonales {
     veterinaria: { ...this.defaultVeterinaria },
     estadoUsuario: 'Activo',
   });
-
   readonly profileForm = form(this.formModel, (schema) => {
     required(schema.rutUsuario, { message: 'RUT es requerido' });
     validate(schema.rutUsuario, (field) => {
@@ -131,7 +127,6 @@ export class ModificaDatosPersonales {
     });
     required(schema.estadoUsuario, { message: 'Estado es requerido' });
   });
-
   readonly comunas = computed(() => {
     const regionSeleccionada = this.profileForm.region().value();
     return (

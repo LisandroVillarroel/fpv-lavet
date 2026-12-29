@@ -1,0 +1,155 @@
+<section class="datos-empresa-page">
+  <div class="datos-empresa-title">Datos empresa</div>
+
+  <mat-card class="datos-empresa-card" appearance="outlined">
+    <mat-card-content>
+      <div class="datos-empresa-copy">
+        <div class="datos-empresa-copy-topline">
+          <div class="datos-empresa-copy-user">{{ empresaNombre() }}</div>
+          <div class="datos-empresa-copy-badge">Perfil empresa</div>
+        </div>
+        <h3>Consulta y configuración de empresa</h3>
+        <p>Revisa datos de tu empresa y configura % IVA, medios de pago y bancos.</p>
+      </div>
+
+      @if (successEmpresaMessage()) {
+        <div class="form-message success" role="status">{{ successEmpresaMessage() }}</div>
+      }
+
+      @if (errorEmpresaMessage()) {
+        <div class="form-message error" role="alert">{{ errorEmpresaMessage() }}</div>
+      }
+
+      <h6 class="form-section-title">Datos de empresa</h6>
+      <div class="empresa-detalle-grid">
+        <div class="empresa-detalle-item">
+          <span class="empresa-detalle-label">Nombre fantasía</span>
+          <span class="empresa-detalle-value">{{
+            empresa()?.nombreFantasia ?? 'No informado'
+          }}</span>
+        </div>
+        <div class="empresa-detalle-item">
+          <span class="empresa-detalle-label">Razón social</span>
+          <span class="empresa-detalle-value">{{ empresa()?.razonSocial ?? 'No informado' }}</span>
+        </div>
+        <div class="empresa-detalle-item">
+          <span class="empresa-detalle-label">RUT empresa</span>
+          <span class="empresa-detalle-value">{{ empresa()?.rutEmpresa ?? 'No informado' }}</span>
+        </div>
+        <div class="empresa-detalle-item">
+          <span class="empresa-detalle-label">Tipo empresa</span>
+          <span class="empresa-detalle-value">{{ empresa()?.tipoEmpresa ?? 'No informado' }}</span>
+        </div>
+        <div class="empresa-detalle-item empresa-detalle-item-full">
+          <span class="empresa-detalle-label">Email empresa</span>
+          <span class="empresa-detalle-value">{{ empresa()?.emailEmpresa ?? 'No informado' }}</span>
+        </div>
+      </div>
+
+      <form (ngSubmit)="submitEmpresaConfig($event)" class="datos-empresa-form">
+        <h6 class="form-section-title">Configuración empresa</h6>
+        <div class="form-grid">
+          <mat-form-field>
+            <mat-label>% IVA</mat-label>
+            @if (puedeEditarDatosEmpresa()) {
+              <input
+                matInput
+                type="number"
+                [formField]="empresaConfigForm.ivaPorcentaje"
+                step="0.01"
+                placeholder="19"
+              />
+              @if (
+                empresaConfigForm.ivaPorcentaje().touched() &&
+                !empresaConfigForm.ivaPorcentaje().valid()
+              ) {
+                @for (error of empresaConfigForm.ivaPorcentaje().errors(); track error) {
+                  <mat-error>{{ error.message }}</mat-error>
+                }
+              }
+            } @else {
+              <input matInput [value]="empresaConfigModel().ivaPorcentaje" readonly />
+            }
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Medios de pago</mat-label>
+            @if (puedeEditarDatosEmpresa()) {
+              <mat-select [formField]="empresaConfigForm.medioPago" multiple>
+                @for (medio of mediosPagoDisponibles; track medio.value) {
+                  <mat-option [value]="medio.value">{{ medio.label }}</mat-option>
+                }
+              </mat-select>
+            } @else {
+              <input matInput [value]="mediosPagoTextoLectura()" readonly />
+            }
+          </mat-form-field>
+
+          <div class="field-full bancos-mantenedor">
+            <p class="bancos-title">Bancos</p>
+            @if (puedeEditarDatosEmpresa()) {
+              <div class="bancos-input-row">
+                <mat-form-field class="bancos-input">
+                  <mat-label>Agregar banco</mat-label>
+                  <input
+                    matInput
+                    [value]="bancoNuevo()"
+                    (input)="setBancoNuevo($any($event.target).value)"
+                    (keydown.enter)="$event.preventDefault(); agregarBanco()"
+                    placeholder="Ej: BancoEstado"
+                  />
+                </mat-form-field>
+                <button mat-stroked-button type="button" (click)="agregarBanco()">
+                  <mat-icon>add</mat-icon>
+                  Agregar
+                </button>
+              </div>
+              <div class="bancos-list">
+                @if (empresaConfigModel().bancos.length === 0) {
+                  <p class="bancos-empty">Sin bancos configurados.</p>
+                } @else {
+                  @for (banco of empresaConfigModel().bancos; track banco; let i = $index) {
+                    <span class="banco-item">
+                      {{ banco }}
+                      <button
+                        mat-icon-button
+                        type="button"
+                        aria-label="Quitar banco"
+                        title="Quitar banco"
+                        (click)="eliminarBanco(i)"
+                      >
+                        <mat-icon>close</mat-icon>
+                      </button>
+                    </span>
+                  }
+                }
+              </div>
+            } @else {
+              <mat-form-field>
+                <mat-label>Bancos</mat-label>
+                <input matInput [value]="bancosTextoLectura()" readonly />
+              </mat-form-field>
+            }
+          </div>
+        </div>
+
+        <div class="datos-empresa-actions">
+          <button
+            mat-raised-button
+            color="primary"
+            type="submit"
+            [disabled]="isSavingEmpresa() || isEmpresaConfigInvalid() || !puedeEditarDatosEmpresa()"
+          >
+            {{
+              !puedeEditarDatosEmpresa()
+                ? 'Solo lectura'
+                : isSavingEmpresa()
+                  ? 'Guardando...'
+                  : 'Guardar configuración empresa'
+            }}
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</section>
