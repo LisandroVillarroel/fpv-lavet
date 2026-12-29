@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -11,6 +11,12 @@ type ApiResponse<T> = {
   data: T;
   codigo: number;
   mensaje: string;
+};
+
+type ListarAtencionesFiltros = {
+  estadoCobro?: 'noPagado' | 'Pendiente' | 'Parcial' | 'Pagado' | 'todos';
+  fechaDesde?: string;
+  fechaHasta?: string;
 };
 
 @Injectable({ providedIn: 'root' })
@@ -63,9 +69,20 @@ export class PagosAtencionService {
     };
   }
 
-  listarAtencionesEmpresa(empresaId: string): Observable<IAtencionPago[]> {
+  listarAtencionesEmpresa(empresaId: string, filtros?: ListarAtencionesFiltros): Observable<IAtencionPago[]> {
+    let params = new HttpParams();
+    if (filtros?.estadoCobro) {
+      params = params.set('estadoCobro', filtros.estadoCobro);
+    }
+    if (filtros?.fechaDesde) {
+      params = params.set('fechaDesde', filtros.fechaDesde);
+    }
+    if (filtros?.fechaHasta) {
+      params = params.set('fechaHasta', filtros.fechaHasta);
+    }
+
     return this.http
-      .get<ApiResponse<IAtencionPago[]> | IAtencionPago[]>(`${this.baseUrl}/empresa/${empresaId}`)
+      .get<ApiResponse<IAtencionPago[]> | IAtencionPago[]>(`${this.baseUrl}/empresa/${empresaId}`, { params })
       .pipe(
         map((response) => {
           if (Array.isArray(response)) {

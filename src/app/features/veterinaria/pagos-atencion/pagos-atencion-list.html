@@ -1,10 +1,39 @@
 <app-TituloComponente [titulo]="'Pagos de atención'" />
 
 <section>
-  <div class="ml-2 mr-2">
-    <mat-form-field class="inputBuscar">
+  <div class="ml-2 mr-2 filtros-row">
+    <mat-form-field class="inputBuscar filtro-control" subscriptSizing="dynamic">
       <mat-icon matPrefix>search</mat-icon>
       <input matInput [value]="filtro()" (keyup)="aplicarFiltro($event)" placeholder="Buscar" />
+    </mat-form-field>
+
+    <mat-form-field class="filtro-control filtro-estado" subscriptSizing="dynamic">
+      <mat-label>Estado</mat-label>
+      <mat-select [ngModel]="estadoFiltro()" (ngModelChange)="actualizarEstadoFiltro($event)">
+        <mat-option value="Pendiente">Pendiente</mat-option>
+        <mat-option value="Pagado">Pagado</mat-option>
+        <mat-option value="todos">Todos</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field class="filtro-control filtro-fecha-rango" subscriptSizing="dynamic">
+      <mat-label>Fecha atención (desde - hasta)</mat-label>
+      <mat-date-range-input [rangePicker]="pickerRango">
+        <input
+          matStartDate
+          [ngModel]="fechaDesde()"
+          (ngModelChange)="actualizarFechaDesde($event)"
+          placeholder="Desde dd/MM/yyyy"
+        />
+        <input
+          matEndDate
+          [ngModel]="fechaHasta()"
+          (ngModelChange)="actualizarFechaHasta($event)"
+          placeholder="Hasta dd/MM/yyyy"
+        />
+      </mat-date-range-input>
+      <mat-datepicker-toggle matIconSuffix [for]="pickerRango"></mat-datepicker-toggle>
+      <mat-date-range-picker #pickerRango></mat-date-range-picker>
     </mat-form-field>
   </div>
 
