@@ -15,7 +15,37 @@ export interface IAtencionPago {
   fichaNombre?: string;
   fechaAtencion?: string;
   tipoAtencion: string;
+  tarifaBase?: number;
   valorTotal?: number;
+  insumos?: Array<{
+    nombre?: string;
+    cantidad?: number;
+    costoUnitario?: number;
+  }>;
+  examenes?: Array<{
+    nombre?: string;
+    precio?: number;
+  }>;
+  procedimientos?: Array<{
+    nombre?: string;
+    cantidad?: number;
+    precioUnitario?: number;
+    subtotal?: number;
+  }>;
+  recetas?: Array<{
+    medicamento?: string;
+    cantidad?: number;
+    precioUnitario?: number;
+    subtotal?: number;
+  }>;
+  cobros?: Array<{
+    tipo?: string;
+    descripcion?: string;
+    cantidad?: number;
+    precioUnitario?: number;
+    descuento?: number;
+    subtotal?: number;
+  }>;
   resumenCobro?: IResumenCobroPago;
 }
 

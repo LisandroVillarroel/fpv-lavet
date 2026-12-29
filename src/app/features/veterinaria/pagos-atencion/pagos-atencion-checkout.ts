@@ -18,6 +18,13 @@ import { IAtencionPago, IConfiguracionPagoEmpresa, IPagoAtencionPayload, MedioPa
 import { PagosAtencionService } from './pagos-atencion.service';
 
 const MEDIOS_PAGO_BASE: MedioPagoAtencion[] = ['efectivo', 'debito', 'credito', 'transferencia'];
+type DetallePagoItem = {
+  categoria: string;
+  nombre: string;
+  cantidad: number;
+  unitario: number;
+  subtotal: number;
+};
 
 const normalizeText = (value: string): string =>
   value
@@ -67,109 +74,400 @@ const mapEmpresaConfig = (empresa: Empresa | null): IConfiguracionPagoEmpresa =>
   template: `
     <app-TituloComponentePopup [titulo]="'Checkout pago de atención'" />
 
-    <section class="checkout-grid">
-      <article class="checkout-card">
-        <h3 class="bloque-titulo">Detalle de atención</h3>
-        @if (atencion()) {
-          <div class="detalle-resumen">
-            <p><strong>Ficha:</strong> {{ atencion()?.fichaNombre || atencion()?.ficha_Id }}</p>
-            <p><strong>Fecha:</strong> {{ atencion()?.fechaAtencion | date: 'dd/MM/yyyy' }}</p>
-            <p><strong>Tipo:</strong> {{ atencion()?.tipoAtencion }}</p>
-          </div>
-        }
+    <section class="checkout-shell">
+      <header class="checkout-header-min">
+        <button type="button" [class.activo]="paso() === 'detalle'" (click)="irDetalle()">
+          1. Detalle
+        </button>
+        <button type="button" [class.activo]="paso() === 'pago'" (click)="irPago()">
+          2. Registrar pago
+        </button>
+      </header>
 
-        <div class="totales">
-          <div><span>Base</span><strong>{{ base() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong></div>
-          <div><span>Descuento</span><strong>{{ descuentoMonto() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong></div>
-          <div><span>Neto</span><strong>{{ neto() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong></div>
-          <div><span>IVA ({{ ivaPorcentaje() }}%)</span><strong>{{ ivaMonto() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong></div>
-          <div class="total-final"><span>Total a pagar</span><strong>{{ totalPagar() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong></div>
-        </div>
-      </article>
+      <div class="slider-viewport">
+        <div class="slider-track" [class.paso-pago]="paso() === 'pago'">
+          <article class="slider-page slider-page-detalle">
+            <h3 class="bloque-titulo">Detalle de atención</h3>
+            @if (atencion()) {
+              <div class="detalle-resumen">
+                <p class="detalle-resumen-inline">
+                  <strong>Ficha:</strong> {{ atencion()?.fichaNombre || atencion()?.ficha_Id }}
+                  <span class="sep">•</span>
+                  <strong>Fecha:</strong> {{ atencion()?.fechaAtencion | date: 'dd/MM/yyyy' }}
+                  <span class="sep">•</span>
+                  <strong>Tipo:</strong> {{ atencion()?.tipoAtencion }}
+                </p>
+              </div>
+            }
 
-      <article class="checkout-card">
-        <h3 class="bloque-titulo">Registrar pago</h3>
-        <div class="form-grid">
-          <mat-form-field>
-            <mat-label>Medio de pago</mat-label>
-            <mat-select [ngModel]="form().medioPago" (ngModelChange)="updateFormField('medioPago', $event)">
-              @for (medio of mediosPagoDisponibles(); track medio) {
-                <mat-option [value]="medio">{{ medioLabel(medio) }}</mat-option>
+            <div class="detalle-pago-listado">
+              <h4>Ítems a pagar</h4>
+              @if (detalleItems().length) {
+                <div class="detalle-pago-head">
+                  <span>Detalle</span>
+                  <span>Cant.</span>
+                  <span>Unit.</span>
+                  <span>Total</span>
+                </div>
+                <div class="detalle-pago-body">
+                  @for (item of detalleItems(); track $index) {
+                    <div class="detalle-pago-row">
+                      <span>{{ item.categoria }} · {{ item.nombre }}</span>
+                      <span>{{ item.cantidad }}</span>
+                      <span>{{ item.unitario | currency: 'CLP' : 'symbol' : '1.0-0' }}</span>
+                      <span>{{ item.subtotal | currency: 'CLP' : 'symbol' : '1.0-0' }}</span>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="sin-items">No hay ítems detallados; se cobrará el total calculado de la atención.</p>
               }
-            </mat-select>
-          </mat-form-field>
+            </div>
 
-          <mat-form-field>
-            <mat-label>Tipo descuento</mat-label>
-            <mat-select [ngModel]="form().descuentoTipo" (ngModelChange)="updateFormField('descuentoTipo', $event)">
-              <mat-option value="ninguno">Ninguno</mat-option>
-              <mat-option value="porcentaje">Porcentaje</mat-option>
-              <mat-option value="monto">Monto</mat-option>
-            </mat-select>
-          </mat-form-field>
+            <div class="totales">
+              <div><span>Subtotal</span><strong>{{ base() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong></div>
+              <div><span>Descuento global</span><strong>{{ descuentoMonto() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong></div>
+              <div><span>Monto neto</span><strong>{{ neto() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong></div>
+              <div><span>IVA ({{ ivaPorcentaje() }}%)</span><strong>{{ ivaMonto() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong></div>
+              <div class="total-final"><span>Monto total</span><strong>{{ totalPagar() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong></div>
+            </div>
 
-          @if (form().descuentoTipo !== 'ninguno') {
-            <mat-form-field>
-              <mat-label>Valor descuento</mat-label>
-              <input matInput type="number" min="0" [ngModel]="form().descuentoValor" (ngModelChange)="updateFormField('descuentoValor', $event)" />
-            </mat-form-field>
-          }
+            <div class="acciones acciones-detalle">
+              <button mat-stroked-button type="button" (click)="volver()">Cerrar</button>
+              <button mat-flat-button color="primary" type="button" (click)="irPago()">Continuar a pago</button>
+            </div>
+          </article>
 
-          <mat-form-field>
-            <mat-label>N° de documento</mat-label>
-            <input matInput [ngModel]="form().numeroDocumento" (ngModelChange)="updateFormField('numeroDocumento', $event)" />
-          </mat-form-field>
+          <article class="slider-page slider-page-pago">
+            <div class="pago-header">
+              <h3 class="bloque-titulo">Registrar pago</h3>
+              <div class="total-destacado">
+                <span>Monto total</span>
+                <strong>{{ totalPagar() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong>
+              </div>
+            </div>
 
-          <mat-form-field>
-            <mat-label>Autorización</mat-label>
-            <input matInput [ngModel]="form().datosTransaccionales?.autorizacion ?? ''" (ngModelChange)="updateDatoTransaccional('autorizacion', $event)" />
-          </mat-form-field>
+            <div class="form-grid">
+              <mat-form-field>
+                <mat-label>Medio de pago</mat-label>
+                <mat-select [ngModel]="form().medioPago" (ngModelChange)="updateMedioPago($event)">
+                  @for (medio of mediosPagoDisponibles(); track medio) {
+                    <mat-option [value]="medio">{{ medioLabel(medio) }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
 
-          <mat-form-field>
-            <mat-label>Referencia</mat-label>
-            <input matInput [ngModel]="form().datosTransaccionales?.referencia ?? ''" (ngModelChange)="updateDatoTransaccional('referencia', $event)" />
-          </mat-form-field>
+              <mat-form-field>
+                <mat-label>Tipo descuento</mat-label>
+                <mat-select [ngModel]="form().descuentoTipo" (ngModelChange)="updateDescuentoTipo($event)">
+                  <mat-option value="ninguno">Ninguno</mat-option>
+                  <mat-option value="porcentaje">Porcentaje</mat-option>
+                  <mat-option value="monto">Monto</mat-option>
+                </mat-select>
+              </mat-form-field>
 
-          <mat-form-field>
-            <mat-label>Banco</mat-label>
-            <mat-select [ngModel]="form().datosTransaccionales?.banco ?? ''" (ngModelChange)="updateDatoTransaccional('banco', $event)">
-              @if (!bancosDisponibles().length) {
-                <mat-option value="" disabled>Sin bancos configurados</mat-option>
+              @if (form().descuentoTipo !== 'ninguno') {
+                <mat-form-field>
+                  <mat-label>Valor descuento</mat-label>
+                  <input matInput type="number" min="0" [ngModel]="form().descuentoValor" (ngModelChange)="updateFormField('descuentoValor', $event)" />
+                </mat-form-field>
               }
-              @for (item of bancosDisponibles(); track item) {
-                <mat-option [value]="item">{{ item }}</mat-option>
+
+              @if (!esEfectivo()) {
+                <mat-form-field>
+                  <mat-label>N° documento pago</mat-label>
+                  <input matInput [ngModel]="form().numeroDocumento" (ngModelChange)="updateFormField('numeroDocumento', $event)" />
+                  <mat-hint>Voucher/operación bancaria (obligatorio).</mat-hint>
+                </mat-form-field>
               }
-            </mat-select>
-          </mat-form-field>
 
-          <mat-form-field>
-            <mat-label>N° Comprobante</mat-label>
-            <input matInput [ngModel]="form().datosTransaccionales?.comprobante ?? ''" (ngModelChange)="updateDatoTransaccional('comprobante', $event)" />
-          </mat-form-field>
-        </div>
+              @if (form().descuentoTipo !== 'ninguno') {
+                <mat-form-field>
+                  <mat-label>Autoriza descuento</mat-label>
+                  <input matInput [ngModel]="form().datosTransaccionales?.autorizacion ?? ''" (ngModelChange)="updateDatoTransaccional('autorizacion', $event)" />
+                </mat-form-field>
+              }
 
-        <div class="acciones">
-          <button mat-stroked-button type="button" (click)="volver()">Volver</button>
-          <button mat-flat-button color="primary" type="button" (click)="guardar()" [disabled]="guardando() || !atencion()">Guardar pago</button>
+              @if (!esEfectivo()) {
+                <mat-form-field>
+                  <mat-label>Banco</mat-label>
+                  <mat-select [ngModel]="form().datosTransaccionales?.banco ?? ''" (ngModelChange)="updateDatoTransaccional('banco', $event)">
+                    @if (!bancosDisponibles().length) {
+                      <mat-option value="" disabled>Sin bancos configurados</mat-option>
+                    }
+                    @for (item of bancosDisponibles(); track item) {
+                      <mat-option [value]="item">{{ item }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              }
+
+              <mat-form-field>
+                <mat-label>N° Comprobante</mat-label>
+                <input matInput [ngModel]="form().datosTransaccionales?.comprobante ?? ''" (ngModelChange)="updateDatoTransaccional('comprobante', $event)" />
+                <mat-hint>Folio interno/boleta para control de caja (opcional).</mat-hint>
+              </mat-form-field>
+            </div>
+
+            <div class="acciones">
+              <button mat-stroked-button type="button" (click)="irDetalle()">Volver al detalle</button>
+              <button mat-flat-button color="primary" type="button" (click)="guardar()" [disabled]="guardando() || !atencion()">Guardar pago</button>
+            </div>
+          </article>
         </div>
-      </article>
+      </div>
     </section>
   `,
   styles: [
     `
-      .checkout-grid { display:grid; grid-template-columns: 1.2fr 1fr; gap:1rem; }
-      .checkout-card { border:1px solid var(--mat-sys-outline-variant); border-radius:14px; padding:1rem; background:var(--mat-sys-surface); }
-      .bloque-titulo { margin: 0 0 .45rem; font-size: 1.25rem; }
-      .detalle-resumen { display:grid; gap:.15rem; margin-bottom:.45rem; }
-      .detalle-resumen p { margin:0; font-size: .88rem; line-height: 1.2; }
-      .totales { margin-top:.25rem; display:grid; gap:.2rem; }
-      .totales span { font-size: .9rem; }
-      .totales strong { font-size: 1rem; }
+      .checkout-shell {
+        border: 1px solid var(--mat-sys-outline-variant);
+        border-radius: 14px;
+        background: var(--mat-sys-surface);
+        overflow: hidden;
+      }
+
+      .checkout-header-min {
+        display: flex;
+        gap: 0.4rem;
+        padding: 0.55rem 0.7rem;
+        border-bottom: 1px solid var(--mat-sys-outline-variant);
+        background: var(--mat-sys-surface);
+      }
+
+      .checkout-header-min button {
+        border: 0;
+        padding: 0.28rem 0.55rem;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--mat-sys-on-surface-variant);
+        font-size: 0.78rem;
+        cursor: pointer;
+      }
+
+      .checkout-header-min button.activo {
+        background: var(--mat-sys-secondary-container);
+        color: var(--mat-sys-on-secondary-container);
+        font-weight: 600;
+      }
+
+      .slider-viewport {
+        width: 100%;
+        overflow: hidden;
+      }
+
+      .slider-track {
+        display: flex;
+        width: 200%;
+        transform: translateX(0);
+        transition: transform 260ms ease;
+      }
+
+      .slider-track.paso-pago {
+        transform: translateX(-50%);
+      }
+
+      .slider-page { width: 50%; padding: 0.75rem 0.85rem; }
+      .slider-page-detalle {
+        display: flex;
+        flex-direction: column;
+        max-height: min(74vh, 640px);
+      }
+
+      .bloque-titulo { margin: 0 0 .3rem; font-size: 1.08rem; }
+      .detalle-resumen { margin-bottom:.3rem; }
+      .detalle-resumen-inline {
+        margin: 0;
+        font-size: .86rem;
+        line-height: 1.15;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .3rem;
+      }
+      .detalle-resumen-inline .sep {
+        color: var(--mat-sys-outline);
+        margin: 0 .08rem;
+      }
+      .detalle-pago-listado {
+        margin-bottom: .5rem;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        flex: 1;
+        border: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 82%, transparent);
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--mat-sys-surface) 86%, var(--mat-sys-secondary-container));
+        overflow: hidden;
+      }
+      .detalle-pago-listado h4 {
+        margin: 0;
+        padding: .3rem .5rem;
+        font-size: .8rem;
+        font-weight: 700;
+        border-bottom: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 82%, transparent);
+      }
+      .detalle-pago-head, .detalle-pago-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 64px 105px 110px;
+        gap: .35rem;
+        align-items: center;
+      }
+      .detalle-pago-head {
+        padding: .24rem .5rem;
+        border-bottom: 1px solid var(--mat-sys-outline-variant);
+        font-size: .73rem;
+        color: var(--mat-sys-on-surface);
+        font-weight: 600;
+        background: color-mix(in srgb, var(--mat-sys-secondary-container) 55%, white);
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+      .detalle-pago-body {
+        min-height: 0;
+        max-height: none;
+        flex: 1;
+        overflow: auto;
+        border-bottom: 1px dashed color-mix(in srgb, var(--mat-sys-outline-variant) 72%, transparent);
+      }
+      .detalle-pago-row {
+        padding: .26rem .5rem;
+        font-size: .8rem;
+        border-bottom: 1px dashed color-mix(in srgb, var(--mat-sys-outline-variant) 72%, transparent);
+      }
+      .detalle-pago-head span:not(:first-child),
+      .detalle-pago-row span:not(:first-child) {
+        text-align: right;
+      }
+      .sin-items {
+        margin: 0;
+        font-size: .78rem;
+        color: var(--mat-sys-on-surface-variant);
+      }
+      .totales {
+        margin-top: .12rem;
+        display: grid;
+        gap: .08rem;
+        position: sticky;
+        bottom: 0;
+        background: var(--mat-sys-surface);
+        padding-top: .24rem;
+      }
+      .totales span { font-size: .8rem; line-height: 1.1; }
+      .totales strong { font-size: .86rem; line-height: 1.1; }
       .totales div { display:flex; justify-content:space-between; }
-      .totales .total-final { margin-top:.4rem; padding-top:.4rem; border-top:1px dashed var(--mat-sys-outline-variant); font-weight:700; }
-      .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
-      .acciones { margin-top: .5rem; display:flex; justify-content:flex-end; gap:.5rem; }
-      @media (max-width: 980px) { .checkout-grid, .form-grid { grid-template-columns:1fr; } }
+      .totales .total-final {
+        margin-top: .2rem;
+        padding-top: .18rem;
+        border-top: 1px dashed var(--mat-sys-outline-variant);
+        font-weight: 700;
+      }
+      .totales .total-final span,
+      .totales .total-final strong {
+        font-size: .92rem;
+      }
+      .pago-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: .75rem;
+        margin-bottom: .45rem;
+      }
+      .pago-header .bloque-titulo { margin: 0; }
+      .total-destacado {
+        display: grid;
+        gap: .1rem;
+        justify-items: end;
+        min-width: 180px;
+        padding: .38rem .55rem;
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--mat-sys-primary-container) 55%, white);
+      }
+      .total-destacado span {
+        font-size: .72rem;
+        color: var(--mat-sys-on-surface-variant);
+        line-height: 1;
+      }
+      .total-destacado strong {
+        font-size: 1.05rem;
+        line-height: 1.05;
+        color: var(--mat-sys-primary);
+      }
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: .45rem;
+        max-width: none;
+      }
+      .form-grid mat-form-field { width: 100%; }
+      .acciones { margin-top: .2rem; display:flex; justify-content:flex-end; gap:.4rem; }
+      .acciones-detalle { margin-top: .35rem; }
+      .acciones-detalle button { min-height: 34px; padding: 0 .8rem; font-size: .8rem; line-height: 1; }
+
+      @media (max-width: 1200px) {
+        .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+
+      @media (max-width: 980px) {
+        .slider-track,
+        .slider-track.paso-pago {
+          transform: none;
+          width: 100%;
+          display: block;
+        }
+
+        .slider-page {
+          width: 100%;
+          display: none;
+        }
+
+        .slider-page-detalle {
+          max-height: none;
+        }
+
+        .slider-page:first-child {
+          display: block;
+        }
+
+        .slider-track.paso-pago .slider-page:first-child {
+          display: none;
+        }
+
+        .slider-track.paso-pago .slider-page:last-child {
+          display: block;
+        }
+
+        .form-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .detalle-resumen-inline {
+          gap: .2rem;
+          line-height: 1.2;
+        }
+
+        .detalle-resumen-inline .sep {
+          display: none;
+        }
+
+        .detalle-pago-head, .detalle-pago-row {
+          grid-template-columns: minmax(0, 1fr) 52px 90px 95px;
+          gap: .2rem;
+        }
+
+        .detalle-pago-body { min-height: 140px; }
+
+        .pago-header {
+          align-items: stretch;
+          flex-direction: column;
+        }
+
+        .total-destacado {
+          justify-items: start;
+          min-width: 0;
+        }
+      }
     `,
   ],
 })
@@ -185,6 +483,7 @@ export default class PagosAtencionCheckout implements OnInit {
   readonly empresaId = this.session?.user?.empresa?.empresaId || '';
   readonly atencion = signal<IAtencionPago | null>(null);
   readonly guardando = signal(false);
+  readonly paso = signal<'detalle' | 'pago'>('detalle');
   readonly configuracion = signal<IConfiguracionPagoEmpresa>({ ivaPorcentaje: 19, mediosPago: MEDIOS_PAGO_BASE, bancos: [] });
   readonly numeroDocumentoPattern = /^[A-Za-z0-9_/-]{6,30}$/;
 
@@ -199,6 +498,8 @@ export default class PagosAtencionCheckout implements OnInit {
   readonly ivaPorcentaje = computed(() => this.configuracion().ivaPorcentaje);
   readonly mediosPagoDisponibles = computed(() => this.configuracion().mediosPago.length ? this.configuracion().mediosPago : MEDIOS_PAGO_BASE);
   readonly bancosDisponibles = computed(() => this.configuracion().bancos);
+  readonly esEfectivo = computed(() => this.form().medioPago === 'efectivo');
+  readonly detalleItems = computed<DetallePagoItem[]>(() => this.construirDetalleItems(this.atencion()));
   readonly base = computed(() => {
     const a = this.atencion();
     return this.roundMoney(a?.resumenCobro?.saldo ?? a?.resumenCobro?.total ?? a?.valorTotal ?? 0);
@@ -242,6 +543,8 @@ export default class PagosAtencionCheckout implements OnInit {
   neto(): number { return this.ivaPorcentaje() > 0 ? this.roundMoney(this.totalPagar() / (1 + this.ivaPorcentaje() / 100)) : this.totalPagar(); }
   ivaMonto(): number { return this.roundMoney(Math.max(0, this.totalPagar() - this.neto())); }
   requiereDocumento(): boolean { return ['debito', 'credito', 'transferencia'].includes(this.form().medioPago); }
+  irDetalle(): void { this.paso.set('detalle'); }
+  irPago(): void { this.paso.set('pago'); }
 
   medioLabel(medio: MedioPagoEmpresa): string {
     if (medio === 'debito') return 'Débito';
@@ -252,6 +555,46 @@ export default class PagosAtencionCheckout implements OnInit {
 
   updateFormField<K extends keyof IPagoAtencionPayload>(field: K, value: IPagoAtencionPayload[K]): void {
     this.form.update((prev) => ({ ...prev, [field]: value }));
+  }
+
+  updateMedioPago(medio: MedioPagoAtencion): void {
+    this.form.update((prev) => {
+      const datosTransaccionales = { ...(prev.datosTransaccionales ?? {}) };
+      if (medio === 'efectivo') {
+        const numeroDocumento = '';
+        datosTransaccionales.autorizacion = '';
+        datosTransaccionales.referencia = '';
+        datosTransaccionales.banco = '';
+        return {
+          ...prev,
+          medioPago: medio,
+          numeroDocumento,
+          datosTransaccionales,
+        };
+      }
+
+      return {
+        ...prev,
+        medioPago: medio,
+        datosTransaccionales,
+      };
+    });
+  }
+
+  updateDescuentoTipo(tipo: 'ninguno' | 'porcentaje' | 'monto'): void {
+    this.form.update((prev) => {
+      const datosTransaccionales = { ...(prev.datosTransaccionales ?? {}) };
+      if (tipo === 'ninguno') {
+        datosTransaccionales.autorizacion = '';
+      }
+
+      return {
+        ...prev,
+        descuentoTipo: tipo,
+        descuentoValor: tipo === 'ninguno' ? 0 : prev.descuentoValor,
+        datosTransaccionales,
+      };
+    });
   }
 
   updateDatoTransaccional(field: 'autorizacion' | 'referencia' | 'banco' | 'comprobante', value: string): void {
@@ -321,6 +664,74 @@ export default class PagosAtencionCheckout implements OnInit {
 
   private roundMoney(value: number): number {
     return Math.round((value + Number.EPSILON) * 100) / 100;
+  }
+
+  private toPositive(value: unknown): number {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return 0;
+    return Math.max(0, parsed);
+  }
+
+  private construirDetalleItems(atencion: IAtencionPago | null): DetallePagoItem[] {
+    if (!atencion) return [];
+
+    const rows: DetallePagoItem[] = [];
+
+    for (const item of atencion.insumos ?? []) {
+      const cantidad = this.toPositive(item.cantidad) || 1;
+      const unitario = this.toPositive(item.costoUnitario);
+      const subtotal = this.roundMoney(cantidad * unitario);
+      if (subtotal <= 0) continue;
+      rows.push({ categoria: 'Insumo', nombre: item.nombre?.trim() || 'Sin nombre', cantidad, unitario, subtotal });
+    }
+
+    for (const item of atencion.examenes ?? []) {
+      const cantidad = 1;
+      const unitario = this.toPositive(item.precio);
+      const subtotal = this.roundMoney(unitario);
+      if (subtotal <= 0) continue;
+      rows.push({ categoria: 'Examen', nombre: item.nombre?.trim() || 'Sin nombre', cantidad, unitario, subtotal });
+    }
+
+    for (const item of atencion.procedimientos ?? []) {
+      const cantidad = this.toPositive(item.cantidad) || 1;
+      const unitario = this.toPositive(item.precioUnitario);
+      const subtotal = this.roundMoney(this.toPositive(item.subtotal) || cantidad * unitario);
+      if (subtotal <= 0) continue;
+      rows.push({ categoria: 'Procedimiento', nombre: item.nombre?.trim() || 'Sin nombre', cantidad, unitario, subtotal });
+    }
+
+    for (const item of atencion.recetas ?? []) {
+      const cantidad = this.toPositive(item.cantidad) || 1;
+      const unitario = this.toPositive(item.precioUnitario);
+      const subtotal = this.roundMoney(this.toPositive(item.subtotal) || cantidad * unitario);
+      if (subtotal <= 0) continue;
+      rows.push({ categoria: 'Medicamento', nombre: item.medicamento?.trim() || 'Sin nombre', cantidad, unitario, subtotal });
+    }
+
+    for (const item of atencion.cobros ?? []) {
+      const cantidad = this.toPositive(item.cantidad) || 1;
+      const unitario = this.toPositive(item.precioUnitario);
+      const bruto = this.toPositive(item.subtotal) || cantidad * unitario;
+      const subtotal = this.roundMoney(Math.max(0, bruto - this.toPositive(item.descuento)));
+      if (subtotal <= 0) continue;
+      rows.push({
+        categoria: 'Cobro',
+        nombre: item.descripcion?.trim() || item.tipo?.trim() || 'Sin descripción',
+        cantidad,
+        unitario,
+        subtotal,
+      });
+    }
+
+    if (!rows.length) {
+      const total = this.roundMoney(this.toPositive(atencion.resumenCobro?.saldo ?? atencion.resumenCobro?.total ?? atencion.valorTotal));
+      if (total > 0) {
+        rows.push({ categoria: 'Atención', nombre: atencion.tipoAtencion || 'Atención', cantidad: 1, unitario: total, subtotal: total });
+      }
+    }
+
+    return rows;
   }
 
   private cerrar(recargarListado: boolean): void {
