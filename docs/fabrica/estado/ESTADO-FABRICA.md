@@ -170,7 +170,7 @@ La **Fábrica de Software LavetOnline** coordina 3 repositorios (fpi gateway, fp
 - Diseña componentes jerárquicos
 - Especifica servicios HTTP (métodos, entrada, salida)
 - Define tipos TypeScript (sin `any`)
-- Propone patrones (Reactive Forms, OnPush, RxJS)
+- Propone patrones (Signal Forms, OnPush, RxJS)
 - Crea/valida OpenAPI spec (cliente)
 - Mapea manejo de errores
 - Genera documento de diseño técnico

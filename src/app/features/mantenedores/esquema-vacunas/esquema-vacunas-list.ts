@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -126,7 +126,6 @@ import { EsquemaVacunasService } from './esquema-vacunas.service';
     MatTooltipModule,
     MatDialogModule,
     FormsModule,
-    ReactiveFormsModule,
     TituloComponente,
   ],
 })

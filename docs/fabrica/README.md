@@ -16,3 +16,9 @@ Esta carpeta agrupa toda la documentación operativa de la fábrica para mantene
 - `reportes/`: análisis y reportes ejecutivos
 - `mejoras/`: propuestas puntuales
 - `estrategia/`: material estratégico (PDF)
+
+## Estándar frontend vigente
+
+- Angular 21 con enfoque Signal-first.
+- Formularios nuevos o modificados deben implementarse con **Signal Forms** (`@angular/forms/signals`).
+- No se debe incorporar `FormGroup`, `FormControl` ni `FormBuilder` en nuevas implementaciones.

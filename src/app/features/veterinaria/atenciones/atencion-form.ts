@@ -1,9 +1,9 @@
 import { Component, computed, effect, inject, signal, ChangeDetectorRef } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { CurrencyPipe } from '@angular/common';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { catchError, distinctUntilChanged, map, of, startWith, switchMap, timer } from 'rxjs';
-import { form, required, FormField } from '@angular/forms/signals';
+import { FormField, form, required, validate } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDatepickerModule, MatDatepicker } from '@angular/material/datepicker';
 import {
@@ -20,7 +20,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
-import { FormControl } from '@angular/forms';
 
 import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
@@ -80,7 +79,6 @@ import { AtencionesService } from './atenciones.service';
     MatNativeDateModule,
     MatButtonModule,
     FormsModule,
-    ReactiveFormsModule,
     FormField,
     TituloComponentePopup,
     MatAutocompleteModule,
@@ -248,7 +246,7 @@ export default class AtencionForm {
 
   // Filtered motivos based on search
   readonly motivosFiltrados = computed(() => {
-    const search = (this.motivoSearchValue() || '').toLowerCase();
+    const search = (this.buscadorForm.motivoBusqueda().value() || '').toLowerCase();
     return this.motivosCatalogo().filter((item) =>
       item.nombre.toLowerCase().includes(search),
     );
@@ -256,7 +254,7 @@ export default class AtencionForm {
 
   // Filtered diagnósticos based on search
   readonly diagnosticosFiltrados = computed(() => {
-    const search = (this.diagnosticoSearchValue() || '').toLowerCase();
+    const search = (this.buscadorForm.diagnosticoBusqueda().value() || '').toLowerCase();
     return this.diagnosticosCatalogo().filter((item) =>
       item.nombre.toLowerCase().includes(search),
     );
@@ -280,17 +278,36 @@ export default class AtencionForm {
     );
     return porNombre?._id || '';
   });
-  readonly fichaSearchControl = new FormControl<string | IFicha>('', {
-    nonNullable: true,
-    validators: (control) => control.value?._id ? null : { fichaRequerida: true },
+  readonly buscadorModel = signal<{
+    fichaBusqueda: string | IFicha;
+    motivoBusqueda: string;
+    diagnosticoBusqueda: string;
+  }>({
+    fichaBusqueda: '',
+    motivoBusqueda: '',
+    diagnosticoBusqueda: '',
   });
-  private readonly fichaBusqueda = toSignal(this.fichaSearchControl.valueChanges, { initialValue: '' });
+  readonly buscadorForm = form(this.buscadorModel, (schema) => {
+    validate(schema.fichaBusqueda, (field) => {
+      if (this.fichaFijada()) {
+        return [];
+      }
+
+      const value = field.value();
+      if (typeof value !== 'string' && value?._id) {
+        return [];
+      }
+
+      return [{ kind: 'fichaRequerida', message: 'Selecciona una ficha de la lista' }];
+    });
+  });
+  private readonly fichaBusqueda = computed(() => this.buscadorForm.fichaBusqueda().value());
   readonly formatRut = formatRut;
   readonly mostrarFicha = (valor: string | IFicha | null) =>
     typeof valor === 'string' ? valor : valor?.nombre ?? '';
 
   readonly resultadoFichas = toSignal(
-    this.fichaSearchControl.valueChanges.pipe(
+    toObservable(this.buscadorForm.fichaBusqueda().value).pipe(
       map((valor) => typeof valor === 'string' ? valor.trim() : ''),
       distinctUntilChanged(),
       switchMap((texto) => {
@@ -376,19 +393,6 @@ export default class AtencionForm {
     usuarioCrea_id: this.obtenerUsuarioId(),
   });
 
-  // Form controls para autocomplete de motivo y diagnóstico
-  readonly motivoSearchControl = new FormControl('');
-  readonly diagnosticoSearchControl = new FormControl('');
-
-  // Signals para los valores de búsqueda (se actualizan cuando el FormControl cambia)
-  // startWith('') asegura que se emita el valor inicial antes de cualquier cambio del usuario
-  readonly motivoSearchValue = toSignal(this.motivoSearchControl.valueChanges.pipe(startWith('')), {
-    initialValue: '',
-  });
-  readonly diagnosticoSearchValue = toSignal(this.diagnosticoSearchControl.valueChanges.pipe(startWith('')), {
-    initialValue: '',
-  });
-
   readonly atencionForm = form(this.atencionModel, (schema) => {
     required(schema.ficha_Id, { message: 'Ficha es requerida' });
     required(schema.tipoAtencion, { message: 'Tipo de atención es requerido' });
@@ -471,7 +475,8 @@ export default class AtencionForm {
   });
 
   constructor() {
-    this.fichaSearchControl.valueChanges.pipe(takeUntilDestroyed()).subscribe((valor) => {
+    effect(() => {
+      const valor = this.buscadorForm.fichaBusqueda().value();
       const ficha_Id = typeof valor === 'string' ? '' : valor._id ?? '';
       this.atencionModel.update((model) => model.ficha_Id === ficha_Id ? model : { ...model, ficha_Id });
     });
@@ -1174,7 +1179,7 @@ export default class AtencionForm {
       motivo_Id: motivo._id,
       motivo: motivo.nombre.trim(),
     }));
-    this.motivoSearchControl.reset();
+    this.buscadorForm.motivoBusqueda().value.set('');
   }
 
   aplicarDiagnosticoCatalogo(diagnosticoId: string): void {
@@ -1188,7 +1193,7 @@ export default class AtencionForm {
       diagnostico_Id: diagnostico._id,
       diagnostico: diagnostico.nombre.trim(),
     }));
-    this.diagnosticoSearchControl.reset();
+    this.buscadorForm.diagnosticoBusqueda().value.set('');
   }
 
   limpiarMotivo(): void {
@@ -1197,7 +1202,7 @@ export default class AtencionForm {
       motivo_Id: '',
       motivo: '',
     }));
-    this.motivoSearchControl.reset();
+    this.buscadorForm.motivoBusqueda().value.set('');
   }
 
   limpiarDiagnostico(): void {
@@ -1206,7 +1211,7 @@ export default class AtencionForm {
       diagnostico_Id: '',
       diagnostico: '',
     }));
-    this.diagnosticoSearchControl.reset();
+    this.buscadorForm.diagnosticoBusqueda().value.set('');
   }
 
   openMotivosDialog(): void {
@@ -1230,7 +1235,7 @@ export default class AtencionForm {
 
     dialogRef.afterClosed().subscribe((nuevoMotivo: ICatalogoClinico | undefined) => {
       if (nuevoMotivo) {
-        this.motivoSearchControl.setValue(nuevoMotivo.nombre);
+        this.buscadorForm.motivoBusqueda().value.set(nuevoMotivo.nombre);
         this.aplicarMotivoCatalogo(nuevoMotivo._id!);
       }
     });
@@ -1257,7 +1262,7 @@ export default class AtencionForm {
 
     dialogRef.afterClosed().subscribe((nuevoDiagnostico: ICatalogoClinico | undefined) => {
       if (nuevoDiagnostico) {
-        this.diagnosticoSearchControl.setValue(nuevoDiagnostico.nombre);
+        this.buscadorForm.diagnosticoBusqueda().value.set(nuevoDiagnostico.nombre);
         this.aplicarDiagnosticoCatalogo(nuevoDiagnostico._id!);
       }
     });

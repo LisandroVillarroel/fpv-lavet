@@ -17,7 +17,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { TituloComponente } from '@shared/ui/tituloComponente';
 import { StorageService } from '@core/guards/storage.service';
 import { loginInterface } from '@core/auth/loginInterface';
@@ -42,7 +42,6 @@ import { NotificacioAlertnService } from '@app/shared/servicios/notificacionAler
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
-    ReactiveFormsModule,
     FormsModule,
     TituloComponente,
   ],

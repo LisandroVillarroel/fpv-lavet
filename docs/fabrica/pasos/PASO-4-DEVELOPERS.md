@@ -17,7 +17,7 @@
 - Implementa componentes jerárquicos (Page → Feature → Shared)
 - Implementa servicios HTTP tipados
 - Implementa tipos TypeScript sin `any`
-- Aplica patrones (Reactive Forms, OnPush, RxJS)
+- Aplica patrones (Signal Forms, OnPush, RxJS)
 - Escribe tests con Vitest + Testing Library
 - Valida: lint, build, test (cobertura ≥80%)
 - Abre PR con cambios
@@ -186,13 +186,13 @@ src/app/payments/
 2. **Crear carpetas** → mkdir -p src/app/payments/{pages,components,services,models}
 3. **Crear tipos** → interfaces, enums, DTOs
 4. **Crear servicios** → HttpClient, métodos HTTP tipados
-5. **Crear componentes** → Reactive Forms, OnPush, RxJS
+5. **Crear componentes** → Signal Forms (`@angular/forms/signals`), OnPush, RxJS
 6. **Crear tests** → Vitest + Testing Library
 7. **Validar** → npm lint, npm build, npm test
 8. **Crear PR** → descripción + cambios listos
 
 ### Convenciones Angular
-- ✅ Reactive Forms (FormBuilder)
+- ✅ Signal Forms (`form`, `FormField`, validadores de `@angular/forms/signals`)
 - ✅ OnPush Change Detection
 - ✅ Async pipe con observables
 - ✅ Tipos TypeScript sin `any`

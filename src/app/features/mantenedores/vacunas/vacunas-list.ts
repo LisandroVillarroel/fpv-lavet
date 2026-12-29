@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule, CurrencyPipe } from '@angular/common';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -118,7 +118,6 @@ import { VacunasService } from './vacunas.service';
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
-    ReactiveFormsModule,
     FormsModule,
     CurrencyPipe,
     TituloComponente,

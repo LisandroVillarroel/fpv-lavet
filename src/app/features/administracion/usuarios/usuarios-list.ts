@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -57,7 +57,6 @@ import UsuariosStepper from './usuarios-form/usuarios-stepper';
     MatCheckboxModule,
     MatMenuModule,
     MatProgressSpinnerModule,
-    ReactiveFormsModule,
     FormsModule,
     TituloComponente,
   ],

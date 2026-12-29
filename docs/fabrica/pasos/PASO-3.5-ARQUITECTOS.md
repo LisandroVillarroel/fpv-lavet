@@ -17,7 +17,7 @@
 - Diseña estructura jerárquica de componentes Angular
 - Especifica servicios HTTP (métodos, entrada, salida)
 - Define tipos TypeScript (sin `any`)
-- Propone patrones (Reactive Forms, OnPush, RxJS, Error Handling)
+- Propone patrones (Signal Forms, OnPush, RxJS, Error Handling)
 - Crea/valida contrato OpenAPI (si es API)
 - Mapea casos de error
 - Genera documento de diseño técnico en `docs/disenos-tecnicos/frontend/<id>-<titulo>.md`
@@ -155,7 +155,7 @@ interface PaymentFormViewModel { ... }
 ```
 
 ### Patrones Propuestos
-- Reactive Forms (FormBuilder, validators)
+- Signal Forms (`@angular/forms/signals`)
 - OnPush Change Detection (eficiencia)
 - RxJS Observables + async pipe
 - Interceptor de errores centralizado
@@ -292,7 +292,7 @@ docs/disenos-tecnicos/frontend/pago-001-payment-form.md
 │   ├── PaymentResponse
 │   └── PaymentFormViewModel
 └── Patrones:
-    ├── Reactive Forms con validaciones
+    ├── Signal Forms con validaciones
     ├── OnPush Change Detection
     └── RxJS Observables
 ```

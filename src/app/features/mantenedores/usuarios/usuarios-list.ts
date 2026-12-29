@@ -21,7 +21,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 
 import { UsuariosView } from '@features/mantenedores/usuarios/usuarios-view/usuarios-view';
 
@@ -55,7 +55,6 @@ import UsuariosStepper from './usuarios-form/usuarios-stepper';
     MatCheckboxModule,
     MatMenuModule,
     MatProgressSpinnerModule,
-    ReactiveFormsModule,
     FormsModule,
     TituloComponente,
   ],
