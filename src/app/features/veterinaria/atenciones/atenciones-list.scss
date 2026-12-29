@@ -2,6 +2,33 @@
   display: block;
 }
 
+.filtros-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(240px, 300px);
+  gap: 0.4rem;
+  align-items: end;
+}
+
+.filtro-control {
+  width: 100%;
+}
+
+:host ::ng-deep .filtros-row .mat-mdc-form-field-infix {
+  min-height: 40px;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+
+:host ::ng-deep .filtros-row .mat-mdc-form-field-subscript-wrapper {
+  display: none;
+}
+
 .full-width-table {
   width: 100%;
+}
+
+@media (max-width: 720px) {
+  .filtros-row {
+    grid-template-columns: 1fr;
+  }
 }

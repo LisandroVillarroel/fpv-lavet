@@ -2,6 +2,13 @@ import { AfterViewInit, Component, ViewChild, effect, inject, signal } from '@an
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import {
+  DateAdapter,
+  MAT_DATE_FORMATS,
+  MatNativeDateModule,
+  NativeDateAdapter,
+} from '@angular/material/core';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -39,11 +46,33 @@ import { NotificacioAlertnService } from '@shared/servicios/notificacionAlert';
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
+    MatDatepickerModule,
+    MatNativeDateModule,
     FormsModule,
     TituloComponente,
     DatePipe,
     CurrencyPipe,
     SlicePipe,
+  ],
+  providers: [
+    {
+      provide: DateAdapter,
+      useClass: NativeDateAdapter,
+    },
+    {
+      provide: MAT_DATE_FORMATS,
+      useValue: {
+        parse: {
+          dateInput: 'dd/MM/yyyy',
+        },
+        display: {
+          dateInput: 'dd/MM/yyyy',
+          monthYearLabel: 'MMM yyyy',
+          dateA11yLabel: 'LL',
+          monthYearA11yLabel: 'MMMM yyyy',
+        },
+      },
+    },
   ],
 })
 export default class AtencionesList implements AfterViewInit {
@@ -73,6 +102,8 @@ export default class AtencionesList implements AfterViewInit {
   readonly searchValue = signal(this.queryParams().ficha);
   readonly fichaIdFiltro = signal(this.queryParams().fichaId);
   readonly fichaNombreContexto = signal(this.queryParams().ficha);
+  readonly fechaDesde = signal<Date>(this.hoy());
+  readonly fechaHasta = signal<Date>(this.hoy());
   readonly displayedColumns: string[] = [
     'index',
     'ficha',
@@ -107,10 +138,17 @@ export default class AtencionesList implements AfterViewInit {
       const criteria = JSON.parse(filter || '{"search":"","fichaId":""}') as {
         search: string;
         fichaId: string;
+        fechaDesde: number;
+        fechaHasta: number;
       };
 
       const matchesFicha = !criteria.fichaId || data.ficha_Id === criteria.fichaId;
       if (!matchesFicha) {
+        return false;
+      }
+
+      const fechaAtencion = data.fechaAtencion ? new Date(data.fechaAtencion) : null;
+      if (!this.cumpleFiltroFecha(fechaAtencion, criteria.fechaDesde, criteria.fechaHasta)) {
         return false;
       }
 
@@ -158,6 +196,26 @@ export default class AtencionesList implements AfterViewInit {
     }
   }
 
+  actualizarFechaDesde(value: Date | null): void {
+    if (!value) return;
+    this.fechaDesde.set(this.inicioDia(value));
+    if (this.fechaDesde().getTime() > this.fechaHasta().getTime()) {
+      this.fechaHasta.set(this.inicioDia(value));
+    }
+    this.actualizarFiltro();
+    this.dataSource.paginator?.firstPage();
+  }
+
+  actualizarFechaHasta(value: Date | null): void {
+    if (!value) return;
+    this.fechaHasta.set(this.inicioDia(value));
+    if (this.fechaHasta().getTime() < this.fechaDesde().getTime()) {
+      this.fechaDesde.set(this.inicioDia(value));
+    }
+    this.actualizarFiltro();
+    this.dataSource.paginator?.firstPage();
+  }
+
   limpiarFiltroFicha(): void {
     this.fichaIdFiltro.set('');
     this.searchValue.set('');
@@ -196,6 +254,11 @@ export default class AtencionesList implements AfterViewInit {
   }
 
   editar(atencion: IAtencion): void {
+    if (!this.puedeEditar(atencion)) {
+      this.#notificacion.warning('No se puede modificar porque la atención ya está pagada.');
+      return;
+    }
+
     const atencionId = atencion._id?.trim();
     if (!atencionId) {
       this.#notificacion.error('Atención', 'No se encontró el identificador de la atención.');
@@ -279,6 +342,11 @@ export default class AtencionesList implements AfterViewInit {
   }
 
   eliminar(atencion: IAtencion): void {
+    if (!this.puedeEliminar(atencion)) {
+      this.#notificacion.warning('No se puede eliminar porque la atención ya está pagada.');
+      return;
+    }
+
     if (confirm('¿Está seguro de eliminar esta atención?')) {
       this.#atencionesService.eliminar(atencion._id ?? '').subscribe({
         next: () => this.recargarTabla(),
@@ -291,10 +359,38 @@ export default class AtencionesList implements AfterViewInit {
     this.atencionesTrigger.update((value) => value + 1);
   }
 
+  puedeEliminar(atencion: IAtencion): boolean {
+    return (atencion.resumenCobro?.estadoCobro ?? 'Pendiente') !== 'Pagado';
+  }
+
+  puedeEditar(atencion: IAtencion): boolean {
+    return (atencion.resumenCobro?.estadoCobro ?? 'Pendiente') !== 'Pagado';
+  }
+
   private actualizarFiltro(): void {
     this.dataSource.filter = JSON.stringify({
       search: this.searchValue().trim().toLowerCase(),
       fichaId: this.fichaIdFiltro(),
+      fechaDesde: this.fechaDesde().getTime(),
+      fechaHasta: this.fechaHasta().getTime(),
     });
+  }
+
+  private hoy(): Date {
+    return this.inicioDia(new Date());
+  }
+
+  private inicioDia(value: Date): Date {
+    return new Date(value.getFullYear(), value.getMonth(), value.getDate());
+  }
+
+  private cumpleFiltroFecha(
+    fechaAtencion: Date | null,
+    desdeTime: number,
+    hastaTime: number,
+  ): boolean {
+    if (!fechaAtencion || Number.isNaN(fechaAtencion.getTime())) return false;
+    const fecha = this.inicioDia(fechaAtencion).getTime();
+    return fecha >= desdeTime && fecha <= hastaTime;
   }
 }

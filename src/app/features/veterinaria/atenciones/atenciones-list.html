@@ -1,7 +1,7 @@
 <app-TituloComponente [titulo]="'Atenciones Veterinarias'" />
 
 <section>
-  <div class="ml-2 mr-2">
+  <div class="ml-2 mr-2 filtros-row">
     @if (fichaIdFiltro()) {
       <div class="mb-2 flex items-center gap-2">
         <span>Filtrando por ficha: {{ searchValue() }}</span>
@@ -9,9 +9,29 @@
       </div>
     }
 
-    <mat-form-field class="inputBuscar">
+    <mat-form-field class="inputBuscar filtro-control" subscriptSizing="dynamic">
       <mat-icon matPrefix>search</mat-icon>
       <input matInput [value]="searchValue()" (keyup)="applyFilter($event)" placeholder="Buscar" />
+    </mat-form-field>
+
+    <mat-form-field class="filtro-control filtro-fecha-rango" subscriptSizing="dynamic">
+      <mat-label>Fecha atención (desde - hasta)</mat-label>
+      <mat-date-range-input [rangePicker]="pickerRango">
+        <input
+          matStartDate
+          [ngModel]="fechaDesde()"
+          (ngModelChange)="actualizarFechaDesde($event)"
+          placeholder="Desde dd/MM/yyyy"
+        />
+        <input
+          matEndDate
+          [ngModel]="fechaHasta()"
+          (ngModelChange)="actualizarFechaHasta($event)"
+          placeholder="Hasta dd/MM/yyyy"
+        />
+      </mat-date-range-input>
+      <mat-datepicker-toggle matIconSuffix [for]="pickerRango"></mat-datepicker-toggle>
+      <mat-date-range-picker #pickerRango></mat-date-range-picker>
     </mat-form-field>
   </div>
 
@@ -28,9 +48,9 @@
       </ng-container>
 
       <ng-container matColumnDef="fechaAtencion">
-        <th mat-header-cell *matHeaderCellDef class="col-fecha">Fecha</th>
+        <th mat-header-cell *matHeaderCellDef class="col-fecha">Fecha/Hora atención</th>
         <td mat-cell *matCellDef="let row" class="col-fecha">
-          {{ row.fechaAtencion | date: 'dd/MM/yyyy' }}
+          {{ row.fechaAtencion | date: 'dd/MM/yyyy HH:mm' }}
         </td>
       </ng-container>
 
@@ -63,12 +83,28 @@
           <button mat-icon-button color="accent" matTooltip="Ver detalle" (click)="verDetalle(row)">
             <mat-icon>visibility</mat-icon>
           </button>
-          <button mat-icon-button color="primary" (click)="editar(row)">
-            <mat-icon>edit</mat-icon>
-          </button>
-          <button mat-icon-button color="warn" (click)="eliminar(row)">
-            <mat-icon>delete</mat-icon>
-          </button>
+          @if (puedeEditar(row)) {
+            <button mat-icon-button color="primary" matTooltip="Modificar" (click)="editar(row)">
+              <mat-icon>edit</mat-icon>
+            </button>
+          } @else {
+            <span matTooltip="No se puede modificar porque está pagada">
+              <button mat-icon-button color="primary" disabled>
+                <mat-icon>edit</mat-icon>
+              </button>
+            </span>
+          }
+          @if (puedeEliminar(row)) {
+            <button mat-icon-button color="warn" matTooltip="Eliminar" (click)="eliminar(row)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          } @else {
+            <span matTooltip="No se puede eliminar porque está pagada">
+              <button mat-icon-button color="warn" disabled>
+                <mat-icon>delete</mat-icon>
+              </button>
+            </span>
+          }
         </td>
       </ng-container>
 
