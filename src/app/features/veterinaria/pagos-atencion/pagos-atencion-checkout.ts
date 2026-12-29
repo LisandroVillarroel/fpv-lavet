@@ -14,7 +14,12 @@ import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
 import { NotificacioAlertnService } from '@shared/servicios/notificacionAlert';
 import TituloComponentePopup from '@shared/ui/tituloComponentePopup';
-import { IAtencionPago, IConfiguracionPagoEmpresa, IPagoAtencionPayload, MedioPagoAtencion } from './pagos-atencion.interface';
+import {
+  IAtencionPago,
+  IConfiguracionPagoEmpresa,
+  IPagoAtencionPayload,
+  MedioPagoAtencion,
+} from './pagos-atencion.interface';
 import { PagosAtencionService } from './pagos-atencion.service';
 
 const MEDIOS_PAGO_BASE: MedioPagoAtencion[] = ['efectivo', 'debito', 'credito', 'transferencia'];
@@ -72,16 +77,24 @@ const mapEmpresaConfig = (empresa: Empresa | null): IConfiguracionPagoEmpresa =>
     CurrencyPipe,
   ],
   template: `
-    <app-TituloComponentePopup [titulo]="'Checkout pago de atención'" />
+    <app-TituloComponentePopup
+      [titulo]="esSoloLectura() ? 'Ver pago de atención' : 'Checkout pago de atención'"
+    />
 
     <section class="checkout-shell">
       <header class="checkout-header-min">
         <button type="button" [class.activo]="paso() === 'detalle'" (click)="irDetalle()">
           1. Detalle
         </button>
-        <button type="button" [class.activo]="paso() === 'pago'" (click)="irPago()">
-          2. Registrar pago
-        </button>
+        @if (esSoloLectura()) {
+          <button type="button" [class.activo]="paso() === 'pago'" (click)="irPago()">
+            2. Pago registrado
+          </button>
+        } @else {
+          <button type="button" [class.activo]="paso() === 'pago'" (click)="irPago()">
+            2. Registrar pago
+          </button>
+        }
       </header>
 
       <div class="slider-viewport">
@@ -93,127 +106,273 @@ const mapEmpresaConfig = (empresa: Empresa | null): IConfiguracionPagoEmpresa =>
                 <p class="detalle-resumen-inline">
                   <strong>Ficha:</strong> {{ atencion()?.fichaNombre || atencion()?.ficha_Id }}
                   <span class="sep">•</span>
-                  <strong>Fecha:</strong> {{ atencion()?.fechaAtencion | date: 'dd/MM/yyyy' }}
+                  <strong>Fecha:</strong>
+                  {{ atencion()?.fechaAtencion | date: 'dd/MM/yyyy hh:mm:ss' }}
                   <span class="sep">•</span>
                   <strong>Tipo:</strong> {{ atencion()?.tipoAtencion }}
+                  <span class="sep">•</span>
+                  <strong>Forma de pago:</strong> {{ formaPagoTexto() }}
+                  @if (esSoloLectura() && ultimoPago()) {
+                    <span class="sep">•</span>
+                    <strong>Fecha pago:</strong>
+                    {{ ultimoPago()?.fechaPago | date: 'dd/MM/yyyy HH:mm' }}
+                    <span class="sep">•</span>
+                    <strong>Registrado por:</strong> {{ usuarioPagoTexto() }}
+                  }
                 </p>
               </div>
             }
 
-            <div class="detalle-pago-listado">
-              <h4>Ítems a pagar</h4>
-              @if (detalleItems().length) {
-                <div class="detalle-pago-head">
-                  <span>Detalle</span>
-                  <span>Cant.</span>
-                  <span>Unit.</span>
-                  <span>Total</span>
-                </div>
-                <div class="detalle-pago-body">
-                  @for (item of detalleItems(); track $index) {
-                    <div class="detalle-pago-row">
-                      <span>{{ item.categoria }} · {{ item.nombre }}</span>
-                      <span>{{ item.cantidad }}</span>
-                      <span>{{ item.unitario | currency: 'CLP' : 'symbol' : '1.0-0' }}</span>
-                      <span>{{ item.subtotal | currency: 'CLP' : 'symbol' : '1.0-0' }}</span>
-                    </div>
-                  }
-                </div>
-              } @else {
-                <p class="sin-items">No hay ítems detallados; se cobrará el total calculado de la atención.</p>
-              }
-            </div>
+            <section class="detalle-items-box">
+              <h4 class="detalle-items-titulo">Ítems a pagar</h4>
+              <div class="detalle-pago-listado">
+                @if (detalleItems().length) {
+                  <div class="detalle-pago-head">
+                    <span>Detalle</span>
+                    <span>Cant.</span>
+                    <span>Unit.</span>
+                    <span>Total</span>
+                  </div>
+                  <div class="detalle-pago-body">
+                    @for (item of detalleItems(); track $index) {
+                      <div class="detalle-pago-row">
+                        <span>{{ item.categoria }} · {{ item.nombre }}</span>
+                        <span>{{ item.cantidad }}</span>
+                        <span>{{ item.unitario | currency: 'CLP' : 'symbol' : '1.0-0' }}</span>
+                        <span>{{ item.subtotal | currency: 'CLP' : 'symbol' : '1.0-0' }}</span>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="sin-items">
+                    No hay ítems detallados; se cobrará el total calculado de la atención.
+                  </p>
+                }
+              </div>
+            </section>
 
             <div class="totales">
-              <div><span>Subtotal</span><strong>{{ base() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong></div>
-              <div><span>Descuento global</span><strong>{{ descuentoMonto() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong></div>
-              <div><span>Monto neto</span><strong>{{ neto() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong></div>
-              <div><span>IVA ({{ ivaPorcentaje() }}%)</span><strong>{{ ivaMonto() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong></div>
-              <div class="total-final"><span>Monto total</span><strong>{{ totalPagar() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong></div>
+              <div>
+                <span>Subtotal</span
+                ><strong>{{ base() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong>
+              </div>
+              <div>
+                <span>Descuento global</span
+                ><strong>{{ descuentoMonto() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong>
+              </div>
+              <div>
+                <span>Monto neto</span
+                ><strong>{{ neto() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong>
+              </div>
+              <div>
+                <span>IVA ({{ ivaPorcentaje() }}%)</span
+                ><strong>{{ ivaMonto() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong>
+              </div>
+              <div class="total-final">
+                <span>Monto total</span
+                ><strong>{{ totalPagar() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong>
+              </div>
             </div>
 
             <div class="acciones acciones-detalle">
               <button mat-stroked-button type="button" (click)="volver()">Cerrar</button>
-              <button mat-flat-button color="primary" type="button" (click)="irPago()">Continuar a pago</button>
+              @if (esSoloLectura()) {
+                <button mat-flat-button color="primary" type="button" (click)="irPago()">
+                  Ver pago registrado
+                </button>
+              } @else {
+                <button mat-flat-button color="primary" type="button" (click)="irPago()">
+                  Continuar a pago
+                </button>
+              }
             </div>
           </article>
 
-          <article class="slider-page slider-page-pago">
-            <div class="pago-header">
-              <h3 class="bloque-titulo">Registrar pago</h3>
-              <div class="total-destacado">
-                <span>Monto total</span>
-                <strong>{{ totalPagar() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong>
+          @if (esSoloLectura()) {
+            <article class="slider-page slider-page-pago">
+              <h3 class="bloque-titulo">Pago registrado</h3>
+              @if (ultimoPago()) {
+                <div class="pago-registrado-grid pago-registrado-card">
+                  <div>
+                    <span>Fecha pago</span
+                    ><strong>{{ ultimoPago()?.fechaPago | date: 'dd/MM/yyyy HH:mm' }}</strong>
+                  </div>
+                  <div>
+                    <span>Forma de pago</span><strong>{{ formaPagoTexto() }}</strong>
+                  </div>
+                  <div>
+                    <span>Registrado por</span><strong>{{ usuarioPagoTexto() }}</strong>
+                  </div>
+                  <div>
+                    <span>Monto pagado</span
+                    ><strong>{{
+                      ultimoPago()?.totalPagado ?? 0 | currency: 'CLP' : 'symbol' : '1.0-0'
+                    }}</strong>
+                  </div>
+                  <div>
+                    <span>Tipo descuento</span
+                    ><strong>{{ descuentoTipoTexto(ultimoPago()?.descuentoTipo) }}</strong>
+                  </div>
+                  <div>
+                    <span>Valor descuento</span
+                    ><strong>{{
+                      ultimoPago()?.descuentoValor ?? 0 | currency: 'CLP' : 'symbol' : '1.0-0'
+                    }}</strong>
+                  </div>
+                  <div>
+                    <span>Descuento aplicado</span
+                    ><strong>{{
+                      ultimoPago()?.descuentoMonto ?? 0 | currency: 'CLP' : 'symbol' : '1.0-0'
+                    }}</strong>
+                  </div>
+                  <div>
+                    <span>N° documento pago</span
+                    ><strong>{{ textoPago(ultimoPago()?.numeroDocumento) }}</strong>
+                  </div>
+                  <div>
+                    <span>Autoriza descuento</span
+                    ><strong>{{
+                      textoPago(ultimoPago()?.datosTransaccionales?.autorizacion)
+                    }}</strong>
+                  </div>
+                  <div>
+                    <span>Banco</span
+                    ><strong>{{ textoPago(ultimoPago()?.datosTransaccionales?.banco) }}</strong>
+                  </div>
+                  <div>
+                    <span>N° comprobante</span
+                    ><strong>{{
+                      textoPago(ultimoPago()?.datosTransaccionales?.comprobante)
+                    }}</strong>
+                  </div>
+                </div>
+              } @else {
+                <p class="sin-items">No hay información de pago registrada.</p>
+              }
+              <div class="acciones">
+                <button mat-stroked-button type="button" (click)="irDetalle()">
+                  Volver al detalle
+                </button>
+                <button mat-flat-button color="primary" type="button" (click)="volver()">
+                  Cerrar
+                </button>
               </div>
-            </div>
+            </article>
+          } @else {
+            <article class="slider-page slider-page-pago">
+              <div class="pago-header">
+                <h3 class="bloque-titulo">Registrar pago</h3>
+                <div class="total-destacado">
+                  <span>Monto total</span>
+                  <strong>{{ totalPagar() | currency: 'CLP' : 'symbol' : '1.0-0' }}</strong>
+                </div>
+              </div>
 
-            <div class="form-grid">
-              <mat-form-field>
-                <mat-label>Medio de pago</mat-label>
-                <mat-select [ngModel]="form().medioPago" (ngModelChange)="updateMedioPago($event)">
-                  @for (medio of mediosPagoDisponibles(); track medio) {
-                    <mat-option [value]="medio">{{ medioLabel(medio) }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-
-              <mat-form-field>
-                <mat-label>Tipo descuento</mat-label>
-                <mat-select [ngModel]="form().descuentoTipo" (ngModelChange)="updateDescuentoTipo($event)">
-                  <mat-option value="ninguno">Ninguno</mat-option>
-                  <mat-option value="porcentaje">Porcentaje</mat-option>
-                  <mat-option value="monto">Monto</mat-option>
-                </mat-select>
-              </mat-form-field>
-
-              @if (form().descuentoTipo !== 'ninguno') {
+              <div class="form-grid">
                 <mat-form-field>
-                  <mat-label>Valor descuento</mat-label>
-                  <input matInput type="number" min="0" [ngModel]="form().descuentoValor" (ngModelChange)="updateFormField('descuentoValor', $event)" />
-                </mat-form-field>
-              }
-
-              @if (!esEfectivo()) {
-                <mat-form-field>
-                  <mat-label>N° documento pago</mat-label>
-                  <input matInput [ngModel]="form().numeroDocumento" (ngModelChange)="updateFormField('numeroDocumento', $event)" />
-                  <mat-hint>Voucher/operación bancaria (obligatorio).</mat-hint>
-                </mat-form-field>
-              }
-
-              @if (form().descuentoTipo !== 'ninguno') {
-                <mat-form-field>
-                  <mat-label>Autoriza descuento</mat-label>
-                  <input matInput [ngModel]="form().datosTransaccionales?.autorizacion ?? ''" (ngModelChange)="updateDatoTransaccional('autorizacion', $event)" />
-                </mat-form-field>
-              }
-
-              @if (!esEfectivo()) {
-                <mat-form-field>
-                  <mat-label>Banco</mat-label>
-                  <mat-select [ngModel]="form().datosTransaccionales?.banco ?? ''" (ngModelChange)="updateDatoTransaccional('banco', $event)">
-                    @if (!bancosDisponibles().length) {
-                      <mat-option value="" disabled>Sin bancos configurados</mat-option>
-                    }
-                    @for (item of bancosDisponibles(); track item) {
-                      <mat-option [value]="item">{{ item }}</mat-option>
+                  <mat-label>Medio de pago</mat-label>
+                  <mat-select
+                    [ngModel]="form().medioPago"
+                    (ngModelChange)="updateMedioPago($event)"
+                  >
+                    @for (medio of mediosPagoDisponibles(); track medio) {
+                      <mat-option [value]="medio">{{ medioLabel(medio) }}</mat-option>
                     }
                   </mat-select>
                 </mat-form-field>
-              }
 
-              <mat-form-field>
-                <mat-label>N° Comprobante</mat-label>
-                <input matInput [ngModel]="form().datosTransaccionales?.comprobante ?? ''" (ngModelChange)="updateDatoTransaccional('comprobante', $event)" />
-                <mat-hint>Folio interno/boleta para control de caja (opcional).</mat-hint>
-              </mat-form-field>
-            </div>
+                <mat-form-field>
+                  <mat-label>Tipo descuento</mat-label>
+                  <mat-select
+                    [ngModel]="form().descuentoTipo"
+                    (ngModelChange)="updateDescuentoTipo($event)"
+                  >
+                    <mat-option value="ninguno">Ninguno</mat-option>
+                    <mat-option value="porcentaje">Porcentaje</mat-option>
+                    <mat-option value="monto">Monto</mat-option>
+                  </mat-select>
+                </mat-form-field>
 
-            <div class="acciones">
-              <button mat-stroked-button type="button" (click)="irDetalle()">Volver al detalle</button>
-              <button mat-flat-button color="primary" type="button" (click)="guardar()" [disabled]="guardando() || !atencion()">Guardar pago</button>
-            </div>
-          </article>
+                @if (form().descuentoTipo !== 'ninguno') {
+                  <mat-form-field>
+                    <mat-label>Valor descuento</mat-label>
+                    <input
+                      matInput
+                      type="number"
+                      min="0"
+                      [ngModel]="form().descuentoValor"
+                      (ngModelChange)="updateFormField('descuentoValor', $event)"
+                    />
+                  </mat-form-field>
+                }
+
+                @if (!esEfectivo()) {
+                  <mat-form-field>
+                    <mat-label>N° documento pago</mat-label>
+                    <input
+                      matInput
+                      [ngModel]="form().numeroDocumento"
+                      (ngModelChange)="updateFormField('numeroDocumento', $event)"
+                    />
+                    <mat-hint>Voucher/operación bancaria (obligatorio).</mat-hint>
+                  </mat-form-field>
+                }
+
+                @if (form().descuentoTipo !== 'ninguno') {
+                  <mat-form-field>
+                    <mat-label>Autoriza descuento</mat-label>
+                    <input
+                      matInput
+                      [ngModel]="form().datosTransaccionales?.autorizacion ?? ''"
+                      (ngModelChange)="updateDatoTransaccional('autorizacion', $event)"
+                    />
+                  </mat-form-field>
+                }
+
+                @if (!esEfectivo()) {
+                  <mat-form-field>
+                    <mat-label>Banco</mat-label>
+                    <mat-select
+                      [ngModel]="form().datosTransaccionales?.banco ?? ''"
+                      (ngModelChange)="updateDatoTransaccional('banco', $event)"
+                    >
+                      @if (!bancosDisponibles().length) {
+                        <mat-option value="" disabled>Sin bancos configurados</mat-option>
+                      }
+                      @for (item of bancosDisponibles(); track item) {
+                        <mat-option [value]="item">{{ item }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                }
+
+                <mat-form-field>
+                  <mat-label>N° Comprobante</mat-label>
+                  <input
+                    matInput
+                    [ngModel]="form().datosTransaccionales?.comprobante ?? ''"
+                    (ngModelChange)="updateDatoTransaccional('comprobante', $event)"
+                  />
+                  <mat-hint>Folio interno/boleta para control de caja (opcional).</mat-hint>
+                </mat-form-field>
+              </div>
+
+              <div class="acciones">
+                <button mat-stroked-button type="button" (click)="irDetalle()">
+                  Volver al detalle
+                </button>
+                <button
+                  mat-flat-button
+                  color="primary"
+                  type="button"
+                  (click)="guardar()"
+                  [disabled]="guardando() || !atencion()"
+                >
+                  Guardar pago
+                </button>
+              </div>
+            </article>
+          }
         </div>
       </div>
     </section>
@@ -267,56 +426,103 @@ const mapEmpresaConfig = (empresa: Empresa | null): IConfiguracionPagoEmpresa =>
         transform: translateX(-50%);
       }
 
-      .slider-page { width: 50%; padding: 0.75rem 0.85rem; }
+      .slider-page {
+        width: 50%;
+        padding: 0.75rem 0.85rem;
+      }
       .slider-page-detalle {
         display: flex;
         flex-direction: column;
-        max-height: min(74vh, 640px);
+        max-height: min(78vh, 700px);
       }
 
-      .bloque-titulo { margin: 0 0 .3rem; font-size: 1.08rem; }
-      .detalle-resumen { margin-bottom:.3rem; }
+      .bloque-titulo {
+        margin: 0 0 0.3rem;
+        font-size: 1.08rem;
+      }
+      .detalle-resumen {
+        margin-bottom: 0.3rem;
+      }
       .detalle-resumen-inline {
         margin: 0;
-        font-size: .86rem;
+        font-size: 0.86rem;
         line-height: 1.15;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: .3rem;
+        gap: 0.3rem;
       }
       .detalle-resumen-inline .sep {
         color: var(--mat-sys-outline);
-        margin: 0 .08rem;
+        margin: 0 0.08rem;
       }
       .detalle-pago-listado {
-        margin-bottom: .5rem;
         display: flex;
         flex-direction: column;
         min-height: 0;
         flex: 1;
+      }
+      .detalle-items-box {
+        margin: 0 0 0.35rem;
         border: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 82%, transparent);
-        border-radius: 8px;
-        background: color-mix(in srgb, var(--mat-sys-surface) 86%, var(--mat-sys-secondary-container));
-        overflow: hidden;
+        border-radius: 10px;
+        background: color-mix(
+          in srgb,
+          var(--mat-sys-surface) 90%,
+          var(--mat-sys-secondary-container)
+        );
       }
-      .detalle-pago-listado h4 {
+      .detalle-items-titulo {
         margin: 0;
-        padding: .3rem .5rem;
-        font-size: .8rem;
-        font-weight: 700;
-        border-bottom: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 82%, transparent);
+        padding: 0.5rem 0.62rem;
+        font-size: 1.05rem;
+        font-weight: 600;
+        background: color-mix(in srgb, var(--mat-sys-secondary-container) 55%, white);
+        border-top-left-radius: 10px;
+        border-top-right-radius: 10px;
       }
-      .detalle-pago-head, .detalle-pago-row {
+      .detalle-items-box .detalle-pago-listado {
+        padding: 0.2rem 0.62rem 0.45rem;
+      }
+      .pago-registrado-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.25rem 0.45rem;
+      }
+      .pago-registrado-card {
+        border: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 82%, transparent);
+        border-radius: 10px;
+        background: color-mix(
+          in srgb,
+          var(--mat-sys-surface) 88%,
+          var(--mat-sys-secondary-container)
+        );
+        padding: 0.55rem;
+        margin-bottom: 0.45rem;
+      }
+      .pago-registrado-grid div {
+        display: grid;
+        gap: 0.02rem;
+      }
+      .pago-registrado-grid span {
+        font-size: 0.7rem;
+        color: var(--mat-sys-on-surface-variant);
+      }
+      .pago-registrado-grid strong {
+        font-size: 0.78rem;
+        line-height: 1.15;
+      }
+      .detalle-pago-head,
+      .detalle-pago-row {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 64px 105px 110px;
-        gap: .35rem;
+        gap: 0.35rem;
         align-items: center;
       }
       .detalle-pago-head {
-        padding: .24rem .5rem;
+        padding: 0.24rem 0.5rem;
         border-bottom: 1px solid var(--mat-sys-outline-variant);
-        font-size: .73rem;
+        font-size: 0.73rem;
         color: var(--mat-sys-on-surface);
         font-weight: 600;
         background: color-mix(in srgb, var(--mat-sys-secondary-container) 55%, white);
@@ -325,16 +531,18 @@ const mapEmpresaConfig = (empresa: Empresa | null): IConfiguracionPagoEmpresa =>
         z-index: 1;
       }
       .detalle-pago-body {
-        min-height: 0;
+        min-height: 130px;
         max-height: none;
         flex: 1;
         overflow: auto;
-        border-bottom: 1px dashed color-mix(in srgb, var(--mat-sys-outline-variant) 72%, transparent);
+        border-bottom: 1px dashed
+          color-mix(in srgb, var(--mat-sys-outline-variant) 72%, transparent);
       }
       .detalle-pago-row {
-        padding: .26rem .5rem;
-        font-size: .8rem;
-        border-bottom: 1px dashed color-mix(in srgb, var(--mat-sys-outline-variant) 72%, transparent);
+        padding: 0.26rem 0.5rem;
+        font-size: 0.8rem;
+        border-bottom: 1px dashed
+          color-mix(in srgb, var(--mat-sys-outline-variant) 72%, transparent);
       }
       .detalle-pago-head span:not(:first-child),
       .detalle-pago-row span:not(:first-child) {
@@ -342,50 +550,61 @@ const mapEmpresaConfig = (empresa: Empresa | null): IConfiguracionPagoEmpresa =>
       }
       .sin-items {
         margin: 0;
-        font-size: .78rem;
+        font-size: 0.78rem;
         color: var(--mat-sys-on-surface-variant);
       }
       .totales {
-        margin-top: .12rem;
+        margin-top: 0.12rem;
         display: grid;
-        gap: .08rem;
+        gap: 0.08rem;
         position: sticky;
         bottom: 0;
         background: var(--mat-sys-surface);
-        padding-top: .24rem;
+        padding-top: 0.24rem;
       }
-      .totales span { font-size: .8rem; line-height: 1.1; }
-      .totales strong { font-size: .86rem; line-height: 1.1; }
-      .totales div { display:flex; justify-content:space-between; }
+      .totales span {
+        font-size: 0.8rem;
+        line-height: 1.1;
+      }
+      .totales strong {
+        font-size: 0.86rem;
+        line-height: 1.1;
+      }
+      .totales div {
+        display: flex;
+        justify-content: space-between;
+      }
       .totales .total-final {
-        margin-top: .2rem;
-        padding-top: .18rem;
+        margin-top: 0.2rem;
+        padding-top: 0.18rem;
         border-top: 1px dashed var(--mat-sys-outline-variant);
         font-weight: 700;
       }
       .totales .total-final span,
       .totales .total-final strong {
-        font-size: .92rem;
+        font-size: 0.92rem;
       }
       .pago-header {
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
-        gap: .75rem;
-        margin-bottom: .45rem;
+        gap: 0.75rem;
+        margin-bottom: 0.45rem;
       }
-      .pago-header .bloque-titulo { margin: 0; }
+      .pago-header .bloque-titulo {
+        margin: 0;
+      }
       .total-destacado {
         display: grid;
-        gap: .1rem;
+        gap: 0.1rem;
         justify-items: end;
         min-width: 180px;
-        padding: .38rem .55rem;
+        padding: 0.38rem 0.55rem;
         border-radius: 10px;
         background: color-mix(in srgb, var(--mat-sys-primary-container) 55%, white);
       }
       .total-destacado span {
-        font-size: .72rem;
+        font-size: 0.72rem;
         color: var(--mat-sys-on-surface-variant);
         line-height: 1;
       }
@@ -397,16 +616,32 @@ const mapEmpresaConfig = (empresa: Empresa | null): IConfiguracionPagoEmpresa =>
       .form-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: .45rem;
+        gap: 0.45rem;
         max-width: none;
       }
-      .form-grid mat-form-field { width: 100%; }
-      .acciones { margin-top: .2rem; display:flex; justify-content:flex-end; gap:.4rem; }
-      .acciones-detalle { margin-top: .35rem; }
-      .acciones-detalle button { min-height: 34px; padding: 0 .8rem; font-size: .8rem; line-height: 1; }
+      .form-grid mat-form-field {
+        width: 100%;
+      }
+      .acciones {
+        margin-top: 0.2rem;
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.4rem;
+      }
+      .acciones-detalle {
+        margin-top: 0.35rem;
+      }
+      .acciones-detalle button {
+        min-height: 34px;
+        padding: 0 0.8rem;
+        font-size: 0.8rem;
+        line-height: 1;
+      }
 
       @media (max-width: 1200px) {
-        .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .form-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
       }
 
       @media (max-width: 980px) {
@@ -441,9 +676,12 @@ const mapEmpresaConfig = (empresa: Empresa | null): IConfiguracionPagoEmpresa =>
         .form-grid {
           grid-template-columns: 1fr;
         }
+        .pago-registrado-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
 
         .detalle-resumen-inline {
-          gap: .2rem;
+          gap: 0.2rem;
           line-height: 1.2;
         }
 
@@ -451,12 +689,15 @@ const mapEmpresaConfig = (empresa: Empresa | null): IConfiguracionPagoEmpresa =>
           display: none;
         }
 
-        .detalle-pago-head, .detalle-pago-row {
+        .detalle-pago-head,
+        .detalle-pago-row {
           grid-template-columns: minmax(0, 1fr) 52px 90px 95px;
-          gap: .2rem;
+          gap: 0.2rem;
         }
 
-        .detalle-pago-body { min-height: 140px; }
+        .detalle-pago-body {
+          min-height: 140px;
+        }
 
         .pago-header {
           align-items: stretch;
@@ -477,14 +718,19 @@ export default class PagosAtencionCheckout implements OnInit {
   private readonly empresasService = inject(EmpresasService);
   private readonly notificacion = inject(NotificacioAlertnService);
   private readonly dialogRef = inject(MatDialogRef<PagosAtencionCheckout, boolean>);
-  private readonly data = inject<{ atencionId: string }>(MAT_DIALOG_DATA);
+  private readonly data = inject<{ atencionId: string; soloLectura?: boolean }>(MAT_DIALOG_DATA);
 
   readonly session = this.storage.get<loginInterface>('sesion-lavet');
   readonly empresaId = this.session?.user?.empresa?.empresaId || '';
   readonly atencion = signal<IAtencionPago | null>(null);
   readonly guardando = signal(false);
   readonly paso = signal<'detalle' | 'pago'>('detalle');
-  readonly configuracion = signal<IConfiguracionPagoEmpresa>({ ivaPorcentaje: 19, mediosPago: MEDIOS_PAGO_BASE, bancos: [] });
+  readonly esSoloLectura = signal(false);
+  readonly configuracion = signal<IConfiguracionPagoEmpresa>({
+    ivaPorcentaje: 19,
+    mediosPago: MEDIOS_PAGO_BASE,
+    bancos: [],
+  });
   readonly numeroDocumentoPattern = /^[A-Za-z0-9_/-]{6,30}$/;
 
   readonly form = signal<IPagoAtencionPayload>({
@@ -496,17 +742,33 @@ export default class PagosAtencionCheckout implements OnInit {
   });
 
   readonly ivaPorcentaje = computed(() => this.configuracion().ivaPorcentaje);
-  readonly mediosPagoDisponibles = computed(() => this.configuracion().mediosPago.length ? this.configuracion().mediosPago : MEDIOS_PAGO_BASE);
+  readonly mediosPagoDisponibles = computed(() =>
+    this.configuracion().mediosPago.length ? this.configuracion().mediosPago : MEDIOS_PAGO_BASE,
+  );
   readonly bancosDisponibles = computed(() => this.configuracion().bancos);
   readonly esEfectivo = computed(() => this.form().medioPago === 'efectivo');
-  readonly detalleItems = computed<DetallePagoItem[]>(() => this.construirDetalleItems(this.atencion()));
+  readonly ultimoPago = computed(() => {
+    const pagos = this.atencion()?.pagos ?? [];
+    return pagos.length ? pagos[pagos.length - 1] : undefined;
+  });
+  readonly detalleItems = computed<DetallePagoItem[]>(() =>
+    this.construirDetalleItems(this.atencion()),
+  );
   readonly base = computed(() => {
     const a = this.atencion();
-    return this.roundMoney(a?.resumenCobro?.saldo ?? a?.resumenCobro?.total ?? a?.valorTotal ?? 0);
+    if (!a) return 0;
+    const total = this.roundMoney(a.resumenCobro?.total ?? a.valorTotal ?? 0);
+    if (this.esSoloLectura()) {
+      return total;
+    }
+
+    const saldo = this.roundMoney(a.resumenCobro?.saldo ?? total);
+    return saldo > 0 ? saldo : total;
   });
 
   ngOnInit(): void {
     const atencionId = this.data?.atencionId;
+    this.esSoloLectura.set(!!this.data?.soloLectura);
     if (!atencionId) {
       this.notificacion.error('Pago', 'No se encontró la atención.');
       this.cerrar(false);
@@ -534,17 +796,68 @@ export default class PagosAtencionCheckout implements OnInit {
     const descuentoTipo = this.form().descuentoTipo ?? 'ninguno';
     const valor = Number(this.form().descuentoValor ?? 0);
     if (!Number.isFinite(valor) || valor <= 0) return 0;
-    if (descuentoTipo === 'porcentaje') return this.roundMoney((this.base() * Math.min(100, valor)) / 100);
+    if (descuentoTipo === 'porcentaje')
+      return this.roundMoney((this.base() * Math.min(100, valor)) / 100);
     if (descuentoTipo === 'monto') return this.roundMoney(Math.min(this.base(), valor));
     return 0;
   }
 
-  totalPagar(): number { return this.roundMoney(Math.max(0, this.base() - this.descuentoMonto())); }
-  neto(): number { return this.ivaPorcentaje() > 0 ? this.roundMoney(this.totalPagar() / (1 + this.ivaPorcentaje() / 100)) : this.totalPagar(); }
-  ivaMonto(): number { return this.roundMoney(Math.max(0, this.totalPagar() - this.neto())); }
-  requiereDocumento(): boolean { return ['debito', 'credito', 'transferencia'].includes(this.form().medioPago); }
-  irDetalle(): void { this.paso.set('detalle'); }
-  irPago(): void { this.paso.set('pago'); }
+  totalPagar(): number {
+    return this.roundMoney(Math.max(0, this.base() - this.descuentoMonto()));
+  }
+  neto(): number {
+    return this.ivaPorcentaje() > 0
+      ? this.roundMoney(this.totalPagar() / (1 + this.ivaPorcentaje() / 100))
+      : this.totalPagar();
+  }
+  ivaMonto(): number {
+    return this.roundMoney(Math.max(0, this.totalPagar() - this.neto()));
+  }
+  requiereDocumento(): boolean {
+    return ['debito', 'credito', 'transferencia'].includes(this.form().medioPago);
+  }
+  irDetalle(): void {
+    this.paso.set('detalle');
+  }
+  irPago(): void {
+    this.paso.set('pago');
+  }
+  formaPagoTexto(): string {
+    const medio = this.ultimoPago()?.medioPago;
+    if (!medio) return '-';
+    if (medio === 'debito') return 'Débito';
+    if (medio === 'credito') return 'Crédito';
+    if (medio === 'transferencia') return 'Transferencia';
+    return 'Efectivo';
+  }
+
+  descuentoTipoTexto(tipo?: 'ninguno' | 'porcentaje' | 'monto'): string {
+    if (tipo === 'porcentaje') return 'Porcentaje';
+    if (tipo === 'monto') return 'Monto';
+    return 'Ninguno';
+  }
+
+  textoPago(value?: string): string {
+    return value?.trim() ? value.trim() : '-';
+  }
+
+  usuarioPagoTexto(): string {
+    const usuarioPago = this.ultimoPago()?.usuarioCrea_id;
+    if (!usuarioPago || typeof usuarioPago === 'string') {
+      return '-';
+    }
+
+    const nombre = [
+      usuarioPago.nombres?.trim(),
+      usuarioPago.apellidoPaterno?.trim(),
+      usuarioPago.apellidoMaterno?.trim(),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+
+    return nombre || '-';
+  }
 
   medioLabel(medio: MedioPagoEmpresa): string {
     if (medio === 'debito') return 'Débito';
@@ -553,7 +866,10 @@ export default class PagosAtencionCheckout implements OnInit {
     return 'Efectivo';
   }
 
-  updateFormField<K extends keyof IPagoAtencionPayload>(field: K, value: IPagoAtencionPayload[K]): void {
+  updateFormField<K extends keyof IPagoAtencionPayload>(
+    field: K,
+    value: IPagoAtencionPayload[K],
+  ): void {
     this.form.update((prev) => ({ ...prev, [field]: value }));
   }
 
@@ -597,7 +913,10 @@ export default class PagosAtencionCheckout implements OnInit {
     });
   }
 
-  updateDatoTransaccional(field: 'autorizacion' | 'referencia' | 'banco' | 'comprobante', value: string): void {
+  updateDatoTransaccional(
+    field: 'autorizacion' | 'referencia' | 'banco' | 'comprobante',
+    value: string,
+  ): void {
     this.form.update((prev) => ({
       ...prev,
       datosTransaccionales: { ...(prev.datosTransaccionales ?? {}), [field]: value },
@@ -644,7 +963,8 @@ export default class PagosAtencionCheckout implements OnInit {
       },
       error: (error: unknown) => {
         this.guardando.set(false);
-        const mensaje = error instanceof Error ? error.message : 'No fue posible registrar el pago.';
+        const mensaje =
+          error instanceof Error ? error.message : 'No fue posible registrar el pago.';
         this.notificacion.error('Pago', mensaje);
       },
     });
@@ -658,7 +978,8 @@ export default class PagosAtencionCheckout implements OnInit {
     if (!this.empresaId) return;
     this.empresasService.obtenerEmpresaPorId(this.empresaId).subscribe({
       next: (empresa) => this.configuracion.set(mapEmpresaConfig(empresa)),
-      error: () => this.configuracion.set({ ivaPorcentaje: 19, mediosPago: MEDIOS_PAGO_BASE, bancos: [] }),
+      error: () =>
+        this.configuracion.set({ ivaPorcentaje: 19, mediosPago: MEDIOS_PAGO_BASE, bancos: [] }),
     });
   }
 
@@ -682,7 +1003,13 @@ export default class PagosAtencionCheckout implements OnInit {
       const unitario = this.toPositive(item.costoUnitario);
       const subtotal = this.roundMoney(cantidad * unitario);
       if (subtotal <= 0) continue;
-      rows.push({ categoria: 'Insumo', nombre: item.nombre?.trim() || 'Sin nombre', cantidad, unitario, subtotal });
+      rows.push({
+        categoria: 'Insumo',
+        nombre: item.nombre?.trim() || 'Sin nombre',
+        cantidad,
+        unitario,
+        subtotal,
+      });
     }
 
     for (const item of atencion.examenes ?? []) {
@@ -690,7 +1017,13 @@ export default class PagosAtencionCheckout implements OnInit {
       const unitario = this.toPositive(item.precio);
       const subtotal = this.roundMoney(unitario);
       if (subtotal <= 0) continue;
-      rows.push({ categoria: 'Examen', nombre: item.nombre?.trim() || 'Sin nombre', cantidad, unitario, subtotal });
+      rows.push({
+        categoria: 'Examen',
+        nombre: item.nombre?.trim() || 'Sin nombre',
+        cantidad,
+        unitario,
+        subtotal,
+      });
     }
 
     for (const item of atencion.procedimientos ?? []) {
@@ -698,7 +1031,13 @@ export default class PagosAtencionCheckout implements OnInit {
       const unitario = this.toPositive(item.precioUnitario);
       const subtotal = this.roundMoney(this.toPositive(item.subtotal) || cantidad * unitario);
       if (subtotal <= 0) continue;
-      rows.push({ categoria: 'Procedimiento', nombre: item.nombre?.trim() || 'Sin nombre', cantidad, unitario, subtotal });
+      rows.push({
+        categoria: 'Procedimiento',
+        nombre: item.nombre?.trim() || 'Sin nombre',
+        cantidad,
+        unitario,
+        subtotal,
+      });
     }
 
     for (const item of atencion.recetas ?? []) {
@@ -706,7 +1045,13 @@ export default class PagosAtencionCheckout implements OnInit {
       const unitario = this.toPositive(item.precioUnitario);
       const subtotal = this.roundMoney(this.toPositive(item.subtotal) || cantidad * unitario);
       if (subtotal <= 0) continue;
-      rows.push({ categoria: 'Medicamento', nombre: item.medicamento?.trim() || 'Sin nombre', cantidad, unitario, subtotal });
+      rows.push({
+        categoria: 'Medicamento',
+        nombre: item.medicamento?.trim() || 'Sin nombre',
+        cantidad,
+        unitario,
+        subtotal,
+      });
     }
 
     for (const item of atencion.cobros ?? []) {
@@ -725,9 +1070,19 @@ export default class PagosAtencionCheckout implements OnInit {
     }
 
     if (!rows.length) {
-      const total = this.roundMoney(this.toPositive(atencion.resumenCobro?.saldo ?? atencion.resumenCobro?.total ?? atencion.valorTotal));
+      const total = this.roundMoney(
+        this.toPositive(
+          atencion.resumenCobro?.saldo ?? atencion.resumenCobro?.total ?? atencion.valorTotal,
+        ),
+      );
       if (total > 0) {
-        rows.push({ categoria: 'Atención', nombre: atencion.tipoAtencion || 'Atención', cantidad: 1, unitario: total, subtotal: total });
+        rows.push({
+          categoria: 'Atención',
+          nombre: atencion.tipoAtencion || 'Atención',
+          cantidad: 1,
+          unitario: total,
+          subtotal: total,
+        });
       }
     }
 

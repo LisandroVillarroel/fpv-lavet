@@ -80,7 +80,7 @@ export default class PagosAtencionList implements OnInit {
 
   readonly session = this.storage.get<loginInterface>('sesion-lavet');
   readonly empresaId = this.session?.user?.empresa?.empresaId || '';
-  readonly displayedColumns = ['index', 'ficha', 'fecha', 'tipo', 'costos', 'estado', 'opciones'];
+  readonly displayedColumns = ['index', 'ficha', 'fechaHora', 'veterinario', 'tipo', 'totalPago', 'estado', 'opciones'];
   readonly atenciones = signal<IAtencionPago[]>([]);
   readonly filtro = signal('');
   readonly configuracionPago = signal<IConfiguracionPagoEmpresa>({
@@ -102,7 +102,7 @@ export default class PagosAtencionList implements OnInit {
 
     return this.atenciones().filter((atencion) => {
       const estado = atencion.resumenCobro?.estadoCobro ?? 'Pendiente';
-      const texto = [atencion.fichaNombre, atencion.tipoAtencion, estado]
+      const texto = [atencion.fichaNombre, atencion.tipoAtencion, this.nombreVeterinario(atencion), estado]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
@@ -140,8 +140,27 @@ export default class PagosAtencionList implements OnInit {
     });
   }
 
+  verPago(atencion: IAtencionPago): void {
+    if (!atencion._id) {
+      this.notificacion.error('Pago', 'No se encontró el identificador de la atención.');
+      return;
+    }
+
+    this.dialog.open(PagosAtencionCheckout, {
+      width: '1200px',
+      maxWidth: '98vw',
+      maxHeight: '94vh',
+      data: { atencionId: atencion._id, soloLectura: true },
+      panelClass: 'full-screen-modal',
+    });
+  }
+
   estadoTexto(estado?: EstadoCobro): string {
     return estado || 'Pendiente';
+  }
+
+  puedeRegistrarPago(atencion: IAtencionPago): boolean {
+    return !!atencion._id && (atencion.resumenCobro?.estadoCobro ?? 'Pendiente') !== 'Pagado';
   }
 
   montoBase(atencion: IAtencionPago): number {
@@ -162,6 +181,15 @@ export default class PagosAtencionList implements OnInit {
 
   montoTotalPagar(atencion: IAtencionPago): number {
     return this.roundMoney(this.montoBase(atencion));
+  }
+
+  montoTotalPago(atencion: IAtencionPago): number {
+    return this.roundMoney(atencion.resumenCobro?.total ?? atencion.valorTotal ?? 0);
+  }
+
+  nombreVeterinario(atencion: IAtencionPago): string {
+    const nombre = atencion.snapshotClinico?.profesional?.nombre?.trim();
+    return nombre || '-';
   }
 
   montoNeto(atencion: IAtencionPago): number {

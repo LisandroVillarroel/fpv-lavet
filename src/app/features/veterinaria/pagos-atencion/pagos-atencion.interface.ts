@@ -15,6 +15,11 @@ export interface IAtencionPago {
   fichaNombre?: string;
   fechaAtencion?: string;
   tipoAtencion: string;
+  snapshotClinico?: {
+    profesional?: {
+      nombre?: string;
+    };
+  };
   tarifaBase?: number;
   valorTotal?: number;
   insumos?: Array<{
@@ -45,6 +50,25 @@ export interface IAtencionPago {
     precioUnitario?: number;
     descuento?: number;
     subtotal?: number;
+  }>;
+  pagos?: Array<{
+    fechaPago?: string;
+    medioPago?: MedioPagoAtencion;
+    usuarioCrea_id?: string | {
+      nombres?: string;
+      apellidoPaterno?: string;
+      apellidoMaterno?: string;
+    };
+    numeroDocumento?: string;
+    descuentoTipo?: 'ninguno' | 'porcentaje' | 'monto';
+    descuentoValor?: number;
+    descuentoMonto?: number;
+    totalPagado?: number;
+    datosTransaccionales?: {
+      autorizacion?: string;
+      banco?: string;
+      comprobante?: string;
+    };
   }>;
   resumenCobro?: IResumenCobroPago;
 }
