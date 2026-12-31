@@ -21,10 +21,14 @@ import { CommonModule, DatePipe, CurrencyPipe, SlicePipe } from '@angular/common
 import { ActivatedRoute, Router } from '@angular/router';
 import { combineLatest, map, switchAll } from 'rxjs';
 
+import { environment } from '@envs/environment';
+import { Empresa } from '@features/administracion/empresas/empresasInterface';
+import { EmpresasService } from '@features/administracion/empresas/empresas.service';
 import { loginInterface } from '@core/auth/loginInterface';
 import { StorageService } from '@core/guards/storage.service';
 import { IAtencion } from './atencion.interface';
 import { AtencionesService } from './atenciones.service';
+import { RecetaIndicacionesPdfService } from './receta-indicaciones-pdf.service';
 import AtencionForm from './atencion-form';
 import { AtencionView } from './atencion-view';
 import { TituloComponente } from '@shared/ui/tituloComponente';
@@ -78,6 +82,8 @@ import { NotificacioAlertnService } from '@shared/servicios/notificacionAlert';
 export default class AtencionesList implements AfterViewInit {
   readonly #storage = inject(StorageService);
   readonly #atencionesService = inject(AtencionesService);
+  readonly #empresasService = inject(EmpresasService);
+  readonly #pdfService = inject(RecetaIndicacionesPdfService);
   readonly #route = inject(ActivatedRoute);
   readonly #router = inject(Router);
   readonly #notificacion = inject(NotificacioAlertnService);
@@ -104,6 +110,7 @@ export default class AtencionesList implements AfterViewInit {
   readonly fichaNombreContexto = signal(this.queryParams().ficha);
   readonly fechaDesde = signal<Date>(this.hoy());
   readonly fechaHasta = signal<Date>(this.hoy());
+  readonly empresa = signal<Empresa | null>(null);
   readonly displayedColumns: string[] = [
     'index',
     'ficha',
@@ -179,6 +186,8 @@ export default class AtencionesList implements AfterViewInit {
         this.dataSource.paginator.firstPage();
       }
     });
+
+    this.cargarEmpresa();
   }
 
   ngAfterViewInit(): void {
@@ -355,8 +364,106 @@ export default class AtencionesList implements AfterViewInit {
     }
   }
 
+  emitirDocumento(atencion: IAtencion): void {
+    const atencionId = atencion._id?.trim();
+    if (!atencionId) {
+      this.#notificacion.error('Atención', 'No se encontró el identificador de la atención.');
+      return;
+    }
+
+    this.#atencionesService.obtenerPorId(atencionId).subscribe({
+      next: (atencionCompleta) => {
+        if (!atencionCompleta) {
+          this.#notificacion.error('PDF', 'No se pudo cargar la atención para emitir el documento.');
+          return;
+        }
+
+        const pdfBlob = this.#pdfService.generar(atencionCompleta, this.empresa());
+        this.blobToBase64(pdfBlob)
+          .then((contenidoBase64) => {
+            const timestamp = new Date().toISOString().slice(0, 10);
+            const nombreArchivo = `receta-indicaciones-${atencionId}-${timestamp}.pdf`;
+            this.#atencionesService
+              .emitirDocumento(atencionId, { contenidoBase64, nombreArchivo })
+              .subscribe({
+                next: (documento) => {
+                  this.#notificacion.success('PDF', 'Documento emitido correctamente.');
+                  this.abrirDocumentoUrl(documento.urlArchivo);
+                  this.recargarTabla();
+                },
+                error: (error: unknown) => {
+                  const mensaje = error instanceof Error
+                    ? error.message
+                    : 'No se pudo emitir el documento.';
+                  this.#notificacion.error('PDF', mensaje);
+                },
+              });
+          })
+          .catch(() => this.#notificacion.error('PDF', 'No se pudo generar el PDF.'));
+      },
+      error: () =>
+        this.#notificacion.error('PDF', 'No se pudo cargar la atención para emitir el documento.'),
+    });
+  }
+
+  verUltimoDocumento(atencion: IAtencion): void {
+    const atencionId = atencion._id?.trim();
+    if (!atencionId) {
+      this.#notificacion.error('PDF', 'No se encontró el identificador de la atención.');
+      return;
+    }
+
+    this.#atencionesService.listarDocumentos(atencionId).subscribe({
+      next: (documentos) => {
+        const ultimo = [...documentos].sort((a, b) => b.version - a.version)[0];
+        if (!ultimo?.urlArchivo) {
+          this.#notificacion.warning('La atención aún no tiene PDF emitido.');
+          return;
+        }
+        this.abrirDocumentoUrl(ultimo.urlArchivo);
+      },
+      error: () => this.#notificacion.error('PDF', 'No fue posible consultar los documentos.'),
+    });
+  }
+
+  enviarUltimoDocumentoPorCorreo(atencion: IAtencion): void {
+    const atencionId = atencion._id?.trim();
+    if (!atencionId) {
+      this.#notificacion.error('Correo', 'No se encontró el identificador de la atención.');
+      return;
+    }
+
+    this.#atencionesService.listarDocumentos(atencionId).subscribe({
+      next: (documentos) => {
+        const ultimo = [...documentos].sort((a, b) => b.version - a.version)[0];
+        if (!ultimo?.urlArchivo) {
+          this.#notificacion.warning('Primero debes emitir el PDF para enviarlo por correo.');
+          return;
+        }
+        const asunto = encodeURIComponent(`Receta e indicaciones atención ${atencionId}`);
+        const cuerpo = encodeURIComponent(
+          `Hola,\n\nCompartimos el PDF de receta e indicaciones:\n${ultimo.urlArchivo}\n\nSaludos.`,
+        );
+        window.open(`mailto:?subject=${asunto}&body=${cuerpo}`, '_self');
+      },
+      error: () => this.#notificacion.error('Correo', 'No fue posible preparar el envío por correo.'),
+    });
+  }
+
   private recargarTabla(): void {
     this.atencionesTrigger.update((value) => value + 1);
+  }
+
+  private cargarEmpresa(): void {
+    if (!this.empresaId) {
+      this.empresa.set(null);
+      return;
+    }
+
+    this.#empresasService.obtenerEmpresaPorId(this.empresaId).subscribe({
+      next: (empresa) => this.empresa.set(empresa),
+      error: () => this.empresa.set(null),
+    });
   }
 
   puedeEliminar(atencion: IAtencion): boolean {
@@ -392,5 +499,26 @@ export default class AtencionesList implements AfterViewInit {
     if (!fechaAtencion || Number.isNaN(fechaAtencion.getTime())) return false;
     const fecha = this.inicioDia(fechaAtencion).getTime();
     return fecha >= desdeTime && fecha <= hastaTime;
+  }
+
+  private blobToBase64(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result ?? '').split(',').pop() ?? '');
+      reader.onerror = () => reject(new Error('No fue posible convertir el documento.'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  private abrirDocumentoUrl(urlArchivo: string): void {
+    const cleaned = urlArchivo.trim();
+    if (!cleaned) {
+      this.#notificacion.warning('No se encontró la URL del documento.');
+      return;
+    }
+
+    const apiOrigin = environment.apiBaseUrl.replace(/\/api$/, '');
+    const finalUrl = cleaned.startsWith('http') ? cleaned : `${apiOrigin}${cleaned}`;
+    window.open(finalUrl, '_blank', 'noopener,noreferrer');
   }
 }

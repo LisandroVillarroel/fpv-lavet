@@ -83,6 +83,24 @@
           <button mat-icon-button color="accent" matTooltip="Ver detalle" (click)="verDetalle(row)">
             <mat-icon>visibility</mat-icon>
           </button>
+          <button
+            mat-icon-button
+            color="primary"
+            matTooltip="Emitir PDF receta e indicaciones"
+            (click)="emitirDocumento(row)"
+          >
+            <mat-icon>picture_as_pdf</mat-icon>
+          </button>
+          <button mat-icon-button matTooltip="Ver último PDF" (click)="verUltimoDocumento(row)">
+            <mat-icon>description</mat-icon>
+          </button>
+          <button
+            mat-icon-button
+            matTooltip="Enviar PDF por correo (cliente de correo)"
+            (click)="enviarUltimoDocumentoPorCorreo(row)"
+          >
+            <mat-icon>mail</mat-icon>
+          </button>
           @if (puedeEditar(row)) {
             <button mat-icon-button color="primary" matTooltip="Modificar" (click)="editar(row)">
               <mat-icon>edit</mat-icon>

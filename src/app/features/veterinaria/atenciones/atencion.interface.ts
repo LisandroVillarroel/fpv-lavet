@@ -71,6 +71,20 @@ export interface ISnapshotClinico {
   profesional?: { id?: string; nombre?: string };
 }
 
+export interface IDocumentoClinico {
+  _id?: string;
+  tipo: 'RECETA_INDICACIONES';
+  version: number;
+  nombreArchivo: string;
+  rutaArchivo: string;
+  urlArchivo: string;
+  mimeType: string;
+  tamanoBytes: number;
+  hashSha256: string;
+  destinatarioEmail?: string;
+  fechaEmision?: string;
+}
+
 export interface IAtencion {
   _id?: string;
   ficha_Id: string;
@@ -95,6 +109,7 @@ export interface IAtencion {
   recetas?: IRecetaAplicada[];
   cobros?: ICobroAplicado[];
   resumenCobro?: IResumenCobro;
+  documentosClinicos?: IDocumentoClinico[];
   snapshotClinico?: ISnapshotClinico;
   estado: 'Activo' | 'Borrado';
   usuarioCrea_id: string;

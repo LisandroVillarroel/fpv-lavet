@@ -4,11 +4,18 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { environment } from '@envs/environment';
-import { IAtencion, IVacunaAplicada } from './atencion.interface';
+import { IAtencion, IDocumentoClinico, IVacunaAplicada } from './atencion.interface';
 
 type AtencionResponse = {
   error: boolean;
   data: IAtencion | IAtencion[] | null;
+  codigo: number;
+  mensaje: string;
+};
+
+type ApiResponse<T> = {
+  error: boolean;
+  data: T;
   codigo: number;
   mensaje: string;
 };
@@ -275,5 +282,37 @@ export class AtencionesService {
 
   eliminar(id: string): Observable<unknown> {
     return this.http.delete(`${this.baseUrl}/${id}`);
+  }
+
+  emitirDocumento(
+    id: string,
+    payload: {
+      contenidoBase64: string;
+      nombreArchivo: string;
+      destinatarioEmail?: string;
+    },
+  ): Observable<IDocumentoClinico> {
+    return this.http
+      .post<ApiResponse<{ documento?: IDocumentoClinico }>>(`${this.baseUrl}/${id}/documentos/emitir`, {
+        tipo: 'RECETA_INDICACIONES',
+        mimeType: 'application/pdf',
+        ...payload,
+      })
+      .pipe(
+        map((resp) => {
+          if (resp.error || !resp.data?.documento) {
+            throw new Error(resp.mensaje || 'No se pudo emitir el documento.');
+          }
+          return resp.data.documento;
+        }),
+      );
+  }
+
+  listarDocumentos(id: string): Observable<IDocumentoClinico[]> {
+    return this.http
+      .get<ApiResponse<IDocumentoClinico[] | null>>(`${this.baseUrl}/${id}/documentos`)
+      .pipe(
+        map((resp) => (resp.error || !Array.isArray(resp.data) ? [] : resp.data)),
+      );
   }
 }
